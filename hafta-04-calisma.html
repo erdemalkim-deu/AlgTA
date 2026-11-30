@@ -1,0 +1,2674 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="sunum" content="hafta-04.html">
+<title>Hafta 4 — Çalışma Soruları ve Örnekleri | Algoritma Analizi ve Tasarımı</title>
+<link rel="stylesheet" href="assets/vendor/reveal/reset.css">
+<link rel="stylesheet" href="assets/vendor/reveal/reveal.css">
+<link rel="stylesheet" href="assets/vendor/reveal/theme/white.css">
+<link rel="stylesheet" href="assets/vendor/reveal/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/css/ders.css">
+<meta name="yayin" content="2026-11-30T08:12:12">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">⌂ Ders ana sayfası</a></div>
+<div class="reveal"><div class="slides">
+
+<section class="baslik-slayt">
+  <h1>Çalışma Soruları ve Örnekleri</h1>
+  <h3>Algoritma Analizi 3: Özyinelemeli Algoritmalar ve Yineleme Bağıntıları</h3>
+  <p class="orta">Algoritma Analizi ve Tasarımı — <strong>Hafta 4</strong></p>
+  <p class="orta kucuk">Bu deste haftanın sunumunu tamamlar: çözümlü örnekler (POA), CLRS ve Gasarch alıştırmaları,
+  ek ispatlar ve derleyip çalıştırabileceğiniz C programları. Önce kendiniz çözmeye çalışın, sonra çözüme bakın.</p>
+  <aside class="notes">Sunumda anlatılmayan ama haftanın parçası olan malzeme. Derste seçilen birkaç örnek gösterilebilir; geri kalanı öğrencinin kendi çalışması içindir.</aside>
+</section>
+
+  <section>
+    <h2>Girintili izleme — C ile <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “İzleme: MULTIPLY(5, 13)” slaytının devamı</p>
+    <div class="c-editor" data-ad="multiply_izle.c" data-yukseklik="540">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Algorithm Analysis 3, MULTIPLY */
+#include <stdio.h>
+#include <stdint.h>
+#include <inttypes.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+static int32_t cagri = 0;
+
+/* MULTIPLY: yz çarpımını özyinelemeli hesaplar; derinlik kadar girinti */
+uint64_t multiply(uint64_t y, uint64_t z, int32_t derinlik)
+{
+    cagri++;
+    printf("%*smultiply(%llu, %llu)\n", 2 * derinlik, "",
+           (unsigned long long)y, (unsigned long long)z);
+    if (z == 0)
+        return 0;
+    if (z % 2 == 1)
+        return multiply(2 * y, z / 2, derinlik + 1) + y;
+    return multiply(2 * y, z / 2, derinlik + 1);
+}
+
+int main(void)
+{
+    uint64_t y, z;
+    if (scanf("%" SCNu64 " %" SCNu64, &y, &z) != 2) return 1;
+    double t0 = simdi_us();
+    uint64_t p = multiply(y, z, 0);
+    int32_t bit = 0;
+    for (uint64_t t = z; t > 0; t /= 2)
+        bit++;
+    printf("Sonuç: %llu (doğrulama: %llu)\n",
+           (unsigned long long)p, (unsigned long long)(y * z));
+    printf("z'nin bit sayısı n = %d, çağrı sayısı = %d\n",
+           bit, cagri);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">5 13</script>
+    </div>
+    <aside class="notes">Deneyin: z = 1023 (10 bit, hepsi 1) ve z = 1024 (11 bit) girin. Çağrı sayısı her zaman bit sayısı + 1.</aside>
+  </section>
+
+  <section>
+    <h2>Sayısal doğrulama — C ile <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Özyineleme “ağacı”: bir zincir” slaytının devamı</p>
+    <div class="c-editor" data-ad="yerine_koyma.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Algorithm Analysis 3, yerine koyma */
+#include <stdio.h>
+#include <stdint.h>
+#include <inttypes.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* T(1) = c, T(n) = T(n-1) + d  yinelemesini doğrudan hesaplar */
+int64_t T(int32_t n, int64_t c, int64_t d)
+{
+    if (n == 1)
+        return c;
+    return T(n - 1, c, d) + d;
+}
+
+int main(void)
+{
+    int64_t c, d;
+    if (scanf("%" SCNd64 " %" SCNd64, &c, &d) != 2) return 1;
+    double t0 = simdi_us();
+    printf("  n    T(n)   dn+c-d  eşit?\n");
+    for (int n = 1; n <= 12; n++) {
+        int64_t t = T(n, c, d);
+        int64_t kapali = d * n + c - d;
+        printf("%3d %7lld %8lld  %s\n", n, (long long)t, (long long)kapali,
+               t == kapali ? "evet" : "HAYIR");
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">3 2</script>
+    </div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span> Bağıntıyı <code>T(n - 1, c, d) + d * n</code> yapın. Hangi kapalı form tutar? (Yanıt: \(c+d(n(n+1)/2-1)\).)</div>
+  </section>
+
+  <section>
+    <h2><span class="yordam">MERGE-SORT</span> ve bubblesort — C ile <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Sonucun tümevarımla doğrulanması” slaytının devamı</p>
+    <div class="c-editor" data-ad="ms_tablo.c" data-yukseklik="500">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Algorithm Analysis 3, mergesort analizi */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* T(1) = c, T(n) = 2T(n/2) + dn  (n, 2'nin kuvveti) */
+int64_t T(int64_t n, int64_t c, int64_t d)
+{
+    return n <= 1 ? c : 2 * T(n / 2, c, d) + d * n;
+}
+
+/* mergesort en kötü durum karşılaştırma: W(1)=0, W(n)=2W(n/2)+n-1 */
+int64_t W(int64_t n)
+{
+    return n <= 1 ? 0 : 2 * W(n / 2) + n - 1;
+}
+
+int main(void)
+{
+    int64_t c = 5, d = 3;
+    double t0 = simdi_us();
+    printf("%8s %12s %14s %12s %14s\n", "n", "T(n)",
+           "dn lg n + cn", "W(n)", "n(n-1)/2");
+    int32_t lg = 0;
+    for (int64_t n = 1; n <= (1 << 20); n *= 2, lg++)
+        printf("%8lld %12lld %14lld %12lld %14lld\n",
+               (long long)n, (long long)T(n, c, d),
+               (long long)(d * n * lg + c * n), (long long)W(n), (long long)(n * (n - 1) / 2));
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <p class="kucuk">Son sütun bubblesort'un karşılaştırma sayısıdır (Hafta 3). \(n=2^{20}\) için mergesort ≈ \(2\cdot 10^7\), bubblesort ≈ \(5{,}5\cdot 10^{11}\) karşılaştırma! <span class="etiket ek">Ek</span> \(W(n)=n\lg n-n+1\).</p>
+  </section>
+
+  <section>
+    <h2><span class="yordam">MERGE-SORT</span> — C ile <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “MERGE-SORT: dizi sürümü” slaytının devamı</p>
+    <div class="c-editor" data-ad="merge_sort_clrs.c" data-yukseklik="460">
+<script type="text/x-c">
+/* Kaynak: Katz, CMSC 451 (F21) ders 11; CLRS 4. bs. §2.3 (3. bs. §2.3) */
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* CLRS MERGE-SORT(A, p, r) ve MERGE(A, p, q, r); diziler 0-tabanlı */
+static int64_t kars;                         /* anahtar karşılaştırmaları */
+static int32_t L[1 << 16], R[1 << 16];
+
+void merge(int32_t *A, int32_t p, int32_t q, int32_t r)
+{
+    int32_t nl = q - p + 1, nr = r - q, i = 0, j = 0, k = p;
+    for (int t = 0; t < nl; t++) L[t] = A[p + t];
+    for (int t = 0; t < nr; t++) R[t] = A[q + 1 + t];
+    while (i < nl && j < nr) {
+        kars++;
+        if (L[i] <= R[j]) A[k++] = L[i++];
+        else              A[k++] = R[j++];
+    }
+    while (i < nl) A[k++] = L[i++];          /* kalanları kopyala */
+    while (j < nr) A[k++] = R[j++];
+}
+
+void merge_sort(int32_t *A, int32_t p, int32_t r)
+{
+    if (p >= r) return;                      /* en çok bir eleman */
+    int32_t q = (p + r) / 2;                     /* q = floor((p+r)/2) */
+    merge_sort(A, p, q);
+    merge_sort(A, q + 1, r);
+    merge(A, p, q, r);
+}
+
+int main(void)
+{
+    static int32_t A[1 << 17];
+    double t0 = simdi_us();
+    printf("%8s %12s %12s %8s %7s\n", "n", "karşılaş.", "n lg n",
+           "oran", "sıralı");
+    for (int k = 4; k <= 17; k++) {
+        int32_t n = 1 << k, ok = 1;
+        for (int i = 0; i < n; i++) A[i] = rand() % 1000000;
+        kars = 0;
+        merge_sort(A, 0, n - 1);
+        for (int i = 1; i < n; i++) if (A[i - 1] > A[i]) ok = 0;
+        printf("%8d %12lld %12lld %8.4f %7s\n",
+               n, (long long)kars, (long long)n * k,
+               (double)kars / ((double)n * k), ok ? "evet" : "HAYIR");
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Rastgele girdi yerine sıralı (<code>A[i] = i</code>) ve ters sıralı girdi verin. Karşılaştırma sayısı nasıl değişir? En kötü durum \(n\lg n-n+1\)'e (POA 242) hangi girdide ulaşılır?</div>
+  </section>
+
+  <section>
+    <h2>Üç yaklaşım — C ile <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Yaklaşım 3: genel bir sonuç uygulamak” slaytının devamı</p>
+    <div class="c-editor" data-ad="katz_tahmin.c" data-yukseklik="430">
+<script type="text/x-c">
+/* Kaynak: Katz, CMSC 451 (F21) ders 11 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* Katz: T(2) = c, T(n) = 2 T(n/2) + c n   (n = 2^k)
+   Tahmin 1: T(n) <= c n lg n (sıkı)   Tahmin 2: T(n) <= c n^2 (gevşek) */
+int main(void)
+{
+    double c;
+    if (scanf("%lf", &c) != 1 || c <= 0) return 1;
+    double t0 = simdi_us();
+    double T = c;                                   /* T(2) */
+    printf("%3s %11s %15s %15s %9s %10s\n", "k", "n", "T(n)",
+           "c n lg n", "T/cnlgn", "T/cn^2");
+    for (int k = 1; k <= 30; k++) {
+        double n = (double)(INT64_C(1) << k);
+        if (k > 1) T = 2 * T + c * n;
+        if (k <= 4 || k % 5 == 0)
+            printf("%3d %11.0f %15.0f %15.0f %9.4f %10.6f\n", k, n, T,
+                   c * n * k, T / (c * n * k), T / (c * n * n));
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">3</script>
+    </div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>\(T/(cn\lg n)\) sütunu 1'e alttan yaklaşır, \(T/(cn^2)\) sütunu sıfıra gider: birinci tahmin sıkı, ikincisi gevşek. Sabit \(c\)'yi değiştirince oranlar değişir mi?</div>
+  </section>
+
+  <section>
+    <h2>Alıştırma: Katz'ın yinelemesinin kesin çözümü <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Soru</span>\(T(2)=c\), 2'nin kuvveti \(n\ge4\) için \(T(n)=2T(n/2)+cn\). \(T(n)\)'yi kesin olarak bulun; \(cn\lg n\) sınırı ne kadar sıkı?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+    \(n\)'ye bölelim: \(\dfrac{T(n)}{n}=\dfrac{T(n/2)}{n/2}+c\). \(S(k)=T(2^k)/2^k\) için \(S(k)=S(k-1)+c\), \(S(1)=c/2\) ⇒ \(S(k)=c(k-\tfrac12)\):
+    \[ T(n)=c\,n\Bigl(\lg n-\frac12\Bigr). \]
+    Denetim: \(T(4)=2c+4c=6c=4c\cdot\tfrac32\) ✓. Dolayısıyla \(T(n)\le cn\lg n\) sınırı yalnızca alt dereceli \(cn/2\) terimi kadar boldur; oran \(1-\frac{1}{2\lg n}\to1\) (programdaki sütun).</div>
+    <p class="kucuk">Bu çözüm kaynakta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>Örnekler</h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Genel teorem — sayısal deney” slaytının devamı</p>
+    <p>\(T(1)=1\) ise aşağıdakileri bir sabit çarpan farkıyla çözün:</p>
+    <ul>
+      <li>\(T(n)=2T(n/2)+6n\)</li>
+      <li>\(T(n)=3T(n/3)+6n-9\)</li>
+      <li>\(T(n)=2T(n/3)+5n\)</li>
+      <li>\(T(n)=2T(n/3)+12n+16\)</li>
+      <li>\(T(n)=4T(n/2)+n\)</li>
+      <li>\(T(n)=3T(n/2)+9n\)</li>
+    </ul>
+    <aside class="notes">Önce öğrencilerin genel teoremle asimptotik yanıtı bulmasını isteyin; sonra (bir sonraki slayt) tekrarlı yerine koyma ile kesin çözümleri gösterin. -9 ve +16 gibi terimler teoremin biçimine tam uymuyor; tartışın.</aside>
+  </section>
+
+  <section>
+    <h2>Örneklerin çözümleri (1) <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Genel kalıp: \(T(n)=a^LT(1)+\sum_{j=0}^{L-1}a^j\,g(n/b^j)\), \(L=\log_b n\), \(a^L=n^{\log_b a}\).</p>
+    <div class="kutu cozum"><span class="kutu-baslik">\(T(n)=2T(n/2)+6n\)</span>
+    \(a=b=2\): \(T(n)=n+\sum_{j=0}^{L-1}2^j\cdot 6n/2^j=n+6n\lg n=\Theta(n\lg n)\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">\(T(n)=3T(n/3)+6n-9\)</span>
+    \(T(n)=n+\sum_{j=0}^{L-1}3^j(6n/3^j-9)=n+6nL-9\cdot\frac{3^L-1}{2}=6n\log_3 n+n-\tfrac92(n-1)\)<br>
+    \(=6n\log_3 n-\tfrac72 n+\tfrac92=\Theta(n\lg n)\). Sabit \(-9\) teriminin katkısı yalnızca \(O(n)\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">\(T(n)=2T(n/3)+5n\)</span>
+    \(N=n^{\log_3 2}\): \(T(n)=N+5n\sum_{j=0}^{L-1}(2/3)^j=N+15n(1-N/n)=15n-14N=\Theta(n)\).</div>
+  </section>
+
+  <section>
+    <h2>Örneklerin çözümleri (2) <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">\(T(n)=2T(n/3)+12n+16\)</span>
+    \(T(n)=N+12n\cdot 3(1-N/n)+16(2^L-1)=N+36n-36N+16N-16=36n-19N-16=\Theta(n)\), \(N=n^{\log_3 2}\approx n^{0{,}63}\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">\(T(n)=4T(n/2)+n\)</span>
+    \(N=4^L=n^2\): \(T(n)=n^2+n\sum_{j=0}^{L-1}2^j=n^2+n(n-1)=2n^2-n=\Theta(n^2)\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">\(T(n)=3T(n/2)+9n\)</span>
+    \(N=3^L=n^{\lg 3}\): \(T(n)=N+9n\sum_{j=0}^{L-1}(3/2)^j=N+18n\bigl(N/n-1\bigr)=19N-18n=\Theta(n^{\lg 3})\).</div>
+    <p class="kucuk">Her kapalı formu \(n=1\) ve \(n=b\) için elle denetleyin; örneğin son bağıntıda \(T(2)=3+18=21=19\cdot 3-36\). ✓</p>
+  </section>
+
+  <section>
+    <h2>Altı örneğin sayısal doğrulaması <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="alti_ornek.c" data-yukseklik="560">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Algorithm Analysis 3, örnekler */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* T(1)=1, T(n) = a T(n/b) + p n + q ; n = b^k */
+int64_t T(int64_t n, int32_t a, int32_t b, int32_t p, int32_t q)
+{
+    return n == 1 ? 1 : a * T(n / b, a, b, p, q) + p * n + q;
+}
+
+int64_t ust(int64_t x, int32_t k)          /* x^k */
+{
+    int64_t r = 1;
+    while (k-- > 0) r *= x;
+    return r;
+}
+
+int main(void)
+{
+    int32_t a[6] = {2, 3, 2, 2, 4, 3}, b[6] = {2, 3, 3, 3, 2, 2};
+    int32_t p[6] = {6, 6, 5, 12, 1, 9}, q[6] = {0, -9, 0, 16, 0, 0};
+    double t0 = simdi_us();
+    for (int e = 0; e < 6; e++) {
+        printf("T(n)=%dT(n/%d)+%dn%+d:",
+               a[e], b[e], p[e], q[e]);
+        int32_t hepsi = 1;
+        for (int k = 0; k <= 12; k++) {
+            int64_t n = ust(b[e], k), N = ust(a[e], k), f = 0;
+            switch (e) {        /* kapalı formlar (N = a^k) */
+            case 0: f = n + 6 * n * k; break;
+            case 1: f = 6 * n * k + n - 9 * (n - 1) / 2; break;
+            case 2: f = 15 * n - 14 * N; break;
+            case 3: f = 36 * n - 19 * N - 16; break;
+            case 4: f = 2 * n * n - n; break;
+            case 5: f = 19 * N - 18 * n; break;
+            }
+            if (f != T(n, a[e], b[e], p[e], q[e])) hepsi = 0;
+        }
+        printf(" k=0..12 için kapalı form %s\n", hepsi ? "DOĞRU" : "YANLIŞ");
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+  </section>
+
+  <section>
+    <h2>Sayısal doğrulama <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Uygulamalar” slaytının devamı</p>
+    <div class="c-editor" data-ad="genel_teorem2.c" data-yukseklik="560" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Ek örnek (kitapta yok) */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* T(1) = e,  T(n) = a T(n/b) + c n^d,  n = b^k  (b >= 2)        */
+/* Kapalı form (n = b^k, p = log_b a):                             */
+/*   a != b^d : T(n) = (e + B) n^p - B n^d,  B = c b^d / (a - b^d) */
+/*   a == b^d : T(n) = e n^d + c n^d log_b n                       */
+double kapali(double n, int32_t a, int32_t b, double c, double d, double e)
+{
+    double p = log(a) / log(b), bd = pow(b, d);
+    if (fabs(a - bd) < 1e-9)
+        return e * pow(n, d) + c * pow(n, d) * log(n) / log(b);
+    double B = c * bd / (a - bd);
+    return (e + B) * pow(n, p) - B * pow(n, d);
+}
+
+int main(void)
+{
+    int32_t a, b;
+    double c, d, e;
+    double t0 = simdi_us();
+    while (scanf("%d %d %lf %lf %lf",
+                 &a, &b, &c, &d, &e) == 5) {
+        if (a < 1 || b < 2) return 1;
+        double p = log(a) / log(b), bd = pow(b, d);
+        int32_t esit = fabs(a - bd) < 1e-9;
+        printf("\na=%d b=%d c=%g d=%g e=%g | log_b a=%.4f, b^d=%g: %s\n",
+               a, b, c, d, e, p, bd,
+               esit ? "a = b^d" : (a < bd ? "a < b^d" : "a > b^d"));
+        printf("%3s %10s %14s %14s %9s\n",
+               "k", "n", "T(n)", "kapali form", "T/Theta");
+        double n = 1, t = e;               /* t = T(b^k), yinelemeyle */
+        for (int k = 0; k <= 12; k++) {
+            if (k > 0) { n *= b; t = a * t + c * pow(n, d); }
+            double th = esit ? pow(n, d) * (k > 0 ? k : 1)
+                             : pow(n, a < bd ? d : p);
+            if (k % 3 == 0)
+                printf("%3d %10.0f %14.6g %14.6g %9.4f\n",
+                       k, n, t, kapali(n, a, b, c, d, e), t / th);
+        }
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">7 2 1 2 1
+9 3 1 2 1
+3 3 1 2 1
+2 4 1 0.5 1</script>
+    </div>
+  </section>
+
+  <section>
+    <h2>Sayısal doğrulama — ne gözlemliyoruz?</h2>
+    <ul>
+      <li>“T(n)” (yinelemeyle hesaplanan) ve “kapali form” sütunları <strong>birebir</strong> aynıdır.</li>
+      <li class="fragment">Son sütun \(T(n)/\Theta(\cdot)\) bir sabite yakınsar:
+        <ul>
+          <li>Strassen (\(7,2,1,2,1\)): \(e+B=1+\tfrac{4}{3}\approx 2{,}333\)</li>
+          <li>\(9T(n/3)+n^2\): \(T/(n^2\log_3 n)=1+e/\log_3 n\to c=1\)</li>
+          <li>\(3T(n/3)+n^2\): \(T/n^2\to -B=\tfrac{9}{6}=1{,}5\)</li>
+          <li>\(2T(n/4)+\sqrt n\): \(T/(\sqrt n\log_4 n)\to 1\)</li>
+        </ul></li>
+      <li class="fragment">Eşit durumda yakınsama yavaştır (\(1/\lg n\) hızında): asimptotik ifade gizli düşük dereceli terimleri saklar.</li>
+    </ul>
+    <div class="kutu soru fragment"><span class="kutu-baslik">Deneyin</span>Girdiye <code>8 2 1 2 1</code> ve <code>4 2 1 1 1</code> ekleyin; sonuçları tablodaki Θ ile karşılaştırın. <code>c</code>'yi 1'den 10'a çıkarınca hangi sütunlar değişir, hangisi değişmez?</div>
+  </section>
+
+  <section>
+    <h2>Alıştırmalar</h2>
+    <p>\(T(1)=1\) alarak aşağıdakilerin hem \(\Theta\) sınıfını hem kesin kapalı formunu (\(n=b^k\)) bulun:</p>
+    <ol>
+      <li>\(T(n)=8T(n/2)+n^2\)</li>
+      <li>\(T(n)=3T(n/3)+n^2\)</li>
+      <li>\(T(n)=4T(n/2)+n^2\)</li>
+      <li>\(T(n)=2T(n/2)+\sqrt n\)</li>
+      <li>\(T(n)=7T(n/2)+18n^2\) (Strassen'in toplama sayısıyla)</li>
+      <li>\(T(n)=16T(n/4)+n\)</li>
+    </ol>
+    <aside class="notes">Çözümler sonraki iki slaytta. Öğrencilere 10 dakika verin; kapalı formları n = b ile denetlemelerini isteyin.</aside>
+  </section>
+
+  <section>
+    <h2>Alıştırmaların çözümleri (1) <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">1. \(8T(n/2)+n^2\): \(a=8&gt;4=b^d\)</span>
+    \(p=3\), \(B=\frac{1\cdot4}{8-4}=1\): \(T(n)=(1+1)n^3-n^2=2n^3-n^2=\Theta(n^3)\). Denetim: \(T(2)=8+4=12=16-4\). ✓</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">2. \(3T(n/3)+n^2\): \(a=3&lt;9=b^d\)</span>
+    \(p=1\), \(B=\frac{9}{3-9}=-\tfrac32\): \(T(n)=-\tfrac12 n+\tfrac32 n^2=\Theta(n^2)\). Denetim: \(T(3)=3+9=12=-\tfrac32+\tfrac{27}{2}\). ✓</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">3. \(4T(n/2)+n^2\): \(a=4=b^d\)</span>
+    \(T(n)=n^2+n^2\lg n=\Theta(n^2\lg n)\). Denetim: \(T(2)=4+4=8=4+4\cdot1\). ✓</div>
+  </section>
+
+  <section>
+    <h2>Alıştırmaların çözümleri (2) <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">4. \(2T(n/2)+\sqrt n\): \(a=2&gt;\sqrt2=b^d\)</span>
+    \(p=1\), \(B=\frac{\sqrt2}{2-\sqrt2}=\sqrt2+1\): \(T(n)=(2+\sqrt2)\,n-(1+\sqrt2)\sqrt n=\Theta(n)\). Denetim: \(T(2)=2+\sqrt2\), formül \(2(2+\sqrt2)-(1+\sqrt2)\sqrt2=2+\sqrt2\). ✓</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">5. \(7T(n/2)+18n^2\): \(a=7&gt;4\)</span>
+    \(p=\lg 7\), \(B=\frac{18\cdot4}{7-4}=24\): \(T(n)=25\,n^{\lg 7}-24\,n^2=\Theta(n^{\lg 7})\approx\Theta(n^{2{,}807})\). Denetim: \(T(2)=7+72=79=25\cdot7-24\cdot4\). ✓</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">6. \(16T(n/4)+n\): \(a=16&gt;4=b^d\)</span>
+    \(p=2\), \(B=\frac{4}{16-4}=\tfrac13\): \(T(n)=\tfrac43 n^2-\tfrac13 n=\Theta(n^2)\). Denetim: \(T(4)=16+4=20=\tfrac{64}{3}-\tfrac43\). ✓</div>
+  </section>
+
+  <section>
+    <h2>Taban ve tavanlı <span class="yordam">MERGE-SORT</span> — C ile <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Doldurma argümanını titizleştirmek” slaytının devamı</p>
+    <div class="c-editor" data-ad="taban_tavan.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Algorithm Analysis 3, Messy Details */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* T'(n) = c (n<=1),  T'(n) = T'(floor(n/2)) + T'(ceil(n/2)) + d n */
+#define MAX 1100
+int64_t Tp[MAX];
+
+int main(void)
+{
+    int64_t c = 1, d = 1;
+    double t0 = simdi_us();
+    Tp[0] = Tp[1] = c;
+    for (int n = 2; n < MAX; n++)
+        Tp[n] = Tp[n / 2] + Tp[(n + 1) / 2] + d * n;
+    printf("%6s %10s %12s %14s\n", "n", "T'(n)", "k=ceil(lg n)",
+           "T(2^k)");
+    int32_t ornek[] = {2, 3, 5, 7, 8, 11, 17, 100, 500, 513, 1000, 1024};
+    for (int i = 0; i < 12; i++) {
+        int32_t n = ornek[i], k = 0;
+        while ((1 << k) < n) k++;
+        printf("%6d %10lld %12d %14lld\n",
+               n, (long long)Tp[n], k, (long long)Tp[1 << k]);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <p class="kucuk">Son sütun (\(n\)'den büyük ya da eşit en küçük 2 kuvveti için değer) her zaman \(T'(n)\)'den büyük ya da eşittir (monotonluk) ve oranları küçük bir sabitle sınırlıdır (tabloda en büyük oran \(\approx 2{,}2\)).</p>
+  </section>
+
+  <section>
+    <h2>Tuzaklar ve çıkarma hilesi — C ile <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Alt dereceli terim çıkarma (2)” slaytının devamı</p>
+    <div class="c-editor" data-ad="yerine_koyma_clrs.c" data-yukseklik="430">
+<script type="text/x-c">
+/* Kaynak: CLRS 4. bs. §4.3 (3. bs. §4.3), yerine koyma yöntemi */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* A(n) = 2A(floor(n/2)) + n,  A(1) = 1 : O(n) DEĞİL, Theta(n lg n)
+   B(n) = 2B(n/2) + 1,         B(1) = 1 : B(n) = 2n - 1 = cn - d
+   C(n) = 8C(n/2) + n^2,       C(1) = 1 : C(n) = 2n^3 - n^2        */
+int64_t A(int64_t n) { return n == 1 ? 1 : 2 * A(n / 2) + n; }
+int64_t B(int64_t n) { return n == 1 ? 1 : 2 * B(n / 2) + 1; }
+int64_t C(int64_t n) { return n == 1 ? 1 : 8 * C(n / 2) + n * n; }
+
+int main(void)
+{
+    double t0 = simdi_us();
+    printf("%3s %9s %8s %8s %8s %10s\n", "k", "n", "A(n)/n",
+           "lg n+1", "B=2n-1?", "C=2n^3-n^2?");
+    int32_t hepsi = 1;
+    for (int k = 0; k <= 20; k++) {
+        int64_t n = INT64_C(1) << k;
+        int32_t b = B(n) == 2 * n - 1, c = C(n) == 2 * n * n * n - n * n;
+        if (!b || !c) hepsi = 0;
+        if (k % 4 == 0)
+            printf("%3d %9lld %8.2f %8d %8s %10s\n",
+                   k, (long long)n,
+                   (double)A(n) / n, k + 1, b ? "evet" : "HAYIR",
+                   c ? "evet" : "HAYIR");
+    }
+    printf("k = 0..20 tüm kapalı formlar: %s\n", hepsi ? "DOĞRU" : "HATA");
+    printf("A(1000)/1000 = %.3f  (n 2'nin kuvveti değil)\n",
+           (double)A(1000) / 1000);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>\(A(n)/n\) sütunu sabit kalmıyor, \(\lg n+1\) ile birlikte büyüyor: “\(T(n)=O(n)\)” kanıtının neden hatalı olduğunun sayısal kanıtı. <code>B</code>'yi <code>3 * B(n / 2) + 1</code> yapın: hangi tahmin gerekir?</div>
+  </section>
+
+  <section>
+    <h2>Değişken değiştirme — C ile <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Değişken değiştirme” slaytının devamı</p>
+    <div class="c-editor" data-ad="degisken_degistirme.c" data-yukseklik="500" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: CLRS 4. bs. §4.3 (3. bs. §4.3), değişken değiştirme */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* T(n) = 2 T(floor(sqrt n)) + lg n,  T(n) = 1 (n <= 2)
+   m = lg n, S(m) = T(2^m) = 2 S(m/2) + m  =>  S(m) = m lg m + m */
+double T(double n)
+{
+    if (n <= 2) return 1;
+    return 2 * T(floor(sqrt(n))) + log2(n);
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    printf("%3s %8s %14s %14s %11s\n", "k", "m = lg n", "T(n)",
+           "m lg m + m", "T/(m lg m)");
+    for (int k = 0; k <= 9; k++) {
+        double m = pow(2, k), n = pow(2, m);         /* n = 2^(2^k) */
+        double t = T(n);
+        printf("%3d %8.0f %14.1f %14.1f %11.4f\n", k, m, t, m * k + m,
+               k > 0 ? t / (m * k) : 0.0);
+    }
+    printf("\n%12s %12s %16s\n", "n", "T(n)", "T/(lg n lglg n)");
+    for (double n = 10; n < 1e300; n = n * n)
+        printf("%12.3g %12.1f %16.4f\n", n, T(n),
+               T(n) / (log2(n) * log2(log2(n))));
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <p class="kucuk">\(n=2^{2^k}\) için yineleme ile \(m\lg m+m\) birebir aynıdır; 2'nin kuvveti olmayan \(n\)'de de oran sınırlı kalır.</p>
+  </section>
+
+  <section>
+    <h2>İki ağaç — C ile <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Eşit olmayan bölme: yerine koyma ile kanıt” slaytının devamı</p>
+    <div class="c-editor" data-ad="agac_sayisal.c" data-yukseklik="410" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: CLRS 4. bs. §4.4 (3. bs. §4.4), özyineleme ağacı */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* U(n) = 3U(floor(n/4)) + n^2,            U(n) = 1 (n < 4): Theta(n^2)
+   V(n) = V(floor(n/3)) + V(floor(2n/3)) + n, V(n) = 1 (n < 3): n lg n */
+#define N 1000001
+static int64_t V[N];
+
+int64_t U(int64_t n) { return n < 4 ? 1 : 3 * U(n / 4) + n * n; }
+
+int main(void)
+{
+    double t0 = simdi_us();
+    for (int64_t n = 0; n < N; n++)
+        V[n] = n < 3 ? 1 : V[n / 3] + V[2 * n / 3] + n;
+    printf("%8s %15s %8s %14s %10s\n", "n", "U(n)", "U/n^2", "V(n)",
+           "V/(nlgn)");
+    for (int64_t n = 10; n < N; n *= 10)
+        printf("%8lld %15lld %8.4f %14lld %10.4f\n",
+               (long long)n, (long long)U(n),
+               (double)U(n) / ((double)n * n), (long long)V[n],
+               V[n] / (n * log2((double)n)));
+    printf("ağaçtan beklenen: 16/13 = %.4f,  1/(lg 3 - 2/3) = %.4f\n",
+           16.0 / 13, 1 / (log2(3.0) - 2.0 / 3));
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>\(U/n^2\) hızla \(16/13\)'e yakın kalır; \(V/(n\lg n)\) ise yavaşça \(\approx1{,}089\)'a yaklaşır (aradaki fark bir \(O(n)\) teriminden gelir). \(V\)'de bölmeyi \(n/4\), \(3n/4\) yapın: sabit nasıl değişir?</div>
+  </section>
+
+  <section>
+    <h2>Akra–Bazzi — C ile <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Akra–Bazzi örnekleri” slaytının devamı</p>
+    <div class="c-editor" data-ad="akra_bazzi.c" data-yukseklik="540" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: CLRS 4. bs. §4.7, Akra–Bazzi */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* sum a_i b_i^(-p) = 1 denklemini ikiye bölme yöntemiyle çözer */
+typedef struct { const char *ad; int32_t k; double a[3], b[3]; } Ornek;
+
+double g(const Ornek *o, double p)          /* p'de azalan */
+{
+    double s = 0;
+    for (int i = 0; i < o->k; i++) s += o->a[i] * pow(o->b[i], -p);
+    return s - 1;
+}
+
+double kok(const Ornek *o)
+{
+    double lo = -10, hi = 10;
+    for (int t = 0; t < 200; t++) {
+        double m = (lo + hi) / 2;
+        if (g(o, m) > 0) lo = m; else hi = m;
+    }
+    return lo;
+}
+
+#define N 1000001
+static int64_t T[N];
+
+int main(void)
+{
+    Ornek e[5] = {
+        {"T(n/3)+T(2n/3)+n", 2, {1, 1, 0}, {3, 1.5, 2}},
+        {"T(n/5)+T(7n/10)+n", 2, {1, 1, 0}, {5, 10.0 / 7, 2}},
+        {"T(n/2)+T(n/4)+T(n/8)+n", 3, {1, 1, 1}, {2, 4, 8}},
+        {"T(n/2)+T(n/3)+T(n/6)+f", 3, {1, 1, 1}, {2, 3, 6}},
+        {"3T(n/2)+n", 1, {3, 0, 0}, {2, 2, 2}}};
+    double t0 = simdi_us();
+    for (int i = 0; i < 5; i++)
+        printf("%-26s p = %.6f\n", e[i].ad, kok(&e[i]));
+    /* T(n) = T(floor(n/5)) + T(floor(7n/10)) + n : T(n)/n sınırlı mı? */
+    for (int64_t n = 0; n < N; n++)
+        T[n] = n < 5 ? 1 : T[n / 5] + T[7 * n / 10] + n;
+    for (int64_t n = 10; n < N; n *= 10)
+        printf("n = %8lld   T(n)/n = %.4f\n", (long long)n, (double)T[n] / n);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <p class="kucuk">Seçme yinelemesinde \(T(n)/n\), \(1/(1-9/10)=10\)'un altında kalır: \(\Theta(n)\). \(\lg 3\approx1{,}585\) son örnekte \(p\) olarak çıkar.</p>
+  </section>
+
+  <section>
+    <h2>CLRS alıştırmaları <span class="etiket clrs">CLRS 4.3–4.7</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">CLRS Böl. 4 alıştırmalarından uyarlanmıştır</span>
+    <ol style="font-size:0.9em">
+      <li>Yerine koyma yöntemiyle \(T(n)=T(n-1)+n\) yinelemesinin \(O(n^2)\) olduğunu gösterin.</li>
+      <li>Yerine koyma yöntemiyle \(T(n)=T(\lceil n/2\rceil)+1\) yinelemesinin \(O(\lg n)\) olduğunu gösterin.</li>
+      <li>Ana teoremle sıkı sınır verin: (a) \(2T(n/4)+1\) (b) \(2T(n/4)+\sqrt n\) (c) \(2T(n/4)+\sqrt n\lg^2 n\) (d) \(2T(n/4)+n\) (e) \(2T(n/4)+n^2\).</li>
+      <li>\(T(n)=4T(n/2)+n\) için özyineleme ağacıyla bir tahmin üretin ve yerine koyma yöntemiyle kanıtlayın.</li>
+      <li>Bir profesör, \(n\times n\) matrisleri \(T(n)=aT(n/4)+\Theta(n^2)\) süresinde çarpan bir algoritma tasarlıyor. Strassen'den asimptotik olarak hızlı olması için en büyük tam sayı \(a\) nedir?</li>
+      <li>Akra–Bazzi ile çözün: \(T(n)=T(n/2)+T(n/3)+T(n/6)+n\lg n\).</li>
+    </ol></div>
+    <p class="kucuk">Çözümler sonraki slaytlarda (kitapta yoktur, ders için hazırlanmıştır).</p>
+  </section>
+
+  <section>
+    <h2>Çözümler: 1 ve 2 <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">1. \(T(n)=T(n-1)+n\), \(T(1)=1\)</span>
+    Tahmin \(T(n)\le cn^2\). Adım: \(T(n)\le c(n-1)^2+n=cn^2-\bigl((2c-1)n-c\bigr)\le cn^2\) koşulu \((2c-1)n\ge c\)'dir; \(c=1\) için \(n\ge1\) ✓. Taban \(T(1)=1\le c\) ✓. (Kesin çözüm \(n(n+1)/2\); \(\Omega(n^2)\) de doğrudur.)</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">2. \(T(n)=T(\lceil n/2\rceil)+1\)</span>
+    İddia: her \(n\ge1\) için \(T(n)\le 2\lg n+T(1)\). Tabanlar: \(n=1\) eşitlik; \(T(2)=T(1)+1\le 2+T(1)\) ✓. Adım (\(n\ge3\)), \(\lceil n/2\rceil\le(n+1)/2\):
+    \[ T(n)\le 2\lg\tfrac{n+1}{2}+T(1)+1=2\lg(n+1)-1+T(1)\le 2\lg n+T(1), \]
+    çünkü \(n\ge3\) için \(\bigl(\frac{n+1}{n}\bigr)^2\le\frac{16}{9}&lt;2\). Dolayısıyla \(T(n)=O(\lg n)\). (Kesin: \(\lceil\lg n\rceil+T(1)\), POA 244.)</div>
+    <p class="fragment kucuk">Tavan yüzünden “\(T(n)\le c\lg n\)” denemesi \(c\lg(n+1)-c+1\) verir; \(\lg(n+1)\) ile \(\lg n\) arasındaki farkı soğurmak için katsayıyı (burada 2) ve tabanı dikkatle seçmek gerekir.</p>
+  </section>
+
+  <section>
+    <h2>Çözümler: 3 ve 5 <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">3. \(a=2\), \(b=4\): havza \(n^{\log_4 2}=\sqrt n\)</span>
+    <ol type="a" style="margin:0">
+      <li>\(f=1=O(n^{1/2-\epsilon})\) ⇒ 1. durum: \(\Theta(\sqrt n)\).</li>
+      <li>\(f=\sqrt n=\Theta(\sqrt n\lg^0 n)\) ⇒ 2. durum \(k=0\): \(\Theta(\sqrt n\lg n)\).</li>
+      <li>\(f=\sqrt n\lg^2 n\) ⇒ 2. durum \(k=2\): \(\Theta(\sqrt n\lg^3 n)\).</li>
+      <li>\(f=n=\Omega(n^{1/2+1/2})\); düzenlilik \(2\cdot\frac n4=\frac12 n\) ⇒ 3. durum: \(\Theta(n)\).</li>
+      <li>\(f=n^2\); düzenlilik \(2\cdot\frac{n^2}{16}=\frac18 n^2\) ⇒ 3. durum: \(\Theta(n^2)\).</li>
+    </ol></div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">5. Strassen'i geçmek</span>
+    \(a&gt;16\) ise havza \(n^{\log_4 a}\) baskındır (1. durum) ve süre \(\Theta(n^{\log_4 a})\). Strassen \(\Theta(n^{\lg 7})\). Koşul: \(\log_4 a&lt;\lg 7\iff a&lt;4^{\lg 7}=(2^{\lg 7})^2=49\). En büyük tam sayı \(a=48\) (\(\log_4 48\approx2{,}793&lt;2{,}807\)).</div>
+  </section>
+
+  <section>
+    <h2>Çözümler: 4 ve 6 <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">4. \(T(n)=4T(n/2)+n\)</span>
+    <strong>Ağaç:</strong> düzey \(i\)'de \(4^i\) düğüm × \(n/2^i\) = \(2^in\); iç düzeyler \(\sum_{i=0}^{\lg n-1}2^in=n(n-1)\); yapraklar \(4^{\lg n}=n^2\) tane ⇒ tahmin \(\Theta(n^2)\).<br>
+    <strong>Kanıt:</strong> \(T(n)\le cn^2\) denemesi \(cn^2+n\) verir (ıskalar). Alt dereceli terim çıkaralım, \(T(n)\le cn^2-dn\):
+    \[ T(n)\le 4\Bigl(c\frac{n^2}{4}-d\frac n2\Bigr)+n=cn^2-dn-(d-1)n\le cn^2-dn \quad(d\ge1), \]
+    taban \(T(1)\le c-d\). \(T(1)=1\) iken \(c=2\), \(d=1\): kesin çözüm \(2n^2-n\) (genel teorem örneklerinde bulmuştuk). Alt sınır kökten değil yapraklardan: \(T(n)\ge n^2\,T(1)\).</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">6. \(T(n)=T(n/2)+T(n/3)+T(n/6)+n\lg n\)</span>
+    \(\frac12+\frac13+\frac16=1\) ⇒ \(p=1\). \(\int_1^n\frac{x\lg x}{x^2}dx=\int_1^n\frac{\lg x}{x}dx=\frac{(\ln n)^2}{2\ln 2}=\Theta(\lg^2 n)\) ⇒ \(T(n)=\Theta(n\lg^2 n)\).</div>
+  </section>
+
+
+
+  <section>
+    <h2>Çözümlü Örnekler <span class="etiket poa">POA Bölüm 4</span></h2>
+    <h3>Yineleme Bağıntıları (Recurrence Relations)</h3>
+    <p>Yineleme bağıntıları, Bölüm 6.2'de göreceğimiz gibi, özyinelemeli algoritmaların analizi için yararlı bir araçtır. Bu bölümdeki problemler yineleme bağıntılarını çözme becerisini geliştirmeyi amaçlar.</p>
+    <table class="sol kucuk">
+      <tr><th>Alt bölüm</th><th>Problemler</th><th>Bu derste</th></tr>
+      <tr><td>4.1 Basit yinelemeler</td><td>202–220</td><td>202, 208, 214 (kitap çözümlü); 203–207, 209–213, 215–220 (ek çözüm)</td></tr>
+      <tr><td>4.2 Daha zor yinelemeler</td><td>221–230</td><td>222, 224, 226 (kitap); 221, 223, 225, 227–230 (ek)</td></tr>
+      <tr><td>4.3 Genel formüller</td><td>231–234</td><td>hepsi (ek)</td></tr>
+      <tr><td>4.4 Tam geçmişli yinelemeler</td><td>235–240</td><td>235 (kitap); 236–240 (ek)</td></tr>
+      <tr><td>4.5 Taban ve tavanlı yinelemeler</td><td>241–248</td><td>242, 243, 248 (kitap ipucu); 241 (errata); hepsi çözümlü</td></tr>
+    </table>
+    <p class="kucuk">“Ek çözüm” etiketli çözümler kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>4.1 Basit yinelemeler <span class="etiket poa">POA 4.1</span></h2>
+    <p>Aşağıdaki yinelemeleri <strong>kesin olarak</strong> çözün.</p>
+    <div class="iki-sutun kucuk">
+      <ol start="202">
+        <li>\(T(1)=1\); her \(n\ge 2\) için \(T(n)=3T(n-1)+2\).</li>
+        <li>\(T(1)=8\); her \(n\ge 2\) için \(T(n)=3T(n-1)-15\).</li>
+        <li>\(T(1)=2\); her \(n\ge 2\) için \(T(n)=T(n-1)+n-1\).</li>
+        <li>\(T(1)=3\); her \(n\ge 2\) için \(T(n)=T(n-1)+2n-3\).</li>
+        <li>\(T(1)=1\); her \(n\ge 2\) için \(T(n)=2T(n-1)+n-1\).</li>
+        <li>\(T(1)=5\); her \(n\ge 2\) için \(T(n)=2T(n-1)+3n+1\).</li>
+        <li>\(T(1)=1\); 2'nin kuvveti her \(n\ge 2\) için \(T(n)=2T(n/2)+6n-1\).</li>
+        <li>\(T(1)=4\); 2'nin kuvveti her \(n\ge 2\) için \(T(n)=2T(n/2)+3n+2\).</li>
+        <li>\(T(1)=1\); 6'nın kuvveti her \(n\ge 2\) için \(T(n)=6T(n/6)+2n+3\).</li>
+        <li>\(T(1)=3\); 6'nın kuvveti her \(n\ge 2\) için \(T(n)=6T(n/6)+3n-1\).</li>
+      </ol>
+      <ol start="212">
+        <li>\(T(1)=3\); 3'ün kuvveti \(n\ge 2\) için \(T(n)=4T(n/3)+2n-1\).</li>
+        <li>\(T(1)=2\); 3'ün kuvveti \(n\ge 2\) için \(T(n)=4T(n/3)+3n-5\).</li>
+        <li>\(T(1)=1\); 2'nin kuvveti \(n\ge 2\) için \(T(n)=3T(n/2)+n^2-n\).</li>
+        <li>\(T(1)=4\); 2'nin kuvveti \(n\ge 2\) için \(T(n)=3T(n/2)+n^2-2n+1\).</li>
+        <li>\(T(1)=1\); 2'nin kuvveti \(n\ge 2\) için \(T(n)=3T(n/2)+n-2\).</li>
+        <li>\(T(1)=1\); 2'nin kuvveti \(n\ge 2\) için \(T(n)=3T(n/2)+5n-7\).</li>
+        <li>\(T(1)=1\); 3'ün kuvveti \(n\ge 2\) için \(T(n)=4T(n/3)+n^2\).</li>
+        <li>\(T(1)=1\); 3'ün kuvveti \(n\ge 2\) için \(T(n)=4T(n/3)+n^2-7n+5\).</li>
+        <li>\(T(1)=1\); 4'ün kuvveti \(n\ge 4\) için \(T(n)=T(n/4)+\sqrt n+1\).</li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <h3>POA Problem 202 <span class="etiket poa">POA 4.1</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 202</span>
+    \(T(1)=1\) ve her \(n\ge 2\) için \(T(n)=3T(n-1)+2\) yinelemesini kesin olarak çözün.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu (POA)</span>
+    Tekrarlı yerine koymayı deneyin (bu terimin tanımı için Problem 202'nin yorumuna bakın).</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 202 — Çözüm</h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA) — 1. kısım</span>
+    \(n\) yeterince büyükse, tekrarlı yerine koyma ile
+    \[ \begin{aligned}
+    T(n) &amp;= 3T(n-1)+2 &amp;&amp;\text{(bir yerine koymadan sonra)}\\
+    &amp;= 3(3T(n-2)+2)+2 = 9T(n-2)+2\cdot 3+2 &amp;&amp;\text{(iki yerine koymadan sonra)}\\
+    &amp;= 9(3T(n-3)+2)+2\cdot 3+2 = 27T(n-3)+2\cdot 9+2\cdot 3+2 &amp;&amp;\text{(üç yerine koymadan sonra).}
+    \end{aligned} \]
+    Bir örüntü oluşuyor gibi görünüyor. \(i\) yerine koymadan sonra
+    \[ T(n)=3^iT(n-i)+2\sum_{j=0}^{i-1}3^j. \qquad (4.1) \]</div>
+  </section>
+
+  <section class="sik">
+    <h3>POA Problem 202 — Çözüm (devam)</h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA) — 2. kısım: (4.1)'in ispatı</span>
+    (4.1) özdeşliğinin doğru olduğunu \(i\) üzerinde tümevarımla kanıtlayabiliriz. \(i=1\) için açıkça doğrudur. Şimdi \(i&gt;1\) olsun ve
+    \[ T(n)=3^{i-1}T(n-i+1)+2\sum_{j=0}^{i-2}3^j \]
+    olduğunu varsayalım. O zaman
+    \[ \begin{aligned}
+    T(n) &amp;= 3^{i-1}(3T(n-i)+2)+2\sum_{j=0}^{i-2}3^j\\
+    &amp;= 3^iT(n-i)+2\sum_{j=0}^{i-1}3^j,
+    \end{aligned} \]
+    istendiği gibi. <span class="kucuk"><span class="etiket ek">Ek</span> Bağıntıyı \(T(n-i+1)\)'e uyguladık; bunun için \(n-i+1\ge 2\), yani \(i\le n-1\) gerekir.</span></div>
+  </section>
+
+  <section>
+    <h3>POA Problem 202 — Çözüm (son)</h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA) — 3. kısım</span>
+    (4.1) özdeşliğini kurduğumuza göre yinelemeyi çözmeye devam edebiliriz. \(i=n-1\) alalım. O zaman (4.1) ile
+    \[ \begin{aligned}
+    T(n) &amp;= 3^{n-1}T(1)+2\sum_{j=0}^{n-2}3^j\\
+    &amp;= 3^{n-1}+3^{n-1}-1 \qquad\text{(Problem 9 ile)}\\
+    &amp;= 2\cdot 3^{n-1}-1.
+    \end{aligned} \]</div>
+    <p><span class="etiket ek">Ek</span> “Problem 9” geometrik toplamdır: \(\sum_{j=0}^{m}3^j=(3^{m+1}-1)/2\). \(m=n-2\) için \(2\sum_{j=0}^{n-2}3^j=3^{n-1}-1\).</p>
+    <p><span class="etiket ek">Ek</span> Kısa denetim: \(T(2)=3\cdot1+2=5=2\cdot3-1\) ✓, \(T(3)=17=2\cdot 9-1\) ✓.</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 202 — Yorum: tekrarlı yerine koyma <span class="etiket poa">POA 4.8</span></h3>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA)</span>
+    Önceki bölümde bu problemi çözmek için kullanılan tekniğe <strong>tekrarlı yerine koyma</strong> denir. Şöyle çalışır: Bir örüntünün oluştuğunu görene kadar tekrar tekrar yerine koyun. \(T(n)\) için \(n\) ve yerine koyma sayısı (buna \(i\) diyebilirsiniz) cinsinden bir formül yazın. Tamamen biçimsel olmak için bu örüntüyü \(i\) üzerinde tümevarımla doğrulayın. (Cevabınızın doğru olduğunu kanıtlamanız istenirse ya da örüntünün doğru olduğundan emin olmak istiyorsanız bunu yapmalısınız; ancak zamanınız kısıtlıysa atlayabilirsiniz.) Sonra \(i\)'yi, örüntüdeki tüm \(T(\cdot)\)'ların yinelemenin taban durumuna dönüşmesini sağlayacak değer olarak seçin. Genellikle geriye bir toplam ya da iki gibi biraz cebir kalır.</div>
+    <p class="kucuk">(Errata: “skip it is” → “skip it if”; çeviride düzeltilmiş hâli kullanılmıştır.)</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 202 — Yorum (devam)</h3>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA)</span>
+    Tekrarlı yerine koyma ile bir cevap elde ettikten sonra, cevabınızı tümevarımla denetlemek akıllıca olur. (Ödevde ya da sınavda bir yinelemeyi çözmeniz istendiğinde bu ek çalışmayı teslim etmeniz normalde gerekmez, ama kendi gönül rahatlığınız için yapmanız iyi bir fikirdir.) Bunu bu problem için yapalım. \(T(1)=1\) ve her \(n\ge 2\) için \(T(n)=3T(n-1)+2\) yinelemesinin çözümünün \(T(n)=2\cdot 3^{n-1}-1\) olduğunu kanıtlamamız gerekiyor. İspat \(n\) üzerinde tümevarımladır. İddia \(n=1\) için kesinlikle doğrudur. Şimdi \(n&gt;1\) olsun ve \(T(n-1)=2\cdot 3^{n-2}-1\) olduğunu varsayalım. O zaman
+    \[ \begin{aligned} T(n) &amp;= 3T(n-1)+2\\ &amp;= 3(2\cdot 3^{n-2}-1)+2 \quad\text{(tümevarım hipotezi ile)}\\ &amp;= 2\cdot 3^{n-1}-1, \end{aligned} \]
+    istendiği gibi.</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 203 <span class="etiket poa">POA 4.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 203</span>
+    \(T(1)=8\) ve her \(n\ge 2\) için \(T(n)=3T(n-1)-15\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+    Tekrarlı yerine koyma: \(T(n)=3^iT(n-i)-15\sum_{j=0}^{i-1}3^j\) (202'deki gibi \(i\) üzerinde tümevarımla). \(i=n-1\):
+    \[ T(n)=8\cdot 3^{n-1}-15\cdot\frac{3^{n-1}-1}{2}=\frac{16\cdot3^{n-1}-15\cdot 3^{n-1}+15}{2}=\frac{3^{n-1}+15}{2}. \]
+    <strong>Kısa yol (sabit nokta):</strong> \(x=3x-15\) ⇒ \(x=15/2\). \(U(n)=T(n)-15/2\) dersek \(U(n)=3U(n-1)\), \(U(1)=1/2\), dolayısıyla \(U(n)=3^{n-1}/2\).
+    <br>Denetim: \(T(2)=24-15=9=(3+15)/2\) ✓.</div>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 204 ve 205 <span class="etiket poa">POA 4.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 204</span> \(T(1)=2\); \(n\ge2\) için \(T(n)=T(n-1)+n-1\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+    \(T(n)=T(n-i)+\sum_{j=0}^{i-1}(n-j-1)\). \(i=n-1\): \(T(n)=2+\sum_{k=1}^{n-1}k=2+\dfrac{n(n-1)}{2}\). Denetim: \(T(2)=3\) ✓.</div>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 205</span> \(T(1)=3\); \(n\ge2\) için \(T(n)=T(n-1)+2n-3\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+    \(T(n)=T(1)+\sum_{m=2}^{n}(2m-3)=3+2\Bigl(\frac{n(n+1)}{2}-1\Bigr)-3(n-1)=n^2-2n+4.\)
+    Denetim: \(T(2)=3+1=4=4-4+4\) ✓, \(T(3)=4+3=7=9-6+4\) ✓.</div>
+    <p class="kucuk">Bu çözümler kitapta yoktur, ders için hazırlanmıştır.</p>
+    <aside class="notes">T(n)=T(n-1)+f(n) biçimi her zaman T(n)=T(1)+sum_{m=2}^n f(m) olur.</aside>
+  </section>
+
+  <section>
+    <h3>POA Problem 206 <span class="etiket poa">POA 4.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 206</span> \(T(1)=1\); \(n\ge2\) için \(T(n)=2T(n-1)+n-1\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+    Tekrarlı yerine koymadaki toplam uğraştırıcıdır. Daha temiz yol: <strong>doğrusal düzeltme terimi</strong> arayalım. \(U(n)=T(n)+\alpha n+\beta\) için \(U(n)=2U(n-1)\) olmasını isteyelim:
+    \[ T(n)+\alpha n+\beta = 2T(n-1)+n-1+\alpha n+\beta \overset{?}{=} 2\bigl(T(n-1)+\alpha(n-1)+\beta\bigr). \]
+    Katsayılar: \(n\): \(1+\alpha=2\alpha\) ⇒ \(\alpha=1\); sabit: \(-1+\beta=-2\alpha+2\beta\) ⇒ \(\beta=1\).
+    O hâlde \(U(n)=T(n)+n+1\), \(U(n)=2U(n-1)\), \(U(1)=3\) ⇒ \(U(n)=3\cdot 2^{n-1}\):
+    \[ T(n)=3\cdot 2^{n-1}-n-1. \]
+    Denetim: \(T(2)=3=6-3\) ✓, \(T(3)=8=12-4\) ✓.</div>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 207 <span class="etiket poa">POA 4.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 207</span> \(T(1)=5\); \(n\ge2\) için \(T(n)=2T(n-1)+3n+1\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+    206'daki gibi \(U(n)=T(n)+\alpha n+\beta\) arıyoruz: \(n\): \(3+\alpha=2\alpha\) ⇒ \(\alpha=3\); sabit: \(1+\beta=-2\alpha+2\beta\) ⇒ \(\beta=7\).
+    \[ U(n)=T(n)+3n+7=2\bigl(T(n-1)+3(n-1)+7\bigr)=2U(n-1),\quad U(1)=15. \]
+    (Doğrulama: \(2T(n-1)+3n+1+3n+7=2T(n-1)+6n+8=2(T(n-1)+3n+4)\). ✓)
+    \[ T(n)=15\cdot 2^{n-1}-3n-7. \]
+    Denetim: \(T(2)=10+7=17=30-13\) ✓.</div>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır. Aynı yöntem POA 229'da ikinci dereceden bir terimle kullanılacak.</p>
+  </section>
+
+  <section>
+    <h3>202–207: sayısal doğrulama <span class="etiket">Etkileşimli</span></h3>
+    <div class="c-editor" data-ad="poa202_207.c" data-yukseklik="540">
+<script type="text/x-c">
+/* Kaynak: POA Problem 202–207 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* POA 202-207: T(n) = A T(n-1) + B n + C ; yineleme ve kapalı form */
+int main(void)
+{
+    const char *ad[6] = {"202", "203", "204", "205", "206", "207"};
+    int64_t T1[6] = {1, 8, 2, 3, 1, 5};
+    int64_t A[6] = {3, 3, 1, 1, 2, 2}, B[6] = {0, 0, 1, 2, 1, 3};
+    int64_t C[6] = {2, -15, -1, -3, -1, 1};
+    double t0 = simdi_us();
+    for (int p = 0; p < 6; p++) {
+        int64_t t = T1[p], uc = 1, iki = 1;   /* uc=3^(n-1), iki=2^(n-1) */
+        int32_t tamam = 1;
+        printf("POA %s: ", ad[p]);
+        for (int n = 1; n <= 25; n++) {
+            if (n > 1) {
+                t = A[p] * t + B[p] * n + C[p];
+                uc *= 3;
+                iki *= 2;
+            }
+            int64_t f = 0;
+            switch (p) {
+            case 0: f = 2 * uc - 1; break;
+            case 1: f = (uc + 15) / 2; break;
+            case 2: f = 2 + (int64_t)n * (n - 1) / 2; break;
+            case 3: f = (int64_t)n * n - 2 * n + 4; break;
+            case 4: f = 3 * iki - n - 1; break;
+            case 5: f = 15 * iki - 3 * n - 7; break;
+            }
+            if (n <= 6) printf("%lld ", (long long)t);
+            if (f != t) tamam = 0;
+        }
+        printf("... n=1..25: %s\n", tamam ? "kapalı form DOĞRU" : "HATA");
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <aside class="notes">Deneyin: 207'nin kapalı formundaki 7'yi 6 yapın; program hatayı hemen yakalar.</aside>
+  </section>
+
+  <section>
+    <h3>POA Problem 208 <span class="etiket poa">POA 4.1</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 208</span>
+    \(T(1)=1\) ve 2'nin kuvveti olan her \(n\ge 2\) için \(T(n)=2T(n/2)+6n-1\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA)</span>
+    \(n\) yeterince büyükse, tekrarlı yerine koyma ile
+    \[ \begin{aligned}
+    T(n) &amp;= 2T(n/2)+6n-1 &amp;&amp;\text{(bir yerine koymadan sonra)}\\
+    &amp;= 2(2T(n/4)+6n/2-1)+6n-1\\
+    &amp;= 4T(n/4)+(6n-2)+(6n-1) &amp;&amp;\text{(iki yerine koymadan sonra)}\\
+    &amp;= 4(2T(n/8)+6n/4-1)+(6n-2)+(6n-1)\\
+    &amp;= 8T(n/8)+(6n-4)+(6n-2)+(6n-1) &amp;&amp;\text{(üç y.k. sonra).}
+    \end{aligned} \]</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 208 — Çözüm (devam)</h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA)</span>
+    Dolayısıyla \(i\) yerine koymadan sonra
+    \[ T(n)=2^iT(n/2^i)+6in-\sum_{j=0}^{i-1}2^j. \]
+    Bu, tümevarımla kolayca doğrulanabilir. Dolayısıyla \(i=\lg n\) alınarak
+    \[ \begin{aligned}
+    T(n) &amp;= nT(1)+6n\lg n-\sum_{j=0}^{\lg n-1}2^j\\
+    &amp;= n+6n\lg n-(2^{\lg n}-1) \qquad\text{(Problem 11 ile)}\\
+    &amp;= 6n\lg n+1.
+    \end{aligned} \]</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 208 — örüntünün doğrulanması <span class="etiket ek">Ek</span></h3>
+    <div class="kutu ispat"><span class="kutu-baslik">“Kolayca doğrulanabilir” — tümevarım adımı</span>
+    Örüntü \(i\) için doğruysa ve \(n/2^i\ge 2\) ise, \(T(n/2^i)=2T(n/2^{i+1})+6n/2^i-1\) yazılır:
+    \[ \begin{aligned} T(n) &amp;= 2^i\bigl(2T(n/2^{i+1})+6n/2^i-1\bigr)+6in-\sum_{j=0}^{i-1}2^j\\ &amp;= 2^{i+1}T(n/2^{i+1})+6(i+1)n-\sum_{j=0}^{i}2^j. \end{aligned} \]
+    Taban (\(i=1\)) bağıntının kendisidir: \(T(n)=2T(n/2)+6n-2^0\).<br>
+    “Problem 11”: \(\sum_{j=0}^{m}2^j=2^{m+1}-1\). Denetim: \(T(2)=2+11=13=12+1\) ✓.</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 209, 210, 211 <span class="etiket poa">POA 4.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <p class="kucuk">Ortak kalıp (\(n=b^L\)): \(T(n)=a^LT(1)+\sum_{j=0}^{L-1}a^j\,g(n/b^j)\). Burada \(a=b\) olduğundan \(a^j\cdot(n/b^j)=n\) ve \(a^L=n\).</p>
+    <div class="kutu cozum"><span class="kutu-baslik">209: \(T(1)=4\), \(T(n)=2T(n/2)+3n+2\)</span>
+    \(T(n)=4n+\sum_{j=0}^{L-1}2^j(3n/2^j+2)=4n+3nL+2(2^L-1)=3n\lg n+6n-2\). Denetim: \(T(2)=8+8=16=6+12-2\) ✓.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">210: \(T(1)=1\), \(T(n)=6T(n/6)+2n+3\)</span>
+    \(T(n)=n+2nL+3\cdot\dfrac{6^L-1}{5}=2n\log_6 n+\dfrac{8n-3}{5}\). Denetim: \(T(6)=6+15=21=12+9\) ✓.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">211: \(T(1)=3\), \(T(n)=6T(n/6)+3n-1\)</span>
+    \(T(n)=3n+3nL-\dfrac{n-1}{5}=3n\log_6 n+\dfrac{14n+1}{5}\). Denetim: \(T(6)=18+17=35=18+17\) ✓.</div>
+    <p class="kucuk">Bu çözümler kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 212 ve 213 <span class="etiket poa">POA 4.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <p class="kucuk">Burada \(a=4&gt;b=3\). \(N=4^L=n^{\log_3 4}\approx n^{1{,}26}\) ve \(\sum_{j=0}^{L-1}(4/3)^j=3\bigl((4/3)^L-1\bigr)=3(N/n-1)\).</p>
+    <div class="kutu cozum"><span class="kutu-baslik">212: \(T(1)=3\), \(T(n)=4T(n/3)+2n-1\)</span>
+    \[ T(n)=3N+2n\cdot 3\Bigl(\frac Nn-1\Bigr)-\frac{N-1}{3}=\frac{26}{3}N-6n+\frac13 . \]
+    Denetim: \(T(3)=12+5=17=\frac{104}{3}-18+\frac13\) ✓.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">213: \(T(1)=2\), \(T(n)=4T(n/3)+3n-5\)</span>
+    \[ T(n)=2N+3n\cdot 3\Bigl(\frac Nn-1\Bigr)-5\cdot\frac{N-1}{3}=\frac{28}{3}N-9n+\frac53 . \]
+    Denetim: \(T(3)=8+4=12=\frac{112}{3}-27+\frac53\) ✓. İkisi de \(\Theta(n^{\log_3 4})\).</div>
+    <p class="kucuk">Bu çözümler kitapta yoktur, ders için hazırlanmıştır. (213, aşağıda POA 246'nın tavanlı sürümüne temel olacak.)</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 214 <span class="etiket poa">POA 4.1</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 214</span>
+    \(T(1)=1\) ve 2'nin kuvveti olan her \(n\ge 2\) için \(T(n)=3T(n/2)+n^2-n\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA)</span>
+    \(n\) yeterince büyükse, tekrarlı yerine koyma ile
+    \[ \begin{aligned}
+    T(n) &amp;= 3T(n/2)+n^2-n &amp;&amp;\text{(bir yerine koymadan sonra)}\\
+    &amp;= 3(3T(n/4)+n^2/4-n/2)+n^2-n\\
+    &amp;= 9T(n/4)+3(n^2/4-n/2)+(n^2-n) &amp;&amp;\text{(iki yerine koymadan sonra)}\\
+    &amp;= 9(3T(n/8)+n^2/16-n/4)+3(n^2/4-n/2)+(n^2-n)\\
+    &amp;= 27T(n/8)+9(n^2/16-n/4)+3(n^2/4-n/2)+(n^2-n) &amp;&amp;\text{(üç y.k. sonra).}
+    \end{aligned} \]</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 214 — Çözüm (devam)</h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA)</span>
+    Dolayısıyla \(i\) yerine koymadan sonra
+    \[ \begin{aligned}
+    T(n) &amp;= 3^iT(n/2^i)+n^2\sum_{j=0}^{i-1}(3/4)^j-n\sum_{j=0}^{i-1}(3/2)^j\\
+    &amp;= 3^iT(n/2^i)-4n^2(3/4)^i+4n^2-2n(3/2)^i+2n \qquad\text{(Problem 11 ile).}
+    \end{aligned} \]
+    Bu, tümevarımla kolayca doğrulanabilir. Dolayısıyla \(i=\lg n\) alınarak
+    \[ \begin{aligned}
+    T(n) &amp;= 3^{\lg n}-4n^2(3/4)^{\lg n}+4n^2-2n(3/2)^{\lg n}+2n\\
+    &amp;= n^{\lg 3}-4n^{\lg 3}+4n^2-2n^{\lg 3}+2n\\
+    &amp;= 4n^2-5n^{\lg 3}+2n.
+    \end{aligned} \]</div>
+    <p class="kucuk"><span class="etiket ek">Ek</span> \((3/4)^{\lg n}=n^{\lg 3}/n^2\), \((3/2)^{\lg n}=n^{\lg 3}/n\). Denetim: \(T(2)=3+2=5=16-15+4\) ✓.</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 215, 216, 217 <span class="etiket poa">POA 4.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <p class="kucuk">\(a=3\), \(b=2\), \(N=3^L=n^{\lg 3}\). Kullanacağımız toplamlar: \(n^2\sum_{j&lt;L}(3/4)^j=4(n^2-N)\), \(n\sum_{j&lt;L}(3/2)^j=2(N-n)\), \(\sum_{j&lt;L}3^j=(N-1)/2\).</p>
+    <div class="kutu cozum"><span class="kutu-baslik">215: \(T(1)=4\), \(T(n)=3T(n/2)+n^2-2n+1\)</span>
+    \(T(n)=4N+4(n^2-N)-2\cdot2(N-n)+\frac{N-1}{2}=4n^2-\frac72N+4n-\frac12\). Denetim: \(T(2)=13\) ✓.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">216: \(T(1)=1\), \(T(n)=3T(n/2)+n-2\)</span>
+    \(T(n)=N+2(N-n)-2\cdot\frac{N-1}{2}=2N-2n+1\). Denetim: \(T(2)=3=6-4+1\) ✓.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">217: \(T(1)=1\), \(T(n)=3T(n/2)+5n-7\)</span>
+    \(T(n)=N+10(N-n)-\frac72(N-1)=\frac{15}{2}N-10n+\frac72\). Denetim: \(T(2)=6\) ✓.</div>
+    <p class="kucuk">Bu çözümler kitapta yoktur, ders için hazırlanmıştır. 215: \(\Theta(n^2)\); 216, 217: \(\Theta(n^{\lg 3})\).</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 218, 219, 220 <span class="etiket poa">POA 4.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <p class="kucuk">218–219: \(a=4\), \(b=3\), \(N=4^L=n^{\log_3 4}\); \(n^2\sum_{j&lt;L}(4/9)^j=\frac95(n^2-N)\), \(n\sum_{j&lt;L}(4/3)^j=3(N-n)\), \(\sum_{j&lt;L}4^j=\frac{N-1}{3}\).</p>
+    <div class="kutu cozum"><span class="kutu-baslik">218: \(T(1)=1\), \(T(n)=4T(n/3)+n^2\)</span>
+    \(T(n)=N+\frac95(n^2-N)=\dfrac{9n^2-4N}{5}=\Theta(n^2)\). Denetim: \(T(3)=13=(81-16)/5\) ✓.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">219: \(T(1)=1\), \(T(n)=4T(n/3)+n^2-7n+5\)</span>
+    \(T(n)=N+\frac95(n^2-N)-21(N-n)+\frac53(N-1)=\frac95n^2-\frac{302}{15}N+21n-\frac53\). Denetim: \(T(3)=4+9-21+5=-3\) ✓.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">220: \(T(1)=1\), \(T(n)=T(n/4)+\sqrt n+1\)</span>
+    \(L=\log_4 n\), \(\sqrt{n/4^j}=\sqrt n/2^j\): \(T(n)=1+\sqrt n\sum_{j&lt;L}2^{-j}+L=1+2\sqrt n(1-2^{-L})+L=2\sqrt n+\log_4 n-1\) (çünkü \(2^L=\sqrt n\)). Denetim: \(T(4)=4\) ✓.</div>
+    <p class="kucuk">Bu çözümler kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h3>208–220: sayısal doğrulama <span class="etiket">Etkileşimli</span></h3>
+    <div class="c-editor" data-ad="poa208_220.c" data-yukseklik="560" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: POA Problem 208–220 */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* T(n) = a T(n/b) + g(n), T(1) = t1 ; n = b^L için kapalı formla
+   karşılaştırma. N = a^L ; kesirli formlar double ile */
+double g(int32_t p, double n)
+{
+    switch (p) {
+    case 208: return 6 * n - 1;          case 209: return 3 * n + 2;
+    case 210: return 2 * n + 3;          case 211: return 3 * n - 1;
+    case 212: return 2 * n - 1;          case 213: return 3 * n - 5;
+    case 214: return n * n - n;          case 215: return n * n - 2 * n + 1;
+    case 216: return n - 2;              case 217: return 5 * n - 7;
+    case 218: return n * n;              case 219: return n * n - 7 * n + 5;
+    default:  return sqrt(n) + 1;        /* 220 */
+    }
+}
+
+double kapali(int32_t p, double n, double L, double N)
+{
+    switch (p) {
+    case 208: return 6 * n * L + 1;      case 209: return 3 * n * L + 6 * n - 2;
+    case 210: return 2 * n * L + (8 * n - 3) / 5;
+    case 211: return 3 * n * L + (14 * n + 1) / 5;
+    case 212: return 26 * N / 3 - 6 * n + 1.0 / 3;
+    case 213: return 28 * N / 3 - 9 * n + 5.0 / 3;
+    case 214: return 4 * n * n - 5 * N + 2 * n;
+    case 215: return 4 * n * n - 3.5 * N + 4 * n - 0.5;
+    case 216: return 2 * N - 2 * n + 1;  case 217: return 7.5 * N - 10 * n + 3.5;
+    case 218: return (9 * n * n - 4 * N) / 5;
+    case 219: return 1.8 * n * n - 302 * N / 15 + 21 * n - 5.0 / 3;
+    default:  return 2 * sqrt(n) + L - 1;
+    }
+}
+
+int main(void)
+{
+    int32_t a[13] = {2, 2, 6, 6, 4, 4, 3, 3, 3, 3, 4, 4, 1};
+    int32_t b[13] = {2, 2, 6, 6, 3, 3, 2, 2, 2, 2, 3, 3, 4};
+    double t1[13] = {1, 4, 1, 3, 3, 2, 1, 4, 1, 1, 1, 1, 1};
+    double t0 = simdi_us();
+    for (int k = 0; k < 13; k++) {
+        int32_t p = 208 + k, iyi = 1;
+        double T = t1[k], n = 1, N = 1;
+        for (int L = 1; L <= 9; L++) {
+            n *= b[k]; N *= a[k];
+            T = a[k] * T + g(p, n);
+            if (fabs(T - kapali(p, n, L, N)) > 1e-6 * fabs(T) + 1e-6)
+                iyi = 0;
+        }
+        printf("POA %d: T(%.0f) = %.0f  %s\n", p, n, T,
+               iyi ? "kapalı form DOĞRU" : "HATA");
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+  </section>
+
+
+
+  <section>
+    <h2>4.2 Daha zor yinelemeler <span class="etiket poa">POA 4.2</span></h2>
+    <div class="kucuk">
+    <p><strong>221.</strong> \(0&lt;\alpha,\beta&lt;1\) ve \(\alpha+\beta=1\) olsun. \(T(1)=1\) ve her \(n\ge 1\) için, bir \(c\in\N\) ile \(T(n)=T(\alpha n)+T(\beta n)+cn\). \(T(n)=O(n\lg n)\) olduğunu kanıtlayın. \(n\) hakkında gerekli varsayımları yapabilirsiniz.</p>
+    <p><strong>222.</strong> \(n\ge 0\) için Fibonacci sayıları \(F_n\) özyinelemeli olarak tanımlanır: \(F_0=0\), \(F_1=1\) ve \(n\ge 2\) için \(F_n=F_{n-1}+F_{n-2}\). \(n\) üzerinde tümevarımla \(F_n=(\phi^n-\hat\phi^n)/\sqrt5\) olduğunu kanıtlayın; burada \(\phi=(1+\sqrt5)/2\) ve \(\hat\phi=(1-\sqrt5)/2\).</p>
+    <p>\(X(n)\), \(n\) değerin çarpımını parantezlemenin farklı yollarının sayısı olsun. Örneğin \(X(1)=X(2)=1\), \(X(3)=2\) (\((xx)x\) ve \(x(xx)\)) ve \(X(4)=5\) (\(x((xx)x)\), \(x(x(xx))\), \((xx)(xx)\), \(((xx)x)x\) ve \((x(xx))x\)).</p>
+    <p><strong>223.</strong> \(n\le 2\) ise \(X(n)=1\), aksi hâlde \(X(n)=\sum_{k=1}^{n-1}X(k)\cdot X(n-k)\) olduğunu kanıtlayın.<br>
+    <strong>224.</strong> Her \(n\ge1\) için \(X(n)\ge 2^{n-2}\) olduğunu gösterin.<br>
+    <strong>225.</strong> \(X(n)=\dfrac1n\dbinom{2n-2}{n-1}\) olduğunu gösterin.</p>
+    <p>Aşağıdaki yinelemeleri kesin olarak çözün.<br>
+    <strong>226.</strong> \(T(1)=1\), \(T(2)=6\); \(n\ge 3\) için \(T(n)=T(n-2)+3n+4\).
+    <strong>227.</strong> \(T(0)=c\), \(T(1)=d\); \(n&gt;1\) için \(T(n)=T(n-2)+n\).<br>
+    <strong>228.</strong> \(T(1)=1\), \(T(2)=6\), \(T(3)=13\); \(n\ge 4\) için \(T(n)=T(n-3)+5n-9\).<br>
+    <strong>229.</strong> \(T(1)=1\); \(n\ge 2\) için \(T(n)=2T(n-1)+n^2-2n+1\).
+    <strong>230.</strong> \(T(1)=1\); \(n\ge 2\) için \(T(n)=n\cdot T(n-1)+n\).</p>
+    </div>
+  </section>
+
+  <section>
+    <h3>POA Problem 221 <span class="etiket poa">POA 4.2</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="iki-sutun genis-sag">
+      <svg class="sekil" viewBox="0 0 420 300" width="440">
+        <g stroke="#12355b" stroke-width="1.5">
+          <line x1="210" y1="35" x2="110" y2="105"/><line x1="210" y1="35" x2="320" y2="105"/>
+          <line x1="110" y1="105" x2="55" y2="175"/><line x1="110" y1="105" x2="160" y2="175"/>
+          <line x1="320" y1="105" x2="265" y2="175"/><line x1="320" y1="105" x2="370" y2="175"/>
+        </g>
+        <g fill="#eaf0f7" stroke="#12355b" stroke-width="2">
+          <rect x="175" y="17" width="70" height="36" rx="8"/><rect x="70" y="87" width="80" height="36" rx="8"/><rect x="280" y="87" width="80" height="36" rx="8"/>
+          <rect x="20" y="157" width="70" height="36" rx="8"/><rect x="125" y="157" width="70" height="36" rx="8"/><rect x="230" y="157" width="70" height="36" rx="8"/><rect x="335" y="157" width="70" height="36" rx="8"/>
+        </g>
+        <g text-anchor="middle" dominant-baseline="central" font-size="15" fill="#12355b">
+          <text x="210" y="35">cn</text><text x="110" y="105">cαn</text><text x="320" y="105">cβn</text>
+          <text x="55" y="175">cα²n</text><text x="160" y="175">cαβn</text><text x="265" y="175">cαβn</text><text x="370" y="175">cβ²n</text>
+          <text x="210" y="225">⋮</text>
+          <text x="210" y="262" fill="#7d3c98">her tam düzeyin toplamı: cn(α+β)ʲ = cn</text>
+          <text x="210" y="287" fill="#7d3c98">en uzun dal: log₁/ₘ n,  m = max(α, β)</text>
+        </g>
+      </svg>
+      <div class="kucuk">
+        <p><strong>Sezgi:</strong> Ağacın her tam düzeyinde alt problemlerin boyutları toplamı \(n\)'dir, dolayısıyla düzey işi en fazla \(cn\). En derin yaprak \(\log_{1/m}n=O(\lg n)\) düzeydedir ⇒ toplam \(O(n\lg n)\).</p>
+        <p><strong>Varsayım:</strong> İncelenen \(n\)'ler için \(\alpha n\), \(\beta n\) doğal sayılardır ve yineleme yalnızca \(n&gt;1\) için uygulanır (\(n=1\) için \(T(1)=1\)).</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h3>POA Problem 221 — titiz ispat <span class="etiket ek">Ek çözüm</span></h3>
+    <p>\(H=-(\alpha\lg\alpha+\beta\lg\beta)&gt;0\) olsun (\(0&lt;\alpha,\beta&lt;1\) olduğundan iki logaritma da negatiftir). \(k=c/H\) seçelim.</p>
+    <div class="kutu teorem"><span class="kutu-baslik">İddia</span> Her \(n\ge 1\) için \(T(n)\le kn\lg n+n\).</div>
+    <div class="kutu ispat"><span class="kutu-baslik">İspat (güçlü tümevarım)</span>
+    \(n=1\): \(T(1)=1\le 0+1\). ✓ \(n&gt;1\) için \(\alpha n,\beta n&lt;n\) olduğundan hipotez uygulanır:
+    \[ \begin{aligned}
+    T(n) &amp;\le k\alpha n\lg(\alpha n)+\alpha n+k\beta n\lg(\beta n)+\beta n+cn\\
+    &amp;= kn\lg n\,(\alpha+\beta)+kn(\alpha\lg\alpha+\beta\lg\beta)+n(\alpha+\beta)+cn\\
+    &amp;= kn\lg n+n-knH+cn = kn\lg n+n-cn+cn = kn\lg n+n.
+    \end{aligned} \]
+    Dolayısıyla \(T(n)=O(n\lg n)\). ∎</div>
+    <p class="kucuk">Örnek: \(\alpha=\beta=\frac12\) ⇒ \(H=1\), \(k=c\): mergesort sınırı \(cn\lg n+n\) (eşitlikle!). Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 222 <span class="etiket poa">POA 4.2</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 222</span>
+    \(F_0=0\), \(F_1=1\), \(F_n=F_{n-1}+F_{n-2}\) (\(n\ge 2\)). Tümevarımla \(F_n=(\phi^n-\hat\phi^n)/\sqrt5\) olduğunu kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>
+    <strong>Anahtar:</strong> \(\phi\) ve \(\hat\phi\), \(x^2=x+1\) denkleminin kökleridir; dolayısıyla \(\phi^n=\phi^{n-1}+\phi^{n-2}\), aynı şey \(\hat\phi\) için de.<br>
+    <strong>Taban:</strong> \(n=0\): \((1-1)/\sqrt5=0=F_0\). \(n=1\): \((\phi-\hat\phi)/\sqrt5=\sqrt5/\sqrt5=1=F_1\).<br>
+    <strong>Adım (\(n\ge 2\), güçlü tümevarım):</strong>
+    \[ F_n=F_{n-1}+F_{n-2}=\frac{\phi^{n-1}-\hat\phi^{n-1}+\phi^{n-2}-\hat\phi^{n-2}}{\sqrt5}=\frac{\phi^{n-2}(\phi+1)-\hat\phi^{n-2}(\hat\phi+1)}{\sqrt5}=\frac{\phi^n-\hat\phi^n}{\sqrt5}. \]</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 222 — Yorum <span class="etiket poa">POA 4.8</span></h3>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA)</span>
+    Dolayısıyla \(F_n=O(1{,}62^n)\). Büyük-O sınırındaki sabit çarpan hakkında daha fazla bilgi için Graham, Knuth ve Patashnik [30]'a bakın.</div>
+    <p class="kucuk"><span class="etiket ek">Ek</span> \(|\hat\phi|\approx 0{,}618&lt;1\) olduğundan \(F_n\) aslında \(\phi^n/\sqrt5\)'e en yakın tam sayıdır; \(F_n=\Theta(\phi^n)\).</p>
+    <div class="kutu ornek"><span class="kutu-baslik">Neden önemli? <span class="etiket ek">Ek</span></span>
+    POA 300 ve 310'da göreceğimiz gibi, naif özyinelemeli Fibonacci algoritmasının yaptığı toplama sayısı \(F_{n+1}-1\)'dir; bu yüzden süre üstel, \(\Theta(1{,}618^n)\) olur.</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 223 ve 224 <span class="etiket poa">POA 4.2</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">223 — Çözüm <span class="etiket ek">Ek çözüm</span></span>
+    \(n\ge 3\) değerin tam parantezlenmiş her çarpımında <strong>en son yapılan</strong> (en dıştaki) çarpma tektir: ifade \((A)(B)\) biçimindedir; \(A\) ilk \(k\) değerin, \(B\) son \(n-k\) değerin parantezlenmesidir (\(1\le k\le n-1\)). \(k\) sabitken \(A\) için \(X(k)\), \(B\) için bağımsız olarak \(X(n-k)\) seçenek vardır; farklı \(k\)'lar farklı ifadeler verir. Toplama kuralıyla \(X(n)=\sum_{k=1}^{n-1}X(k)X(n-k)\). (\(n=1,2\): tek yol.) Örnek: \(X(4)=X(1)X(3)+X(2)X(2)+X(3)X(1)=2+1+2=5\). ✓</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">224 — İpucu (POA)</span> \(n\) üzerinde tümevarım kullanın. Taban durumu \(n\le 4\) olacaktır.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">224 — Çözüm <span class="etiket ek">Ek çözüm</span></span>
+    <strong>Taban:</strong> \(X(1)=1\ge\frac12\), \(X(2)=1\ge 1\), \(X(3)=2\ge 2\), \(X(4)=5\ge 4\).
+    <strong>Adım (\(n\ge5\)):</strong> Toplamdaki tüm terimler negatif değildir; yalnızca \(k=1\) ve \(k=n-1\) terimlerini tutarsak
+    \(X(n)\ge X(1)X(n-1)+X(n-1)X(1)=2X(n-1)\ge 2\cdot 2^{n-3}=2^{n-2}\). ∎</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 225 <span class="etiket poa">POA 4.2</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (üreteç fonksiyon ile)</span>
+    \(C_m=X(m+1)\) yazalım: \(C_0=1\) ve \(m\ge1\) için \(C_m=\sum_{k=0}^{m-1}C_kC_{m-1-k}\). \(G(x)=\sum_{m\ge0}C_mx^m\) olsun. Sağdaki toplam, \(G(x)^2\)'deki \(x^{m-1}\) katsayısıdır; dolayısıyla
+    \[ G(x)=1+x\,G(x)^2 \quad\Rightarrow\quad G(x)=\frac{1-\sqrt{1-4x}}{2x} \]
+    (\(x\to0\)'da sonlu kalan kök seçilir). Genelleştirilmiş binom açılımıyla \(m\ge1\) için
+    \[ \sqrt{1-4x}=1-\sum_{m\ge1}\frac2m\binom{2m-2}{m-1}x^m \Rightarrow G(x)=\sum_{m\ge1}\frac1m\binom{2m-2}{m-1}x^{m-1}. \]
+    Böylece \(X(m)=C_{m-1}=\dfrac1m\dbinom{2m-2}{m-1}\). ∎ (Bunlar <em>Catalan sayıları</em>dır.)</div>
+    <p class="kucuk">Denetim: \(X(4)=\frac14\binom63=5\) ✓. Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h3>222–225: sayısal doğrulama <span class="etiket">Etkileşimli</span></h3>
+    <div class="c-editor" data-ad="fib_katalan.c" data-yukseklik="540" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: POA Problem 222–225 */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    /* 222: Fibonacci ve Binet formülü */
+    double phi = (1 + sqrt(5.0)) / 2, phih = (1 - sqrt(5.0)) / 2;
+    int64_t F[50] = {0, 1};
+    for (int n = 2; n < 50; n++) F[n] = F[n - 1] + F[n - 2];
+    printf(" n          F_n     Binet    F_n/F_(n-1)\n");
+    for (int n = 5; n < 50; n += 8)
+        printf("%2d %12lld %9.1f %10.6f\n", n, (long long)F[n],
+               (pow(phi, n) - pow(phih, n)) / sqrt(5.0),
+               (double)F[n] / F[n - 1]);
+
+    /* 223-225: X(n) yinelemesi, 2^(n-2) alt sınırı, Catalan formülü */
+    int64_t X[20] = {0, 1, 1};
+    for (int n = 3; n < 20; n++) {
+        X[n] = 0;
+        for (int k = 1; k <= n - 1; k++) X[n] += X[k] * X[n - k];
+    }
+    printf("\n n        X(n)    2^(n-2)   C(2n-2,n-1)/n\n");
+    for (int n = 1; n < 20; n += 2) {
+        int64_t b = 1;                  /* C(2n-2, n-1) */
+        for (int i = 1; i <= n - 1; i++) b = b * (n - 1 + i) / i;
+        printf("%2d %11lld %10.1f %13lld\n",
+               n, (long long)X[n], pow(2, n - 2), (long long)(b / n));
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <aside class="notes">b = b*(n-1+i)/i adımı her zaman tam bölünür (ara değerler binom katsayılarıdır). Oran F_n/F_(n-1) hızla φ≈1,618034'e yakınsar.</aside>
+  </section>
+
+  <section>
+    <h3>POA Problem 226 <span class="etiket poa">POA 4.2</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 226</span>
+    \(T(1)=1\), \(T(2)=6\) ve her \(n\ge 3\) için \(T(n)=T(n-2)+3n+4\).</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">İpucu (POA)</span>
+    Biraz düşünürseniz, bunun aslında biri tek \(n\), biri çift \(n\) için iki bağımsız yineleme bağıntısı olduğunu görürsünüz. Bu yüzden çift \(n\) için ayrı, tek \(n\) için ayrı bir durum incelemeniz gerekecek. Bunu fark ettiğinizde bu gruptaki yinelemeler oldukça kolaydır.</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 226 — Çözüm</h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA)</span>
+    \(n\) yeterince büyükse, tekrarlı yerine koyma ile
+    \[ \begin{aligned} T(n) &amp;= T(n-2)+3n+4 = T(n-4)+(3(n-2)+4)+(3n+4)\\ &amp;= T(n-6)+(3(n-4)+4)+(3(n-2)+4)+(3n+4). \end{aligned} \]
+    Dolayısıyla \(i\) yerine koymadan sonra
+    \[ T(n)=T(n-2i)+3\sum_{j=0}^{i-1}(n-2j)+4i=T(n-2i)+3in-6\sum_{j=0}^{i-1}j+4i \]
+    \[ T(n)=T(n-2i)+3in-3i(i-1)+4i \ \text{(Problem 1 ile)} = T(n-2i)+3in-3i^2+7i. \]
+    Bu, tümevarımla kolayca doğrulanabilir.</div>
+    <p class="kucuk"><span class="etiket ek">Ek</span> “Problem 1”: \(\sum_{j=1}^{m}j=m(m+1)/2\). \(i\)'yi seçerken dikkat: çift \(n\) için \(n-2i\) değeri 2'ye, tek \(n\) için 1'e inmelidir — iki farklı taban!</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 226 — Çözüm (devam)</h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA)</span>
+    Şimdi \(n\) <strong>çift</strong> olsun; \(i=n/2-1\) alalım:
+    \[ \begin{aligned} T(n) &amp;= T(2)+3(n/2-1)n-3(n/2-1)^2+7(n/2-1)\\ &amp;= 6+3n^2/2-3n-3n^2/4+3n-3+7n/2-7 = 3n^2/4+7n/2-4. \end{aligned} \]
+    Şimdi \(n\) <strong>tek</strong> olsun; \(i=(n-1)/2\) alalım:
+    \[ \begin{aligned} T(n) &amp;= T(1)+3n(n-1)/2-3((n-1)/2)^2+7(n-1)/2\\ &amp;= 1+3n^2/2-3n/2-3n^2/4+3n/2-3/4+7n/2-7/2 = 3n^2/4+7n/2-13/4. \end{aligned} \]
+    Dolayısıyla \(n\) çiftken \(T(n)=(3n^2+14n-16)/4\), tekken \(T(n)=(3n^2+14n-13)/4\). Daha kısaca, \(T(n)=(3n^2+14n-16+3(n\bmod 2))/4\).</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 227 <span class="etiket poa">POA 4.2</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">227: \(T(0)=c\), \(T(1)=d\), \(T(n)=T(n-2)+n\)</span>
+    Çift \(n=2m\): \(T(n)=c+\sum_{j=1}^{m}2j=c+m(m+1)=c+\dfrac{n(n+2)}{4}\).<br>
+    Tek \(n=2m+1\): \(T(n)=d+\sum_{j=1}^{m}(2j+1)=d+m^2+2m=d+\dfrac{(n-1)(n+3)}{4}\).</div>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 228 <span class="etiket poa">POA 4.2</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">228: \(T(1)=1\), \(T(2)=6\), \(T(3)=13\), \(T(n)=T(n-3)+5n-9\)</span>
+    Üç bağımsız zincir (\(n\bmod 3\)). Hepsinde ortak olan ikinci dereceden kısmı bulalım: \(Q(n)=an^2+bn\) için \(Q(n)-Q(n-3)=6an-9a+3b\overset{!}{=}5n-9\) ⇒ \(a=\frac56\), \(b=-\frac12\). Fark \(U(n)=T(n)-Q(n)\) için \(U(n)=U(n-3)\): her zincirde sabittir. \(U(1)=\frac23\), \(U(2)=\frac{11}3\), \(U(3)=7\):
+    \[ T(n)=\frac{5n^2-3n+e}{6},\qquad e=\begin{cases}4 &amp; n\equiv1\\ 22 &amp; n\equiv 2\\ 42 &amp; n\equiv0\end{cases}\pmod 3. \]
+    Denetim: \(T(4)=1+11=12=(80-12+4)/6\) ✓.</div>
+    <p class="kucuk">Bu çözümler kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 229 <span class="etiket poa">POA 4.2</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">229: \(T(1)=1\), \(T(n)=2T(n-1)+n^2-2n+1\)</span>
+    \(U(n)=T(n)+\alpha n^2+\beta n+\gamma\) için \(U(n)=2U(n-1)\) isteyelim. Katsayılar: \(n^2\): \(1+\alpha=2\alpha\); \(n\): \(-2+\beta=-4\alpha+2\beta\); sabit: \(1+\gamma=2\alpha-2\beta+2\gamma\) ⇒ \(\alpha=1,\beta=2,\gamma=3\). Doğrulama: \(2T(n-1)+(n-1)^2+n^2+2n+3=2T(n-1)+2n^2+4=2\bigl(T(n-1)+(n-1)^2+2(n-1)+3\bigr)\). ✓
+    \(U(1)=7\) ⇒ \(T(n)=7\cdot 2^{n-1}-n^2-2n-3\). Denetim: \(T(2)=3=14-11\) ✓.</div>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır. (Aynı yöntem 206 ve 207'de de kullanıldı.)</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 230 <span class="etiket poa">POA 4.2</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">230: \(T(1)=1\), \(T(n)=nT(n-1)+n\)</span>
+    \(n!\)'e bölelim: \(\dfrac{T(n)}{n!}=\dfrac{T(n-1)}{(n-1)!}+\dfrac{1}{(n-1)!}\). Bu, \(S(n)=T(n)/n!\) için basit bir toplama yinelemesidir, \(S(1)=1\):
+    \[ T(n)=n!\sum_{k=0}^{n-1}\frac1{k!}=\floor{e\cdot n!}-1\quad(n\ge 1). \]
+    (Son eşitlik: \(n!\sum_{k&gt;n}1/k!&lt;1/n\le 1\).) Dolayısıyla \(T(n)\sim e\cdot n!\), \(T(n)=\Theta(n!)\) — <span class="yordam">ELMER</span>'in süresi! (Burada \(e\) Euler sayısıdır.)</div>
+    <p class="kucuk">Bu çözümler kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h3>226–230: sayısal doğrulama <span class="etiket">Etkileşimli</span></h3>
+    <div class="c-editor" data-ad="poa226_230.c" data-yukseklik="540">
+<script type="text/x-c">
+/* Kaynak: POA Problem 226–230 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    int64_t t226[41], t227[41], t228[41], t229[41], t230[21];
+    int64_t c = 10, d = 100;                 /* 227 için örnek c, d */
+    int32_t e[3] = {42, 4, 22}, iyi = 1;
+    double t0 = simdi_us();
+    t226[1] = 1; t226[2] = 6;
+    t227[0] = c; t227[1] = d;
+    t228[1] = 1; t228[2] = 6; t228[3] = 13;
+    t229[1] = 1; t230[1] = 1;
+    for (int64_t n = 2; n <= 40; n++) {
+        if (n >= 3) t226[n] = t226[n - 2] + 3 * n + 4;
+        t227[n] = t227[n - 2] + n;
+        if (n >= 4) t228[n] = t228[n - 3] + 5 * n - 9;
+        t229[n] = 2 * t229[n - 1] + n * n - 2 * n + 1;
+        if (n <= 20) t230[n] = n * t230[n - 1] + n;
+    }
+    for (int64_t n = 1, iki = 1, fakt = 1; n <= 40; n++, iki *= 2) {
+        if (t226[n] != (3*n*n + 14*n - 16 + 3*(n % 2)) / 4) iyi = 0;
+        if (t227[n] != (n % 2 ? d + (n-1)*(n+3)/4 : c + n*(n+2)/4)) iyi = 0;
+        if (t228[n] != (5*n*n - 3*n + e[n % 3]) / 6) iyi = 0;
+        if (t229[n] != 7 * iki - n*n - 2*n - 3) iyi = 0;
+        if (n <= 20) {
+            fakt *= n;
+            /* 230: T(n) = floor(e n!) - 1  =>  T(n)/n! -> e */
+            if (n % 4 == 0)
+                printf("230: n=%2lld  T(n)=%20lld  T(n)/n! = %.12f\n",
+                       (long long)n, (long long)t230[n], (double)t230[n] / fakt);
+        }
+    }
+    printf("226-229 kapalı formlar (n=1..40): %s\n", iyi ? "DOĞRU" : "HATA");
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+  </section>
+
+
+
+  <section>
+    <h2>4.3 Genel formüller <span class="etiket poa">POA 4.3</span></h2>
+    <p>\(T(n)=aT(n/b)+cn\) biçimindeki yinelemelerin genel çözümünü öğretmek olağandır (bkz. örneğin Aho, Hopcroft ve Ullman [1, Teorem 1.1]). Aşağıdakiler bu yinelemenin ilginç çeşitlemeleridir.</p>
+    <div class="kucuk">
+    <p><strong>231.</strong> \(T(n)=e\) (\(n\le1\)), \(T(n)=aT(n/b)+c\) (aksi hâlde) biçimindeki yinelemeler için genel bir formül ifade edip kanıtlayın.</p>
+    <p><strong>232.</strong> \(T(n)=e\) (\(n\le1\)), \(T(n)=aT(n/b)+cn^2\) (aksi hâlde) için genel bir formül ifade edip kanıtlayın.</p>
+    <p><strong>233.</strong> \(T(n)=e\) (\(n\le1\)), \(T(n)=aT(n/b)+cn^k\) (aksi hâlde) için genel bir formül ifade edip kanıtlayın.</p>
+    <p><strong>234.</strong> \(c,k\in\N\) olmak üzere
+    \(T(n)=0\) (\(0\le n&lt;c\)), \(T(n)=2T(n-c)+k\) (aksi hâlde) yineleme bağıntısının asimptotik çözümünün, bir \(d\) sabiti için \(T(n)=\Theta(d^n)\) olduğunu kanıtlayın.</p>
+    </div>
+    <p class="kucuk">Aşağıda \(n\)'nin \(b\)'nin bir kuvveti olduğunu, \(L=\log_b n\), \(N=a^L=n^{\log_b a}\) olduğunu ve \(a\ge1\), \(b\ge2\) tam sayılar olduğunu varsayıyoruz. Gösterim CLRS'ye uyarlanmıştır (POA: \(aT(n/c)+bn^k\), \(T(1)=d\); 234'teki \(c,k,d\) ise kitaptaki anlamlarıyla kalır).</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 231 <span class="etiket poa">POA 4.3</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu teorem"><span class="kutu-baslik">Formül</span>
+    \[ T(n)=\begin{cases} e+c\log_b n &amp; a=1 \text{ ise} \quad =\Theta(\lg n)\\[4pt] e\,n^{\log_b a}+\dfrac{c\,(n^{\log_b a}-1)}{a-1} &amp; a&gt;1 \text{ ise} \quad =\Theta(n^{\log_b a})\end{cases} \]</div>
+    <div class="kutu ispat"><span class="kutu-baslik">İspat</span>
+    Tekrarlı yerine koyma: \(T(n)=a^iT(n/b^i)+c\sum_{j=0}^{i-1}a^j\). (Tümevarım adımı: \(a^i\bigl(aT(n/b^{i+1})+c\bigr)+c\sum_{j&lt;i}a^j=a^{i+1}T(n/b^{i+1})+c\sum_{j\le i}a^j\).) \(i=L\) alınırsa \(T(n)=a^Le+c\sum_{j=0}^{L-1}a^j\). \(a=1\) ise toplam \(L\); \(a&gt;1\) ise geometrik toplam \((a^L-1)/(a-1)\) ve \(a^L=n^{\log_b a}\). ∎</div>
+    <p class="kucuk">Örnek: ikili arama \(T(n)=T(n/2)+c\) ⇒ \(e+c\lg n\). Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section class="sik">
+    <h3>POA Problem 232 ve 233 <span class="etiket poa">POA 4.3</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu teorem"><span class="kutu-baslik">Formül (233; 232 özel durum \(k=2\))</span>
+    \[ T(n)=\begin{cases} e\,n^{\log_b a}+\dfrac{c\,b^k}{a-b^k}\bigl(n^{\log_b a}-n^k\bigr) &amp; a\ne b^k\\[6pt] e\,n^k+c\,n^k\log_b n &amp; a=b^k\end{cases}
+    \;=\;\begin{cases}\Theta(n^k) &amp; a&lt;b^k\\ \Theta(n^k\lg n) &amp; a=b^k\\ \Theta(n^{\log_b a}) &amp; a&gt;b^k\end{cases} \]</div>
+    <div class="kutu ispat"><span class="kutu-baslik">İspat</span>
+    Genel teoremdeki gibi: \(T(n)=a^LT(1)+\sum_{j=0}^{L-1}a^j\,c(n/b^j)^k=eN+cn^k\sum_{j=0}^{L-1}(a/b^k)^j\).
+    \(r=a/b^k\ne1\) ise \(\sum_{j&lt;L}r^j=(r^L-1)/(r-1)\) ve \(r^L=N/n^k\); böylece \(cn^k\dfrac{N/n^k-1}{(a-b^k)/b^k}=\dfrac{cb^k(N-n^k)}{a-b^k}\). \(r=1\) ise toplam \(L=\log_b n\) ve \(N=n^k\). Asimptotik: \(a&lt;b^k\) iken \(N=o(n^k)\) ve katsayı pozitif (\(n^k-N\)); \(a&gt;b^k\) iken \(n^k=o(N)\). ∎</div>
+    <p class="kucuk">232 (\(k=2\)): eşik \(a=b^2\); örneğin \(4T(n/2)+cn^2=\Theta(n^2\lg n)\). Bu çözüm kitapta yoktur. Bu formül, derste gördüğümüz <strong>genişletilmiş genel teoremin</strong> ta kendisidir (tek fark üssün adı: \(k\leftrightarrow d\); POA'nın özgün harfleri \(aT(n/c)+bn^k\), \(T(1)=d\)).</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 234 <span class="etiket poa">POA 4.3</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+    \(k\ge1\) varsayalım (\(k=0\) ise her yerde \(T=0\) olur). \(m=\floor{n/c}\) diyelim. Tekrarlı yerine koyma:
+    \[ T(n)=2^iT(n-ic)+k\sum_{j=0}^{i-1}2^j=2^iT(n-ic)+k(2^i-1). \]
+    \(i=m\) alınırsa \(0\le n-mc&lt;c\), yani \(T(n-mc)=0\):
+    \[ T(n)=k\bigl(2^{\floor{n/c}}-1\bigr). \]
+    \(d=2^{1/c}\) olsun. \(n/c-1&lt;\floor{n/c}\le n/c\) olduğundan, \(n\ge 2c\) için
+    \[ \tfrac{k}{4}\,d^{\,n}\;\le\;\tfrac k2 d^n-k\;&lt;\;T(n)\;\le\;k\,d^n , \]
+    (sol eşitsizlik \(d^n\ge 4\) iken geçerlidir). Dolayısıyla \(T(n)=\Theta(d^n)\), \(d=\sqrt[c]{2}\). ∎</div>
+    <aside class="notes">Bu çözüm kitapta yoktur, ders için hazırlanmıştır. Sezgi: her c adımda iki katına çıkan süre ⇒ taban 2^(1/c).</aside>
+  </section>
+
+  <section>
+    <h3>231–234: sayısal doğrulama <span class="etiket">Etkileşimli</span></h3>
+    <div class="c-editor" data-ad="genel_formul.c" data-yukseklik="540" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: POA Problem 231–234 */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* T(1)=e, T(n) = a T(n/b) + c n^k ; n = b^L  (k=0 -> POA 231) */
+double Tyin(double n, int32_t a, int32_t b, int32_t k, double c, double e)
+{
+    return n <= 1 ? e : a * Tyin(n / b, a, b, k, c, e) + c * pow(n, k);
+}
+
+double Tkapali(double n, int32_t a, int32_t b, int32_t k, double c, double e)
+{
+    double L = round(log(n) / log(b)), N = pow(a, L), bk = pow(b, k);
+    if (a == bk) return e * pow(n, k) + c * pow(n, k) * L;
+    return e * N + c * bk * (N - pow(n, k)) / (a - bk);
+}
+
+int main(void)
+{
+    int32_t a[6] = {1, 3, 2, 4, 9, 8}, b[6] = {2, 2, 2, 2, 3, 2};
+    int32_t k[6] = {0, 0, 2, 2, 2, 2};
+    double t0 = simdi_us();
+    for (int t = 0; t < 6; t++) {
+        double n = pow(b[t], 10);
+        double y = Tyin(n, a[t], b[t], k[t], 3, 5);
+        double f = Tkapali(n, a[t], b[t], k[t], 3, 5);
+        printf("a=%d b=%d k=%d : yineleme %.0f  formül %.0f  %s\n",
+               a[t], b[t], k[t], y, f,
+               fabs(y - f) < 1e-6 * y ? "UYUMLU" : "HATA");
+    }
+    /* 234: c=3, k=5  ->  T(n) = 5 (2^floor(n/3) - 1) */
+    int64_t T[40];
+    int32_t iyi = 1;
+    for (int n = 0; n < 40; n++) {
+        T[n] = n < 3 ? 0 : 2 * T[n - 3] + 5;
+        if (T[n] != 5 * ((INT64_C(1) << (n / 3)) - 1)) iyi = 0;
+    }
+    printf("234 (c=3, k=5): %s\n", iyi ? "kapalı form DOĞRU" : "HATA");
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <aside class="notes">a=1,k=0 durumu POA 231'in a=1 dalıdır (formüldeki a==b^0=1 dalı e+c·L ile aynıdır). Deneyin: a=b^k eşiğini değiştirerek (ör. a=4, b=2, k=2) n^2 lg n davranışını görün.</aside>
+  </section>
+
+
+
+  <section>
+    <h2>4.4 Tam geçmişli yinelemeler <span class="etiket poa">POA 4.4</span></h2>
+    <p>Aşağıdaki yinelemeleri kesin olarak çözün (hepsinde \(T(1)=1\) ve \(n\ge 2\)).</p>
+    <table class="kucuk">
+      <tr><th>No</th><th>Yineleme</th><th>No</th><th>Yineleme</th></tr>
+      <tr><td>235</td><td>\(T(n)=\sum_{i=1}^{n-1}T(i)+1\)</td><td>238</td><td>\(T(n)=2\sum_{i=1}^{n-1}T(i)+1\)</td></tr>
+      <tr><td>236</td><td>\(T(n)=\sum_{i=1}^{n-1}T(i)+7\)</td><td>239</td><td>\(T(n)=\sum_{i=1}^{n-1}T(n-i)+1\)</td></tr>
+      <tr><td>237</td><td>\(T(n)=\sum_{i=1}^{n-1}T(i)+n^2\)</td><td>240</td><td>\(T(n)=\sum_{i=1}^{n-1}\bigl(T(i)+T(n-i)\bigr)+1\)</td></tr>
+    </table>
+    <div class="kutu ornek"><span class="kutu-baslik">Ana fikir <span class="etiket ek">Ek</span></span>
+    \(T(n)\) ile \(T(n-1)\)'in tanımlarını <strong>birbirinden çıkarın</strong>: ortak toplam kaybolur ve geriye basit bir yineleme kalır. Ancak \(T(n-1)\)'in toplam formülü yalnızca \(n-1\ge 2\) iken geçerlidir; \(T(2)\)'yi ayrıca hesaplayın!</div>
+    <aside class="notes">YOSEMITE yordamı tam olarak bu türden bir yineleme veriyordu.</aside>
+  </section>
+
+  <section>
+    <h3>POA Problem 235 <span class="etiket poa">POA 4.4</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 235</span>
+    \(T(1)=1\) ve her \(n\ge2\) için \(T(n)=\sum_{i=1}^{n-1}T(i)+1\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA)</span>
+    \[ T(n)-T(n-1)=\Bigl(\sum_{i=1}^{n-1}T(i)+1\Bigr)-\Bigl(\sum_{i=1}^{n-2}T(i)+1\Bigr)=T(n-1). \]
+    Dolayısıyla \(T(n)=2T(n-1)\). Böylece tam geçmişli bir yinelemeyi, tekrarlı yerine koymayla çözülebilecek basit bir yinelemeye indirgemiş olduk (bunu size bırakıyorum); çözüm \(T(n)=2^{n-1}\)'dir.</div>
+    <p class="fragment kucuk"><span class="etiket ek">Ek</span> Çıkarma \(n\ge3\) için geçerlidir; \(T(2)=2=2T(1)\) olduğundan \(T(n)=2T(n-1)\) her \(n\ge2\) için doğrudur. \(T(n)=2^iT(n-i)\); \(i=n-1\) ⇒ \(T(n)=2^{n-1}\).</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 236 <span class="etiket poa">POA 4.4</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">236: \(T(n)=\sum_{i=1}^{n-1}T(i)+7\)</span>
+    \(n\ge3\) için çıkarma \(T(n)=2T(n-1)\) verir. Ama \(T(2)=1+7=8\ne 2T(1)\)! Dolayısıyla zincir \(T(2)=8\)'den başlar:
+    \[ T(1)=1,\qquad T(n)=8\cdot2^{n-2}=2^{n+1}\quad(n\ge2). \]
+    Denetim: \(T(3)=1+8+7=16=2^4\) ✓. (Tuzak: “\(T(n)=2^{n-1}\cdot\)sabit” her \(n\ge1\) için tek formül değildir.)</div>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 237 <span class="etiket poa">POA 4.4</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">237: \(T(n)=\sum_{i=1}^{n-1}T(i)+n^2\)</span>
+    \(n\ge3\): \(T(n)-T(n-1)=T(n-1)+n^2-(n-1)^2\) ⇒ \(T(n)=2T(n-1)+2n-1\); \(T(2)=5\). 206'daki yöntemle \(U(n)=T(n)+2n+3=2U(n-1)\), \(U(2)=12\):
+    \[ T(n)=3\cdot2^n-2n-3 \quad(n\ge2;\ \text{şans eseri } n=1 \text{ için de doğru}). \]
+    Denetim: \(T(3)=1+5+9=15=24-9\) ✓.</div>
+    <p class="kucuk">Bu çözümler kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 238, 239, 240 <span class="etiket poa">POA 4.4</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">238: \(T(n)=2\sum_{i=1}^{n-1}T(i)+1\)</span>
+    \(n\ge3\): \(T(n)-T(n-1)=2T(n-1)\) ⇒ \(T(n)=3T(n-1)\); \(T(2)=3=3T(1)\). Dolayısıyla \(T(n)=3^{n-1}\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">239: \(T(n)=\sum_{i=1}^{n-1}T(n-i)+1\)</span>
+    \(i\mapsto n-i\) dönüşümü \(\{1,\ldots,n-1\}\) kümesini kendisine eşler: \(\sum_{i=1}^{n-1}T(n-i)=\sum_{i=1}^{n-1}T(i)\). Yani bu POA 235'in aynısıdır: \(T(n)=2^{n-1}\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">240: \(T(n)=\sum_{i=1}^{n-1}(T(i)+T(n-i))+1\)</span>
+    Aynı gözlemle toplam \(2\sum_{i=1}^{n-1}T(i)\) olur; bu POA 238'dir: \(T(n)=3^{n-1}\).</div>
+    <p class="kucuk">Bu çözümler kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h3>235–240: sayısal doğrulama <span class="etiket">Etkileşimli</span></h3>
+    <div class="c-editor" data-ad="tam_gecmis.c" data-yukseklik="520">
+<script type="text/x-c">
+/* Kaynak: POA Problem 235–240 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+#define M 30
+int64_t T[6][M + 1];
+
+int main(void)
+{
+    double t0 = simdi_us();
+    for (int p = 0; p < 6; p++) T[p][1] = 1;
+    for (int64_t n = 2; n <= M; n++) {
+        int64_t s[6] = {0, 0, 0, 0, 0, 0};
+        for (int i = 1; i <= n - 1; i++) {
+            for (int p = 0; p < 4; p++) s[p] += T[p][i];
+            s[4] += T[4][n - i];
+            s[5] += T[5][i] + T[5][n - i];
+        }
+        T[0][n] = s[0] + 1;          /* 235 */
+        T[1][n] = s[1] + 7;          /* 236 */
+        T[2][n] = s[2] + n * n;      /* 237 */
+        T[3][n] = 2 * s[3] + 1;      /* 238 */
+        T[4][n] = s[4] + 1;          /* 239 */
+        T[5][n] = s[5] + 1;          /* 240 */
+    }
+    int32_t iyi = 1;
+    for (int n = 1; n <= M; n++) {
+        int64_t iki = INT64_C(1) << (n - 1), uc = 1;
+        for (int j = 1; j < n; j++) uc *= 3;
+        int64_t f[6] = {iki, n == 1 ? 1 : 4 * iki, 6 * iki - 2 * n - 3,
+                          uc, iki, uc};
+        for (int p = 0; p < 6; p++)
+            if (T[p][n] != f[p]) iyi = 0;
+    }
+    printf("n=1..%d için 235-240 kapalı formları: %s\n", M,
+           iyi ? "DOĞRU" : "HATA");
+    for (int n = 1; n <= 6; n++)
+        printf("n=%d: %lld %lld %lld %lld %lld %lld\n", n,
+               (long long)T[0][n], (long long)T[1][n], (long long)T[2][n],
+               (long long)T[3][n], (long long)T[4][n], (long long)T[5][n]);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+  </section>
+
+
+
+  <section>
+    <h2>4.5 Taban ve tavanlı yinelemeler <span class="etiket poa">POA 4.5</span></h2>
+    <div class="kucuk">
+    <p><strong>241.</strong> \(T(1)=1\) ve her \(n\ge 2\) için \(T(n)=T(\floor{n/2})+n-1\) olsun. \(2n-3\floor{\lg n}-1\le T(n)\le 2n-\floor{\lg n}-1\) olduğunu gösterin. <em>(Errata ile düzeltilmiştir.)</em></p>
+    <p><strong>242.</strong> \(T(1)=0\) ve her \(n\ge2\) için \(T(n)=T(\ceil{n/2})+T(\floor{n/2})+n-1\) olsun. \(T(n)\) için kesin bir çözüm bulun. <em>(Errata ile düzeltilmiştir.)</em></p>
+    <p><strong>243.</strong> Kesin olarak çözün: \(T(1)=1\) ve her \(n\ge 2\) için \(T(n)=T(\floor{n/2})+1\).</p>
+    <p><strong>244.</strong> Kesin olarak çözün: \(T(1)=1\) ve her \(n\ge2\) için \(T(n)=T(\ceil{n/2})+1\).</p>
+    <p><strong>245.</strong> Kesin olarak çözün: \(T(1)=1\) ve \(n\ge 2\) için \(T(n)=2T(\floor{n/2})+6n-1\).</p>
+    <p><strong>246.</strong> Kesin olarak çözün: \(T(1)=2\) ve her \(n\ge2\) için \(T(n)=4T(\ceil{n/3})+3n-5\).</p>
+    <p><strong>247.</strong> Çözün: \(T(1)=1\) ve her \(n\ge2\) için \(T(n)=T(\floor{\sqrt n})+1\).</p>
+    <p><strong>248.</strong> Çözün: \(T(1)=T(2)=1\) ve her \(n\ge3\) için \(T(n)=T(\floor{n/\lg n})+1\).</p>
+    </div>
+    <div class="kutu uyari"><span class="kutu-baslik">Errata</span>
+    Birinci baskıda 241: “\(2n-\floor{\lg n}-1\le T(n)\le 2n-\floor{\lg n}/2-1\)”; 242: “\(T(1)=1\), \(T(n)=T(\floor{n/2})+T(\ceil{n/2})+n-1\)” yazıyordu (ipucundaki yanıtla tutarsız). 242'deki yineleme, <span class="yordam">MERGE-SORT</span>'un kullandığı karşılaştırma sayısıdır.</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 241 <span class="etiket poa">POA 4.5</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <p class="kucuk">\(L=\floor{\lg n}\), \(s(n)\) = \(n\)'nin ikili gösterimindeki 1'lerin sayısı. Gerçek: \(\floor{\floor{n/2^k}/2}=\floor{n/2^{k+1}}\).</p>
+    <div class="kutu teorem"><span class="kutu-baslik">Önerme</span> \(\sum_{k\ge0}\floor{n/2^k}=2n-s(n)\).</div>
+    <div class="kutu ispat"><span class="kutu-baslik">İspat</span>
+    \(n=\sum_jb_j2^j\) ise \(\floor{n/2^k}=\sum_{j\ge k}b_j2^{j-k}\) (sağa kaydırma). Toplamın sırası değiştirilirse her \(b_j=1\) biti \(2^j+2^{j-1}+\dots+1=2^{j+1}-1\) katkı yapar: toplam \(\sum_jb_j(2^{j+1}-1)=2n-s(n)\). ∎</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 241 — kesin çözüm <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Kesin çözüm</span>
+    Tekrarlı yerine koyma \(L\) kez (\(\floor{n/2^L}=1\)):
+    \[ T(n)=\sum_{k=0}^{L-1}\bigl(\floor{n/2^k}-1\bigr)+T(1)=\bigl(2n-s(n)-1\bigr)-L+1=2n-s(n)-\floor{\lg n}. \]
+    \(1\le s(n)\le L+1\) olduğundan \(2n-2L-1\le T(n)\le 2n-L-1\); bu da düzeltilmiş eşitsizliği (\(2n-3L-1\le T(n)\)) fazlasıyla verir.</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 241 — Errata neden gerekliydi? <span class="etiket ek">Ek</span></h3>
+    <table>
+      <tr><th>\(n\)</th><th>\(T(n)\)</th><th>\(s(n)\)</th><th>\(2n-s(n)-\floor{\lg n}\)</th><th>Eski alt sınır \(2n-L-1\)</th><th>Eski üst sınır \(2n-L/2-1\)</th></tr>
+      <tr><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+      <tr><td>2</td><td>2</td><td>1</td><td>2</td><td>2</td><td>2,5</td></tr>
+      <tr><td>3</td><td>3</td><td>2</td><td>3</td><td style="color:#b03a2e">4 ✗</td><td>4,5</td></tr>
+      <tr><td>7</td><td>9</td><td>3</td><td>9</td><td style="color:#b03a2e">11 ✗</td><td>12</td></tr>
+      <tr><td>8</td><td>12</td><td>1</td><td>12</td><td>12</td><td>13,5</td></tr>
+    </table>
+    <p>Eski alt sınır yalnızca \(s(n)=1\) (2'nin kuvvetleri) için doğrudur. Kesin formül, sınırların nereden geldiğini açıkça gösterir: en iyi durum \(n=2^L\), en kötü durum \(n=2^{L+1}-1\) (tüm bitler 1).</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 242 <span class="etiket poa">POA 4.5</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 242 (errata ile düzeltilmiş)</span>
+    \(T(1)=0\) ve her \(n\ge2\) için \(T(n)=T(\ceil{n/2})+T(\floor{n/2})+n-1\). Kesin bir çözüm bulun.</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">İpucu (POA)</span>
+    Çözüm \(T(n)=n\ceil{\lg n}-2^{\ceil{\lg n}}+1\)'dir. Bu, tümevarımla kanıtlanabilir. Bu yanıtı ilk ilkelerden türetebilir misiniz?</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 242 — İspat <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu ispat"><span class="kutu-baslik">İspat (güçlü tümevarım)</span>
+    \(f(m,K)=mK-2^K+1\) ve \(L=\ceil{\lg n}\) diyelim; iddia \(T(n)=f(n,L)\). Taban: \(T(1)=0=1\cdot0-1+1\) ✓.<br>
+    \(n\ge2\): \(2^{L-1}&lt;n\le2^L\). \(a=\ceil{n/2}\), \(b=\floor{n/2}\) için \(2^{L-2}&lt;a\le 2^{L-1}\) ⇒ \(\ceil{\lg a}=L-1\); \(2^{L-2}\le b\le 2^{L-1}\) ⇒ \(\ceil{\lg b}\in\{L-2,L-1\}\), \(L-2\) ancak \(b=2^{L-2}\) iken. Bu durumda bile \(f(b,L-2)=f(b,L-1)\) (çünkü \(b=2^{L-2}\)). Dolayısıyla
+    \[ T(n)=f(a,L-1)+f(b,L-1)+n-1=n(L-1)-2^L+2+n-1=nL-2^L+1. \ \blacksquare \]</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 242 — ilk ilkelerden <span class="etiket ek">Ek</span></h3>
+    <div class="iki-sutun">
+      <div>
+        <p>Özyineleme ağacını düşünün (önceki \(n=11\) şekli). Her düğüm, boyutu \(m\) ise \(m-1\) karşılaştırma yapar.</p>
+        <ul>
+          <li>Tam düzeyler \(0,1,\ldots,L-1\)'de alt problem boyutlarının toplamı \(n\)'dir — ama boyutu 1 olan (yaprak) düğümler katkı yapmaz.</li>
+          <li>Düzey \(j\)'deki düğüm sayısı \(2^j\) (yapraklar dahil, her düzeyde boyutlar \(\ge1\)).</li>
+          <li>Düzey \(j\) katkısı: \(n-2^j\). Toplam:
+          \[ \sum_{j=0}^{L-1}(n-2^j)=nL-(2^L-1). \]</li>
+        </ul>
+      </div>
+      <div>
+        <div class="kutu uyari"><span class="kutu-baslik">İnce nokta</span>
+        243'teki gerçekle düzey \(j\)'deki boyutlar \(\floor{n/2^j}\) ya da \(\ceil{n/2^j}\)'dir. \(j\le L-2\) için \(\floor{n/2^j}\ge2\): bu düzeylerde yaprak yoktur, dolayısıyla düzey \(j\le L-1\)'de tam \(2^j\) düğüm vardır. Düzey \(L-1\)'deki boyut-1 düğümler \(0\) katkı yapar; düzey \(L\)'deki tüm düğümler boyut 1'dir.</div>
+        <p class="kucuk">Sonuç: <span class="yordam">MERGE-SORT</span> en kötü durumda \(n\ceil{\lg n}-2^{\ceil{\lg n}}+1\) karşılaştırma yapar; \(n=2^k\) için \(n\lg n-n+1\) (ms_tablo.c'deki \(W(n)\)).</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h3>POA Problem 243 ve 244 <span class="etiket poa">POA 4.5</span></h3>
+    <div class="kutu ipucu"><span class="kutu-baslik">243 — İpucu (POA)</span>
+    Bu problemi doğrudan çözmek zordur, ancak Graham, Knuth ve Patashnik [30, Bölüm 6.6]'daki şu gerçeği kullanınca kolaylaşır: \(f:\R\to\R\) sürekli ve monoton artan olsun ve \(f(x)\in\Z\) ise \(x\in\Z\) özelliğine sahip olsun. O zaman \(\floor{f(\floor x)}=\floor{f(x)}\) ve \(\ceil{f(\ceil x)}=\ceil{f(x)}\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">243 — Çözüm <span class="etiket ek">Ek çözüm</span></span>
+    \(f(x)=x/2\) bu koşulları sağlar: \(\floor{\floor{x}/2}=\floor{x/2}\). Böylece \(T(n)=T(\floor{n/2^i})+i\). \(\floor{n/2^i}=1\iff 2^i\le n&lt;2^{i+1}\iff i=\floor{\lg n}\):
+    \[ T(n)=\floor{\lg n}+1 \quad(=n\text{'nin ikili basamak sayısı}). \]</div>
+    <div class="kutu cozum"><span class="kutu-baslik">244 — Çözüm <span class="etiket ek">Ek çözüm</span></span>
+    Aynı gerçek (tavan sürümü): \(T(n)=T(\ceil{n/2^i})+i\); \(\ceil{n/2^i}=1\iff 2^{i-1}&lt;n\le 2^i\iff i=\ceil{\lg n}\) (\(n\ge2\)). Dolayısıyla \(T(n)=\ceil{\lg n}+1\) (\(n=1\) için de doğru).</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 245 <span class="etiket poa">POA 4.5</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm: \(T(1)=1\), \(T(n)=2T(\floor{n/2})+6n-1\)</span>
+    \(L=\floor{\lg n}\). 243'teki gerçekle \(i\) yerine koymadan sonra
+    \[ T(n)=2^iT(\floor{n/2^i})+\sum_{k=0}^{i-1}2^k\bigl(6\floor{n/2^k}-1\bigr). \]
+    \(i=L\): \(T(n)=2^L+6\sum_{k=0}^{L-1}2^k\floor{n/2^k}-(2^L-1)\). Ayrıca \(2^k\floor{n/2^k}=n-(n\bmod 2^k)\) (son \(k\) biti sıfırlamak). Böylece
+    \[ T(n)=6n\floor{\lg n}+1-6\sum_{k=1}^{\floor{\lg n}-1}\bigl(n\bmod 2^k\bigr). \]
+    \(n\) 2'nin kuvveti ise tüm kalanlar 0'dır ve POA 208'in yanıtı \(6n\lg n+1\) çıkar. Denetim: \(T(3)=2+17=19=18+1-0\) ✓; \(T(7)=2\cdot19+41=79=84+1-6\cdot1\) ✓.</div>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 246 <span class="etiket poa">POA 4.5</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm: \(T(1)=2\), \(T(n)=4T(\ceil{n/3})+3n-5\)</span>
+    \(f(x)=x/3\) için tavan gerçeği: \(\ceil{\ceil{n/3^k}/3}=\ceil{n/3^{k+1}}\). \(K=\ceil{\log_3n}\) olsun; \(k&lt;K\) için \(\ceil{n/3^k}\ge2\), ve \(\ceil{n/3^K}=1\). Tekrarlı yerine koyma:
+    \[ T(n)=4^K\cdot2+\sum_{k=0}^{K-1}4^k\bigl(3\ceil{n/3^k}-5\bigr)=3\sum_{k=0}^{K-1}4^k\ceil{n/3^k}+\frac{4^K+5}{3}. \]
+    \(n=3^K\) ise \(\ceil{n/3^k}=n/3^k\) ve toplam \(3n\cdot3\bigl((4/3)^K-1\bigr)\) olur; sonuç POA 213'teki \(\frac{28}{3}n^{\log_34}-9n+\frac53\)'tür. Genel \(n\) için \(T(n)=\Theta(n^{\log_3 4})\).<br>
+    Denetim: \(T(2)=8+1=9\); formül \(K=1\): \(3\cdot2+3=9\) ✓. \(T(4)=4T(2)+7=43\); \(K=2\): \(3(4+4\cdot2)+7=43\) ✓.</div>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 247 <span class="etiket poa">POA 4.5</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm: \(T(1)=1\), \(T(n)=T(\floor{\sqrt n})+1\)</span>
+    \(f(x)=\sqrt x\) sürekli, artandır ve “\(f(x)\in\Z\Rightarrow x\in\Z\)” koşulunu sağlar (\(\sqrt x=m\in\Z\) ise \(x=m^2\in\Z\)). Böylece \(\floor{\sqrt{\floor{\sqrt n}}}=\floor{n^{1/4}}\) ve \(i\) adımdan sonra argüman \(\floor{n^{1/2^i}}\) olur:
+    \[ T(n)=T\bigl(\floor{n^{1/2^i}}\bigr)+i. \]
+    \(\floor{n^{1/2^i}}=1\iff n&lt;2^{2^i}\iff \lg\lg n&lt;i\). En küçük böyle \(i\), \(n\ge2\) için \(i=\floor{\lg\lg n}+1\)'dir:
+    \[ T(n)=\floor{\lg\lg n}+2\quad(n\ge2),\qquad T(1)=1. \]
+    Denetim: \(T(16)=T(4)+1=T(2)+2=T(1)+3=4=\floor{2}+2\) ✓; \(T(15)=T(3)+1=3=\floor{1{,}97}+2\) ✓.</div>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır. Çok yavaş büyür: \(n=2^{64}\) için \(T=8\).</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 248 <span class="etiket poa">POA 4.5</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 248</span> \(T(1)=T(2)=1\), \(n\ge3\) için \(T(n)=T(\floor{n/\lg n})+1\).</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">İpucu (POA)</span> Yanıt: \(n\ge3\) için \(T(n)\le 1{,}76\lg n/\lg\lg n\); ancak bu size pek yardımcı olmayabilir.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">\(\Theta(\lg n/\lg\lg n)\) olduğunun taslağı <span class="etiket ek">Ek</span></span>
+    \(\ell=\lg N\) (başlangıç değeri \(N\)). Her adım \(\lg n\)'yi yaklaşık \(\lg\lg n\) kadar azaltır.<br>
+    <strong>Üst sınır:</strong> \(n&gt;2^{\sqrt\ell}\) iken \(\lg\lg n&gt;\frac12\lg\ell\); \(\lg n\) her adımda en az \(\frac12\lg\ell\) azalır ⇒ bu evre en çok \(2\ell/\lg\ell\) adım. Sonra \(n\le 2^{\sqrt\ell}\); \(n\ge4\) iken \(n\) her adımda en az yarıya iner ⇒ en çok \(\sqrt\ell=o(\ell/\lg\ell)\) adım.<br>
+    <strong>Alt sınır:</strong> \(\lg\floor{n/\lg n}\ge\lg n-\lg\lg n-1\ge\lg n-\lg\ell-1\) ⇒ en az \(\approx\ell/(\lg\ell+1)\) adım.</div>
+  </section>
+
+  <section>
+    <h3>241–248: sayısal doğrulama <span class="etiket">Etkileşimli</span></h3>
+    <div class="c-editor" data-ad="taban_tavan_poa.c" data-yukseklik="560" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: POA Problem 241–247 */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+#define M 70000
+static int64_t T1[M], T2[M], T3[M], T4[M], T5[M], T6[M], T7[M];
+
+int32_t lg(int64_t n)
+{ int32_t r = -1; while (n) { n >>= 1; r++; } return r; }
+int32_t clg(int64_t n)
+{ int32_t r = 0; while ((INT64_C(1) << r) < n) r++; return r; }
+int32_t bit1(int64_t n)
+{ int32_t s = 0; while (n) { s += n & 1; n >>= 1; } return s; }
+
+int main(void)
+{
+    int32_t hata[8] = {0};
+    double t0 = simdi_us();
+    T1[1] = T3[1] = T4[1] = T5[1] = T7[1] = 1; T2[1] = 0; T6[1] = 2;
+    for (int64_t n = 2; n < M; n++) {
+        T1[n] = T1[n / 2] + n - 1;                       /* 241 */
+        T2[n] = T2[(n + 1) / 2] + T2[n / 2] + n - 1;     /* 242 */
+        T3[n] = T3[n / 2] + 1;                           /* 243 */
+        T4[n] = T4[(n + 1) / 2] + 1;                     /* 244 */
+        T5[n] = 2 * T5[n / 2] + 6 * n - 1;               /* 245 */
+        T6[n] = 4 * T6[(n + 2) / 3] + 3 * n - 5;         /* 246 */
+        T7[n] = T7[(int64_t)sqrt((double)n)] + 1;      /* 247 */
+        int32_t L = lg(n);
+        int64_t s5 = 0, s6 = 0, p4 = 1, p3 = 1;
+        for (int k = 1; k <= L - 1; k++) s5 += n % (INT64_C(1) << k);
+        for (; p3 < n; p3 *= 3, p4 *= 4) s6 += p4 * ((n + p3 - 1) / p3);
+        if (T1[n] != 2 * n - bit1(n) - L) hata[1]++;
+        if (T2[n] != n * clg(n) - (INT64_C(1) << clg(n)) + 1) hata[2]++;
+        if (T3[n] != L + 1) hata[3]++;
+        if (T4[n] != clg(n) + 1) hata[4]++;
+        if (T5[n] != 6 * n * L + 1 - 6 * s5) hata[5]++;
+        if (3 * T6[n] != 9 * s6 + p4 + 5) hata[6]++;
+        if (T7[n] != lg(L) + 2) hata[7]++;
+    }
+    for (int p = 1; p <= 7; p++)
+        printf("POA %d: n=2..%d, hatalı n sayısı = %d\n",
+               240 + p, M - 1,
+               hata[p]);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <aside class="notes">246 kontrolü 3 ile çarpılmış biçimde (kesirden kaçınmak için). 247'de sqrt yuvarlama hatası bu aralıkta sorun çıkarmaz (tam kareler double'da kesin). Deneyin: 241'in eski (errata öncesi) alt sınırını ekleyip kaç n için bozulduğunu sayın.</aside>
+  </section>
+
+  <section>
+    <h3>248: sayısal deney <span class="etiket">Etkileşimli</span></h3>
+    <div class="c-editor" data-ad="poa248.c" data-yukseklik="440" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: POA Problem 248 */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* T(1)=T(2)=1, T(n) = T(floor(n / log2 n)) + 1 */
+int32_t T(double n)
+{
+    if (n <= 2) return 1;
+    return T(floor(n / log2(n))) + 1;
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    printf("%6s %6s %10s %10s\n", "lg n", "T(n)", "sınır", "T/sınır");
+    for (int k = 2; k <= 1000; k = k < 16 ? k + 2 : k * 2) {
+        double n = pow(2.0, k);                /* n = 2^k */
+        double sinir = 1.76 * k / log2((double)k);
+        int32_t t = T(n);
+        printf("%6d %6d %10.2f %10.3f\n",
+               k, t, sinir, t / sinir);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <p class="kucuk">Not: \(n=2^{1000}\) gibi değerler <code>double</code> ile yaklaşık temsil edilir; taban alma burada yalnızca büyüme hızını gözlemek içindir.</p>
+  </section>
+
+
+
+  <section>
+    <h2>Çözümlü Örnekler <span class="etiket poa">POA 6.2</span></h2>
+    <h3>Özyinelemeli algoritmalar (Recursive Algorithms)</h3>
+    <p>Özyinelemeli algoritmaların analizi, özyinelemesiz olanlarınkinden biraz daha zordur. Önce çalışma süresi için bir yineleme bağıntısı türetmeniz, sonra onu çözmeniz gerekir. Yineleme bağıntılarını çözme teknikleri Bölüm 4'te açıklanmıştır.</p>
+    <p>Bir algoritmanın çalışma süresi için yineleme bağıntısı türetmek üzere:</p>
+    <ul class="kucuk">
+      <li>Problem boyutu “\(n\)”nin ne olduğuna karar verin.</li>
+      <li>Özyinelemenin tabanı olarak \(n\)'nin hangi değerinin kullanıldığına bakın. Genellikle tek bir değerdir (örneğin \(n=1\)), ama birden çok değer olabilir. Bunun \(n_0\) olduğunu varsayın.</li>
+      <li>\(T(n_0)\)'ın ne olduğunu bulun. Genellikle “bir \(c\) sabiti” kullanılabilir, ama bazen belirli bir sayı gerekir.</li>
+      <li>Genel \(T(n)\) genellikle (özyinelemeli çağrılar için) çeşitli \(T(m)\) seçimlerinin toplamı artı yapılan diğer işlerin toplamıdır. Çoğu zaman özyinelemeli çağrılar aynı \(f(n)\) boyutunda \(a\) alt problem çözer; bu, bağıntıda “\(a\cdot T(f(n))\)” terimini verir.</li>
+    </ul>
+    <p class="kucuk">Bu bölümün ilk paragrafında anlatılan “temel işlem (elementary operation)” tekniği burada da iyi sonuç verir: yalnızca belirli bir satırın kaç kez çalıştığını sayın.</p>
+  </section>
+
+  <section>
+    <h3>POA 6.2'deki problemler ve algoritmaları <span class="etiket poa">POA 6.2</span></h3>
+    <table class="kucuk">
+      <tr><th>Problem</th><th>Algoritma (POA)</th><th>Sayılacak işlem</th><th>Bu derste</th></tr>
+      <tr><td>300</td><td>266: <span class="yordam">G</span>\((n)\): \(g(n)=5g(n-1)-6g(n-2)\)</td><td>toplama (satır 2)</td><td>kitap çözümü</td></tr>
+      <tr><td>301</td><td>267: <span class="yordam">INCREMENT</span>\((y)\)</td><td>sağa kaydırma (satır 3)</td><td>ek çözüm</td></tr>
+      <tr><td>302</td><td>268: <span class="yordam">ADD</span>\((y, z, c)\)</td><td>satır 3</td><td>ek çözüm</td></tr>
+      <tr><td>303</td><td>269: <span class="yordam">MULTIPLY</span>\((y, z)\)</td><td>toplama (satır 2)</td><td>kitap çözümü</td></tr>
+      <tr><td>304, 305</td><td>270, 271: <span class="yordam">MULTIPLY</span> çeşitlemeleri</td><td>toplama (satır 2)</td><td>ek çözüm</td></tr>
+      <tr><td>306</td><td>272: <span class="yordam">POWER</span>\((y, z)\)</td><td>çarpma (satır 2)</td><td>ek çözüm</td></tr>
+      <tr><td>307</td><td>273: <span class="yordam">FACTORIAL</span>\((n)\)</td><td>çarpma (satır 2)</td><td>ek çözüm</td></tr>
+      <tr><td>308, 309</td><td>274, 275: <span class="yordam">MAXIMUM</span>, <span class="yordam">SUM</span></td><td>karşılaştırma / toplama</td><td>ek çözüm</td></tr>
+      <tr><td>310, 311</td><td>276, 277: <span class="yordam">FIB</span></td><td>toplama</td><td>ek çözüm, yorum</td></tr>
+    </table>
+    <p class="kucuk">Her problem: “… özyinelemeli algoritmayı analiz edin. En kötü durumda kaç [işlem] kullanır (yani satır \(k\) kaç kez çalıştırılır)?” Yalancı kodlar CLRS biçimine çevrilmiştir; atıflar geçerli kalsın diye <strong>satır numaraları POA'daki gibidir</strong> (bu yüzden bazı satırlarda iki deyim bulunur).</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 300 <span class="etiket poa">POA 6.2.1</span></h3>
+    <div class="iki-sutun">
+      <pre class="yalanci-kod"><code class="nohighlight">G(n)
+1  if n ≤ 1 return n
+2  else return 5 · G(n − 1) − 6 · G(n − 2)</code></pre>
+      <div class="kucuk"><p>(POA 266: bu algoritma her \(n\ge0\) için \(g(n)=3^n-2^n\) hesaplar. Errata: satır 1'deki dönüş değeri italik \(n\)'dir, yani girdinin kendisi.) Gösterim CLRS'ye uyarlanmıştır.</p></div>
+    </div>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 300</span>
+    Problem 266'daki özyinelemeli algoritmayı analiz edin. En kötü durumda kaç toplama kullanır (yani satır 2 kaç kez çalıştırılır)?</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">İpucu (POA)</span>
+    Fibonacci sayıları işin içindedir (tanımlar için Bölüm 2.7'ye bakın). Özellikle Problem 52 ve 222'deki sonuçları uygulamanız gerekecek.</div>
+    <p class="kucuk"><span class="etiket ek">Ek</span> Problem 52: \(\sum_{j=1}^{n}F_j=F_{n+2}-1\). Problem 222: \(F_n=(\phi^n-\hat\phi^n)/\sqrt5\).</p>
+  </section>
+
+  <section class="sik">
+    <h3>POA Problem 300 — Çözüm</h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA)</span>
+    \(A(n)\), \(g(n)\) fonksiyonunda kullanılan toplama sayısı olsun. O zaman \(A(0)=A(1)=0\) ve her \(n&gt;1\) için \(A(n)=A(n-1)+A(n-2)+1\). Bu yineleme bağıntısını çözmek biraz incelik ister, ama tekrarlı yerine koyma işi görür:
+    \[ \begin{aligned}
+    A(n) &amp;= A(n-1)+A(n-2)+1\\
+    &amp;= (A(n-2)+A(n-3)+1)+A(n-2)+1 = 2A(n-2)+A(n-3)+1+1\\
+    &amp;= 2(A(n-3)+A(n-4)+1)+A(n-3)+1+1 = 3A(n-3)+2A(n-4)+1+1+2\\
+    &amp;= 3(A(n-4)+A(n-5)+1)+2A(n-4)+1+1+2 = 5A(n-4)+3A(n-5)+1+1+2+3.
+    \end{aligned} \]
+    Burada Fibonacci sayılarını içeren bir örüntü oluşuyor (bkz. Bölüm 2.7). \(i\ge1\) üzerinde tümevarımla, \(i\) yerine koymadan sonra
+    \[ A(n)=F_{i+1}A(n-i)+F_iA(n-i-1)+\sum_{j=1}^{i}F_j \]
+    olduğu doğrulanabilir.</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 300 — Çözüm (devam)</h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA)</span>
+    Dolayısıyla \(i=n-1\) alınarak
+    \[ A(n)=F_nA(1)+F_{n-1}A(0)+\sum_{j=1}^{n-1}F_j=\sum_{j=1}^{n-1}F_j=F_{n+1}-1 \quad\text{(bkz. Problem 52).} \]
+    <span class="yordam">G</span>\((n)\) yordamının çalışma süresi açıkça toplama sayısının büyük-O'sudur, dolayısıyla \(O(F_{n+1})=O(1{,}62^n)\)'dir (ikincisi için Problem 222'nin yorumuna bakın).</div>
+    <div class="kutu ispat kucuk"><span class="kutu-baslik">Örüntünün tümevarım adımı <span class="etiket ek">Ek</span></span>
+    \(n-i\ge2\) iken \(A(n-i)=A(n-i-1)+A(n-i-2)+1\) yerine konursa
+    \[ \begin{aligned} A(n)&amp;=(F_{i+1}+F_i)A(n-i-1)+F_{i+1}A(n-i-2)+F_{i+1}+\textstyle\sum_{j=1}^{i}F_j\\ &amp;=F_{i+2}A(n-(i+1))+F_{i+1}A(n-(i+1)-1)+\textstyle\sum_{j=1}^{i+1}F_j. \end{aligned} \]</div>
+  </section>
+
+  <section>
+    <h3>300 ve 310: çağrı ağacı <span class="etiket ek">Ek</span></h3>
+    <svg class="sekil" viewBox="0 0 820 300" width="780"><g text-anchor="middle" dominant-baseline="central" font-size="15" fill="#12355b"><line x1="125" y1="214" x2="78" y2="276" stroke="#12355b" stroke-width="1.5"/><line x1="125" y1="214" x2="172" y2="276" stroke="#12355b" stroke-width="1.5"/><line x1="196" y1="152" x2="125" y2="214" stroke="#12355b" stroke-width="1.5"/><line x1="196" y1="152" x2="268" y2="214" stroke="#12355b" stroke-width="1.5"/><line x1="410" y1="152" x2="362" y2="214" stroke="#12355b" stroke-width="1.5"/><line x1="410" y1="152" x2="458" y2="214" stroke="#12355b" stroke-width="1.5"/><line x1="303" y1="90" x2="196" y2="152" stroke="#12355b" stroke-width="1.5"/><line x1="303" y1="90" x2="410" y2="152" stroke="#12355b" stroke-width="1.5"/><line x1="600" y1="152" x2="552" y2="214" stroke="#12355b" stroke-width="1.5"/><line x1="600" y1="152" x2="648" y2="214" stroke="#12355b" stroke-width="1.5"/><line x1="671" y1="90" x2="600" y2="152" stroke="#12355b" stroke-width="1.5"/><line x1="671" y1="90" x2="742" y2="152" stroke="#12355b" stroke-width="1.5"/><line x1="487" y1="28" x2="303" y2="90" stroke="#12355b" stroke-width="1.5"/><line x1="487" y1="28" x2="671" y2="90" stroke="#12355b" stroke-width="1.5"/><rect x="463" y="13" width="48" height="30" rx="7" fill="#eaf0f7" stroke="#12355b" stroke-width="2"/><text x="487" y="28">F5</text><rect x="279" y="75" width="48" height="30" rx="7" fill="#eaf0f7" stroke="#12355b" stroke-width="2"/><text x="303" y="90">F4</text><rect x="172" y="137" width="48" height="30" rx="7" fill="#eaf0f7" stroke="#12355b" stroke-width="2"/><text x="196" y="152">F3</text><rect x="101" y="199" width="48" height="30" rx="7" fill="#eaf0f7" stroke="#12355b" stroke-width="2"/><text x="125" y="214">F2</text><rect x="54" y="261" width="48" height="30" rx="7" fill="#fdebd0" stroke="#ca6f1e" stroke-width="2"/><text x="78" y="276">F1</text><rect x="148" y="261" width="48" height="30" rx="7" fill="#fdebd0" stroke="#ca6f1e" stroke-width="2"/><text x="172" y="276">F0</text><rect x="244" y="199" width="48" height="30" rx="7" fill="#fdebd0" stroke="#ca6f1e" stroke-width="2"/><text x="268" y="214">F1</text><rect x="386" y="137" width="48" height="30" rx="7" fill="#eaf0f7" stroke="#12355b" stroke-width="2"/><text x="410" y="152">F2</text><rect x="338" y="199" width="48" height="30" rx="7" fill="#fdebd0" stroke="#ca6f1e" stroke-width="2"/><text x="362" y="214">F1</text><rect x="434" y="199" width="48" height="30" rx="7" fill="#fdebd0" stroke="#ca6f1e" stroke-width="2"/><text x="458" y="214">F0</text><rect x="647" y="75" width="48" height="30" rx="7" fill="#eaf0f7" stroke="#12355b" stroke-width="2"/><text x="671" y="90">F3</text><rect x="576" y="137" width="48" height="30" rx="7" fill="#eaf0f7" stroke="#12355b" stroke-width="2"/><text x="600" y="152">F2</text><rect x="528" y="199" width="48" height="30" rx="7" fill="#fdebd0" stroke="#ca6f1e" stroke-width="2"/><text x="552" y="214">F1</text><rect x="624" y="199" width="48" height="30" rx="7" fill="#fdebd0" stroke="#ca6f1e" stroke-width="2"/><text x="648" y="214">F0</text><rect x="718" y="137" width="48" height="30" rx="7" fill="#fdebd0" stroke="#ca6f1e" stroke-width="2"/><text x="742" y="152">F1</text></g></svg>
+    <p><span class="yordam">G</span>(5)'in (ve <span class="yordam">FIB</span>(5)'in) çağrı ağacı: 7 iç düğüm (her biri bir “toplama”, \(=F_6-1\)), 8 yaprak (\(=F_6\)); toplam \(2F_6-1=15\) çağrı. Aynı alt problemler (ör. \(F_3\)) tekrar tekrar çözülür — üstel sürenin kaynağı budur.</p>
+  </section>
+
+  <section>
+    <h3>300 ve 310: çağrıları sayan izleme programı <span class="etiket">Etkileşimli</span></h3>
+    <div class="c-editor" data-ad="fib_izle.c" data-yukseklik="540">
+<script type="text/x-c">
+/* Kaynak: POA Problem 300 ve 310 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+static int64_t toplama, cagri;
+static int32_t izle;
+
+/* POA 266: g(n) = 3^n - 2^n ; izle != 0 ise girintili ağaç yazar */
+int64_t g(int32_t n, int32_t derinlik)
+{
+    cagri++;
+    if (izle) printf("%*sg(%d)\n", 2 * derinlik, "", n);
+    if (n <= 1) return n;
+    toplama++;                                   /* satır 2 */
+    return 5 * g(n - 1, derinlik + 1) - 6 * g(n - 2, derinlik + 1);
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    izle = 1;
+    g(4, 0);
+    izle = 0;
+    int64_t F[40] = {0, 1};
+    for (int i = 2; i < 40; i++) F[i] = F[i - 1] + F[i - 2];
+    printf("\n n       g(n)  3^n-2^n  toplama  F(n+1)-1   çağrı\n");
+    int64_t u3 = 1, u2 = 1;
+    for (int n = 0; n <= 30; n++, u3 *= 3, u2 *= 2) {
+        toplama = cagri = 0;
+        int64_t v = g(n, 0);
+        if (n % 5 == 0 || n < 4)
+            printf("%2d %10lld %8s %8lld %9lld %7lld\n",
+                   n, (long long)v,
+                   v == u3 - u2 ? "evet" : "HAYIR", (long long)toplama,
+                   (long long)(n >= 1 ? F[n + 1] - 1 : 0), (long long)cagri);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <aside class="notes">n=0 özel durum: A(0)=0 ama F_1-1=0 de; tablo n≥1 için formülü gösteriyor. Çağrı sayısı 2F_{n+1}-1. Deneyin: n=40'a çıkarın ve süreyi hissedin.</aside>
+  </section>
+
+  <section class="sik">
+    <h3>POA Problem 301 ve 302 <span class="etiket poa">POA 6.2.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="iki-sutun">
+      <pre class="yalanci-kod"><code class="nohighlight">INCREMENT(y)            (POA 267)
+   // y + 1'i döndürür
+1  if y == 0 return 1
+2  elseif y mod 2 == 1
+3      return 2 · INCREMENT(⌊y/2⌋)
+4  else return y + 1</code></pre>
+      <pre class="yalanci-kod"><code class="nohighlight">ADD(y, z, c)            (POA 268)
+   // y + z + c, c ∈ {0, 1}
+1  if y == 0 and z == 0 return c
+2  a = y mod 2; b = z mod 2
+3  return 2 · ADD(⌊y/2⌋, ⌊z/2⌋, ⌊(a+b+c)/2⌋)
+          + (a ⊕ b ⊕ c)</code></pre>
+    </div>
+    <p class="kucuk">Gösterim CLRS'ye uyarlanmıştır; satır numaraları POA'daki gibidir.</p>
+    <div class="kutu cozum"><span class="kutu-baslik">301 — Çözüm</span>
+    \(n\), \(y\)'nin bit sayısı; \(R(n)\) en kötü durumda satır 3'ün çalışma sayısı. Satır 3 yalnızca \(y\) tekken çalışır ve \(n-1\) bitlik \(\floor{y/2}\) ile devam eder: \(R(0)=0\), \(R(n)=R(n-1)+1\) ⇒ \(R(n)=n\). En kötü girdi \(y=2^n-1\) (tüm bitler 1: elde tüm basamaklara yayılır). Genel olarak sayı, \(y\)'nin sondaki 1'lerinin sayısıdır. Süre \(O(n)\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">302 — Çözüm</span>
+    \(n=\max(\)bit\((y)\), bit\((z))\). Satır 3, \(y=z=0\) olana dek her çağrıda çalışır ve her çağrı iki sayıyı da bir bit kısaltır: \(A(0)=0\), \(A(n)=A(n-1)+1\) ⇒ tam \(n\) kez (her girdi için, dolayısıyla en kötü durumda da). Süre \(O(n)\).</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 303 <span class="etiket poa">POA 6.2.1</span></h3>
+    <div class="iki-sutun">
+      <pre class="yalanci-kod"><code class="nohighlight">MULTIPLY(y, z)          (POA 269)
+   // yz çarpımını döndürür
+1  if z == 0 return 0
+2  elseif z is odd
+       return MULTIPLY(2y, ⌊z/2⌋) + y
+3  else return MULTIPLY(2y, ⌊z/2⌋)</code></pre>
+      <div class="kucuk"><p>Errata (POA 269): satır 2'deki dönüş ifadesinin sonundaki “y” italik \(y\) olmalıdır (değişken \(y\)).</p>
+      <p>Bu, ders notlarındaki çarpma algoritmasıdır (orada satırlar 1–4 numaralıydı). Gösterim CLRS'ye uyarlanmıştır; satır numaraları POA'daki gibidir.</p></div>
+    </div>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 303</span>
+    Problem 269'daki doğal sayı çarpımı için özyinelemeli algoritmayı analiz edin. En kötü durumda kaç toplama kullanır (yani satır 2 kaç kez çalıştırılır)?</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA)</span>
+    \(n\), \(z\)'deki bit sayısı ve \(A(n)\), \(y\)'nin \(z\) ile çarpımında kullanılan toplama sayısı olsun. O zaman \(A(0)=0\) ve her \(n\ge1\) için \(A(n)=A(n-1)+1\). Bu yinelemenin çözümü \(A(n)=n\)'dir. (Bunu \(n\) üzerinde tümevarımla doğrulayabilir misiniz? Yanıtı size söylemeseydim kendiniz türetebilir miydiniz?) <span class="yordam">MULTIPLY</span> yordamının çalışma süresi açıkça toplama sayısının büyük-O'sudur, dolayısıyla \(O(n)\)'dir.</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 304 ve 305 <span class="etiket poa">POA 6.2.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="iki-sutun">
+      <pre class="yalanci-kod"><code class="nohighlight">MULTIPLY(y, z)          (POA 270)
+1  if z == 0 return 0
+2  else return MULTIPLY(2y, ⌊z/2⌋) + y · (z mod 2)</code></pre>
+      <pre class="yalanci-kod"><code class="nohighlight">MULTIPLY(y, z)          (POA 271)
+1  if z == 0 return 0
+2  else return MULTIPLY(cy, ⌊z/c⌋) + y · (z mod c)</code></pre>
+    </div>
+    <div class="kutu cozum"><span class="kutu-baslik">304 — Çözüm</span>
+    Satır 2, \(z\ne0\) olan her çağrıda çalışır (303'ten farklı olarak \(z\) çift olsa da toplama yapılır). \(A(0)=0\), \(A(n)=A(n-1)+1\) ⇒ \(A(n)=n\): her \(n\) bitlik \(z\) için tam \(n\) toplama. Süre \(O(n)\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">305 — Çözüm (\(c\ge2\) tam sayı)</span>
+    Her çağrı \(z\)'nin taban-\(c\) gösteriminden bir basamak siler. \(z\)'nin taban-\(c\) basamak sayısı \(m=\floor{\log_cz}+1\) ise \(A(m)=A(m-1)+1\) ⇒ tam \(m\) toplama. \(n\) bitlik \(z\) için en kötü durum \(z=2^n-1\): \(m=\floor{\log_c(2^n-1)}+1\le\ceil{n/\lg c}\), yani \(\Theta(n/\lg c)\) toplama. (Ama her toplama ve \(y\cdot(z\bmod c)\) çarpımı daha pahalıdır.)</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 306 ve 307 <span class="etiket poa">POA 6.2.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="iki-sutun">
+      <pre class="yalanci-kod"><code class="nohighlight">POWER(y, z)             (POA 272)
+   // y^z, y ∈ ℝ, z ∈ ℕ
+1  if z == 0 return 1
+2  if z is odd
+       return POWER(y², ⌊z/2⌋) · y
+3  else return POWER(y², ⌊z/2⌋)</code></pre>
+      <pre class="yalanci-kod"><code class="nohighlight">FACTORIAL(n)            (POA 273)
+   // n! döndürür
+1  if n ≤ 1 return 1
+2  else return n · FACTORIAL(n − 1)</code></pre>
+    </div>
+    <div class="kutu cozum"><span class="kutu-baslik">306 — Çözüm</span>
+    \(n\), \(z\)'nin bit sayısı. Satır 2 (tek/çift testi ve tekse dönüş) \(z\ne0\) olan her çağrıda değerlendirilir; dönüşü (2 çarpma: \(y^2\) ve \(\cdot y\)) \(z\) tekken çalışır. \(M(0)=0\), en kötü durumda \(M(n)=M(n-1)+1\) ⇒ \(n\) kez; en kötü girdi \(z=2^n-1\). Toplam çarpma en çok \(2n\) ⇒ \(O(n)=O(\lg z)\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">307 — Çözüm</span>
+    \(M(1)=0\), \(n\ge2\) için \(M(n)=M(n-1)+1\) ⇒ \(M(n)=n-1\) çarpma (\(n\ge1\)). <strong>Dikkat:</strong> girdi \(n\) yaklaşık \(\lg n\) bitle yazılır; \(n-1\) çarpma girdi boyutunun <em>üstel</em> fonksiyonudur (ve sayılar da büyür).</div>
+  </section>
+
+  <section>
+    <h3>301–307: sayısal doğrulama <span class="etiket">Etkileşimli</span></h3>
+    <div class="c-editor" data-ad="aritmetik_sayac.c" data-yukseklik="560">
+<script type="text/x-c">
+/* Kaynak: POA Problem 301–307 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+typedef uint64_t u64;
+static int64_t s301, s302, s303, s304, s305, s306, s307;
+
+u64 increment(u64 y)
+{ if (y == 0) return 1;
+  if (y % 2 == 1) { s301++; return 2 * increment(y / 2); }
+  return y + 1; }
+u64 add(u64 y, u64 z, u64 c)
+{ if (y == 0 && z == 0) return c;
+  u64 a = y % 2, b = z % 2; s302++;
+  return 2 * add(y / 2, z / 2, (a + b + c) / 2) + (a ^ b ^ c); }
+u64 mul269(u64 y, u64 z)
+{ if (z == 0) return 0;
+  if (z % 2) { s303++; return mul269(2 * y, z / 2) + y; }
+  return mul269(2 * y, z / 2); }
+u64 mul270(u64 y, u64 z)
+{ if (z == 0) return 0; s304++; return mul270(2 * y, z / 2) + y * (z % 2); }
+u64 mul271(u64 y, u64 z, u64 c)
+{ if (z == 0) return 0; s305++;
+  return mul271(c * y, z / c, c) + y * (z % c); }
+u64 power(u64 y, u64 z)
+{ if (z == 0) return 1; s306++;
+  if (z % 2) return power(y * y, z / 2) * y;
+  return power(y * y, z / 2); }
+u64 fact(u64 n) { if (n <= 1) return 1; s307++; return n * fact(n - 1); }
+
+int main(void)
+{
+    double t0 = simdi_us();
+    printf(" n | 301 302 303 304 305(c=3) 306 | 307\n");
+    for (int n = 1; n <= 16; n += 3) {
+        u64 z = (UINT64_C(1) << n) - 1;              /* en kötü: tüm bitler 1 */
+        s301 = s302 = s303 = s304 = s305 = s306 = s307 = 0;
+        int32_t ok = increment(z) == z + 1 && add(z, z, 1) == 2 * z + 1
+              && mul269(5, z) == 5 * z && mul270(5, z) == 5 * z
+              && mul271(5, z, 3) == 5 * z && power(1, z) == 1
+              && fact(n) > 0;
+        printf("%2d | %3lld %3lld %3lld %3lld %8lld %3lld | %3lld %s\n",
+               n, (long long)s301, (long long)s302, (long long)s303, (long long)s304,
+               (long long)s305, (long long)s306, (long long)s307, ok ? "" : "HATA");
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <aside class="notes">power(1, z) taşmayı önlemek için y=1 ile çağrıldı; sayaç yine z'nin bit sayısını verir. 305 sütunu taban-3 basamak sayısı: ~n/log2(3).</aside>
+  </section>
+
+  <section>
+    <h3>POA Problem 308 ve 309 <span class="etiket poa">POA 6.2.2</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="iki-sutun">
+      <pre class="yalanci-kod"><code class="nohighlight">MAXIMUM(n)              (POA 274)
+   // A[1 : n]'nin en büyüğü
+1  if n ≤ 1 return A[1]
+2  else return MAX(MAXIMUM(n − 1), A[n])
+
+MAX(x, y)
+3  if x ≥ y return x else return y</code></pre>
+      <pre class="yalanci-kod"><code class="nohighlight">SUM(n)                  (POA 275)
+   // A[1 : n]'nin toplamı
+1  if n ≤ 1 return A[1]
+2  else return SUM(n − 1) + A[n]</code></pre>
+    </div>
+    <div class="kutu soru"><span class="kutu-baslik">308 / 309</span> Kaç karşılaştırma (308) / toplama (309) kullanılır (satır 2 kaç kez çalışır)?</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+    İkisinde de \(C(1)=0\) ve \(n\ge2\) için \(C(n)=C(n-1)+1\) (bir özyinelemeli çağrı + satır 2'nin bir çalışması; 308'de her <span class="yordam">MAX</span> çağrısı satır 3'te tek karşılaştırma yapar). Tekrarlı yerine koyma: \(C(n)=C(n-i)+i\), \(i=n-1\) ⇒ \(C(n)=n-1\). Bu her girdi için geçerlidir; süre \(\Theta(n)\). (Yığın derinliği de \(n\)'dir — özyinelemesiz döngüden farklı olarak \(O(n)\) bellek!)</div>
+    <p class="kucuk">Bu çözümler kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 310 <span class="etiket poa">POA 6.2.3</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="iki-sutun">
+      <pre class="yalanci-kod"><code class="nohighlight">FIB(n)                  (POA 276)
+   // n. Fibonacci sayısı F_n
+1  if n ≤ 1 return n
+2  else return FIB(n − 1) + FIB(n − 2)</code></pre>
+      <div class="kutu soru"><span class="kutu-baslik">Problem 310</span> Problem 276'daki algoritmayı analiz edin. En kötü durumda kaç toplama kullanır (satır 2 kaç kez çalışır)?</div>
+    </div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+    \(A(0)=A(1)=0\), \(n\ge2\) için \(A(n)=A(n-1)+A(n-2)+1\) — POA 300'ün yinelemesinin aynısı! Dolayısıyla \(A(n)=F_{n+1}-1\) (\(n\ge1\)). Çağrı sayısı \(C(n)=C(n-1)+C(n-2)+1\), \(C(0)=C(1)=1\) ⇒ \(C(n)=2F_{n+1}-1\) (çünkü \(C(n)+1\), Fibonacci yinelemesini sağlar).<br>
+    Çalışma süresi \(\Theta(F_{n+1})=\Theta(\phi^n)\approx\Theta(1{,}618^n)\): <strong>üstel</strong>. Hafta 3'teki döngülü algoritma (POA 299) yalnızca \(n-1\) toplama yapar.</div>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır. Çağrı ağacı ve sayaç programı için POA 300 slaytlarına bakın.</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 311 <span class="etiket poa">POA 6.2.3</span></h3>
+    <div class="iki-sutun">
+      <pre class="yalanci-kod"><code class="nohighlight">FIB(n)                  (POA 277)
+   // (F_{n−1}, F_n) döndürür
+1  if n is odd
+2      (a, b) = EVEN(n − 1)
+3      return (b, a + b)
+4  else return EVEN(n)
+
+EVEN(n)
+   // n çiftken (F_{n−1}, F_n)
+1  if n == 0 return (1, 0)
+2  elseif n == 2 return (1, 1)
+3  elseif n == 4 return (2, 3)
+4  (a, b) = FIB(n/2 − 1)
+5  c = a + b; d = b + c
+6  return (b·d + a·c, c·(d + b))</code></pre>
+      <div>
+        <div class="kutu soru"><span class="kutu-baslik">Problem 311</span> Problem 277'deki algoritmayı analiz edin. En kötü durumda kaç toplama kullanır (satır 3 kaç kez çalışır)?</div>
+        <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA)</span> Uygulamada hangi algoritmayı kullanırdınız: bu problemdekini mi, Problem 299'dakini mi, yoksa Problem 310'dakini mi?</div>
+        <p class="kucuk">(\(F_{-1}=1\) kabulüyle \(n=0\) için \((1,0)\).)</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h3>POA Problem 311 — Çözüm <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+    <span class="yordam">FIB</span>(\(n\)) en çok bir <span class="yordam">EVEN</span> çağrısı yapar; <span class="yordam">EVEN</span>(\(m\)), \(m\ge6\) ise <span class="yordam">FIB</span>(\(m/2-1\)) çağırır. Dolayısıyla <span class="yordam">FIB</span> çağrılarının argümanları \(n\to\) yaklaşık \(n/2-1\) şeklinde küçülür. \(L(n)\) = satır 3'ün (<span class="yordam">FIB</span> içinde) çalışma sayısı:
+    \[ L(n)\le L\bigl(\floor{(n-1)/2}-1\bigr)+1,\quad L(n)=0\ (n\le 4 \text{ çift}). \]
+    Argüman her adımda en az yarıya indiğinden \(L(n)\le\floor{\lg n}+1\). Her seviyede <span class="yordam">EVEN</span> sabit sayıda (satır 5: 2 toplama, satır 6: 2 toplama + 4 çarpma) işlem yapar ⇒ toplam \(O(\lg n)\) aritmetik işlem.</div>
+    <div class="kutu ornek"><span class="kutu-baslik">Yorumun yanıtı</span>
+    310: \(\Theta(\phi^n)\) toplama (pratikte kullanılamaz). 299 (döngü): \(n-1\) toplama. 311: \(O(\lg n)\) işlem — ama sayılar \(\Theta(n)\) bitliktir; büyük sayılarla çarpma pahalı olduğundan küçük \(n\) için döngü, çok büyük \(n\) için 311 tercih edilir.</div>
+  </section>
+
+  <section>
+    <h3>311: hızlı Fibonacci — C ile <span class="etiket">Etkileşimli</span></h3>
+    <div class="c-editor" data-ad="hizli_fib.c" data-yukseklik="540">
+<script type="text/x-c">
+/* Kaynak: POA Problem 311 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+typedef uint64_t u64;
+static int32_t satir3, cagri;
+
+void even(int32_t n, u64 *p, u64 *q);
+
+/* (F_{n-1}, F_n) değerlerini *p, *q'ya yazar */
+void fib(int32_t n, u64 *p, u64 *q)
+{
+    cagri++;
+    if (n % 2 == 1) {
+        u64 a, b;
+        even(n - 1, &a, &b);
+        satir3++;                         /* satır 3: bir toplama */
+        *p = b; *q = a + b;
+    } else
+        even(n, p, q);
+}
+
+void even(int32_t n, u64 *p, u64 *q)
+{
+    if (n == 0) { *p = 1; *q = 0; return; }
+    if (n == 2) { *p = 1; *q = 1; return; }
+    if (n == 4) { *p = 2; *q = 3; return; }
+    u64 a, b;
+    fib(n / 2 - 1, &a, &b);
+    u64 c = a + b, d = b + c;
+    *p = b * d + a * c;
+    *q = c * (d + b);
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    u64 F[94] = {0, 1};
+    for (int i = 2; i < 94; i++) F[i] = F[i - 1] + F[i - 2];
+    printf("  n                  F_n  doğru? satır3  fib çağrısı\n");
+    int32_t ornek[] = {1, 5, 9, 21, 29, 45, 61, 63, 64, 90, 93};
+    for (int k = 0; k < 11; k++) {
+        u64 a, b;
+        satir3 = cagri = 0;
+        fib(ornek[k], &a, &b);
+        printf("%3d %20llu %6s %6d %12d\n",
+               ornek[k], (unsigned long long)b,
+               b == F[ornek[k]] ? "evet" : "HAYIR", satir3, cagri);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <aside class="notes">u64 en çok F_93'ü tutar. Satır 3 sayısı log n civarında kalır: n=61 için 4. Deneyin: n üzerinden döngüyle en büyük satır3 değerini arayın.</aside>
+  </section>
+
+
+
+  <section>
+    <h2>6.3 Yineleme ve özyinelemenin birlikte kullanımı <span class="etiket poa">POA 6.3</span></h2>
+    <p>Aşağıdaki sorular, içinde döngüler bulunan bazı özyinelemeli algoritmaları analiz etmenizi istiyor. Doğal olarak bunu, bu bölümde kullandığınız iki tekniği birlikte uygulayarak yapabilirsiniz.</p>
+    <div class="iki-sutun">
+      <pre class="yalanci-kod"><code class="nohighlight">BUBBLESORT(n)           (POA 278)
+   // A[1 : n]'yi sıralar
+1  if n &gt; 1
+2      for j = 1 to n − 1
+3          if A[j] &gt; A[j + 1]
+4              exchange A[j] with A[j + 1]
+5      BUBBLESORT(n − 1)</code></pre>
+      <div>
+        <div class="kutu soru"><span class="kutu-baslik">Problem 312</span> Problem 278'deki bubblesort'un özyinelemeli sürümünü analiz edin. En kötü durumda kaç karşılaştırma kullanır (satır 3 kaç kez çalışır)?</div>
+      </div>
+    </div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>
+    Döngü (iterasyon tekniği): satır 3 bir çağrıda tam \(n-1\) kez çalışır. Özyineleme: \(C(1)=0\), \(n\ge2\) için \(C(n)=C(n-1)+(n-1)\). Tekrarlı yerine koyma: \(C(n)=C(n-i)+\sum_{k=n-i}^{n-1}k\); \(i=n-1\) ⇒
+    \(C(n)=\sum_{k=1}^{n-1}k=\dfrac{n(n-1)}{2}\) — her girdi için; süre \(\Theta(n^2)\) (yinelemeli bubblesort ile aynı).</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 313 <span class="etiket poa">POA 6.3</span></h3>
+    <div class="iki-sutun">
+      <pre class="yalanci-kod"><code class="nohighlight">1   QUICKSORT(ℓ, r)        (POA 279)
+2       // S[ℓ : r]'yi sıralar
+3       i = ℓ; j = r
+        a = S[ℓ : r]'den bir eleman
+4       repeat
+5           while S[i] &lt; a
+                i = i + 1
+6           while S[j] &gt; a
+                j = j − 1
+7           if i ≤ j
+8               exchange S[i] with S[j]
+9               i = i + 1; j = j − 1
+10      until i &gt; j
+11      if ℓ &lt; j QUICKSORT(ℓ, j)
+12      if i &lt; r QUICKSORT(i, r)</code></pre>
+      <div>
+        <div class="kutu soru"><span class="kutu-baslik">Problem 313</span> Problem 279'daki quicksort çeşitlemesini analiz edin. En kötü durumda kaç karşılaştırma kullanır (yani satır 5 ve 6 kaç kez çalıştırılır)?</div>
+        <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA)</span> Quicksort'un en kötü durum analizi çoğu zaman derste anlatılır; anlatılmadıysa iyi bir alıştırma olur.</div>
+        <p class="kucuk">Gösterim CLRS'ye uyarlanmıştır; satır numaraları POA'daki gibidir (CLRS'deki <span class="yordam">HOARE-PARTITION</span> fikrine yakın bir bölme; CLRS 7, Problem 7-1).</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h3>POA Problem 313 — Çözüm <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Üst sınır: \(O(n^2)\)</span>
+    \(m=r-\ell+1\) boyutlu bir çağrıyı düşünün. Satır 5/6'daki her karşılaştırma ya \(i\)'yi artırır / \(j\)'yi azaltır (başarılı) ya da o <code>while</code>'ı bitirir. \(i\) yalnızca artar, \(j\) yalnızca azalır ve ikisi de \([\ell-1,r+1]\) dışına çıkmaz ⇒ en çok \(2(m+1)\) başarılı karşılaştırma; her <code>repeat</code> turu en çok 2 başarısız karşılaştırma yapar ve devam eden her tur \(i\)'yi ve \(j\)'yi en az birer adım yaklaştırır ⇒ en çok \(m+2\) başarısız. Bir çağrı \(O(m)\). Alt çağrılar ayrık alt dizilerde ve daha küçüktür; aynı derinlikteki çağrıların boyutları toplamı \(\le n\), derinlik \(\le n\) ⇒ toplam \(O(n^2)\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Alt sınır: \(\Omega(n^2)\)</span>
+    \(a=S[\ell]\) seçilsin ve girdi sıralı olsun. Satır 5 bir kez (başarısız), satır 6 \(m\) kez çalışır (\(j\), \(\ell\)'ye iner); takas sonrası \(i=\ell+1\), \(j=\ell-1\), döngü biter. Yalnızca <span class="yordam">QUICKSORT</span>(\(\ell+1,r\)) çağrılır: \(C(m)=C(m-1)+m+1\), \(C(1)=0\) ⇒ \(C(n)=\dfrac{(n-1)(n+4)}{2}\). Dolayısıyla en kötü durum \(\Theta(n^2)\).</div>
+  </section>
+
+  <section>
+    <h3>312–313: sayısal deney <span class="etiket">Etkileşimli</span></h3>
+    <div class="c-editor" data-ad="bubble_quick.c" data-yukseklik="540">
+<script type="text/x-c">
+/* Kaynak: POA Problem 312–313 */
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+static int32_t S[2001];
+static int64_t kars;
+
+void bubblesort(int32_t n)                    /* POA 278, S[1..n] */
+{
+    if (n <= 1) return;
+    for (int j = 1; j <= n - 1; j++, kars++)
+        if (S[j] > S[j + 1]) { int32_t t = S[j]; S[j] = S[j + 1]; S[j + 1] = t; }
+    bubblesort(n - 1);
+}
+
+void quicksort(int32_t l, int32_t r)               /* POA 279, a = S[l] */
+{
+    int32_t i = l, j = r, a = S[l];
+    do {
+        while (kars++, S[i] < a) i++;      /* satır 5 */
+        while (kars++, S[j] > a) j--;      /* satır 6 */
+        if (i <= j) { int32_t t = S[i]; S[i] = S[j]; S[j] = t; i++; j--; }
+    } while (i <= j);
+    if (l < j) quicksort(l, j);
+    if (i < r) quicksort(i, r);
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    printf("%5s %10s %10s %12s %12s\n", "n", "bubble", "n(n-1)/2",
+           "qs sıralı", "(n-1)(n+4)/2");
+    for (int n = 10; n <= 2000; n *= 2) {
+        for (int k = 1; k <= n; k++) S[k] = k;
+        for (int k = n; k > 1; k--) {          /* rastgele permütasyon */
+            int32_t r = 1 + rand() % k, t = S[k]; S[k] = S[r]; S[r] = t;
+        }
+        kars = 0; bubblesort(n);
+        int64_t b = kars;
+        kars = 0; quicksort(1, n);         /* S artık sıralı: kötü durum */
+        printf("%5d %10lld %10lld %12lld %12lld\n",
+               n, (long long)b, (long long)n * (n - 1) / 2,
+               (long long)kars, (long long)(n - 1) * (n + 4) / 2);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <aside class="notes">Bubblesort sıraladıktan sonra dizi sıralı olduğu için quicksort'a kötü durum girdisi verilmiş olur. Girdi farklı elemanlı rastgele bir permütasyon olduğundan sıralı dizide sayım formülle tam örtüşür. Deneyin: tekrarlı değerler kullanın (rand()%10) — ne değişir? a'yı ortanca eleman S[(l+r)/2] yapın: sıralı girdi artık kötü durum olmaz.</aside>
+  </section>
+
+  <section>
+    <h2>Errata özeti <span class="etiket poa">POA s. 191–196</span></h2>
+    <p>Bu haftanın konularıyla ilgili düzeltmeler (birinci baskı errata listesinden) ve uygulandıkları yerler:</p>
+    <table class="sol kucuk">
+      <tr><th>Yer</th><th>Düzeltme</th><th>Bu derste</th></tr>
+      <tr><td>Problem 241</td><td>İstenen eşitsizlik \(2n-3\floor{\lg n}-1\le T(n)\le 2n-\floor{\lg n}-1\) olmalı.</td><td>241 metni ve çözümü</td></tr>
+      <tr><td>Problem 242</td><td>\(T(1)=0\) ve \(T(n)=T(\ceil{n/2})+T(\floor{n/2})+n-1\) olmalı (ipucundaki yanıtla tutarlılık; mergesort karşılaştırma sayısı).</td><td>242 metni ve ispatı</td></tr>
+      <tr><td>s. 45, satır 3</td><td>“skip it is” → “skip it if”.</td><td>202 yorumu</td></tr>
+      <tr><td>Problem 266</td><td>Satır 1'deki dönüşte düz “n” italik \(n\) olmalı.</td><td>300 (algoritma \(g\))</td></tr>
+      <tr><td>Problem 269</td><td>Satır 2'deki dönüşte sondaki düz “y” italik \(y\) olmalı.</td><td>303</td></tr>
+      <tr><td>Problem 299</td><td>“line 3” → “line 5” (Hafta 3, POA 6.1.4).</td><td>310'da atıf</td></tr>
+    </table>
+    <p class="kucuk">Genel errata: algoritmalarda <strong>return</strong> anahtar sözcüğü kitapta bazen kalın, bazen düz yazılmıştır; burada tüm yalancı kod CLRS biçiminde (anahtar sözcükler düz, yordam adları BÜYÜK HARF) yazılmıştır.</p>
+  </section>
+
+
+
+  <section>
+    <h2>Ek Alıştırmalar (1) <span class="etiket poa">Gasarch</span></h2>
+    <p class="kucuk">POA, Gasarch'ın ek problemleri — “Diziler, Toplamlar, Çarpımlar ve Yinelemeler” bölümünden (problem numaraları kaynaktaki gibi). Çözümsüz ödevlerdir; bazılarına kısa ipucu/yanıt eklenmiştir.</p>
+    <ol class="kucuk">
+      <li value="1">\(T(n)\le T(n-1)+3\sqrt{T(n-2)}+2n\), \(T(0)=0\), \(T(1)=1\). \(T(n)\le 16n^2\) olduğunu gösterin.</li>
+      <li value="2">\(T(n)\le 3T(n-1)+10\), \(T(0)=0\). \(T(n)\le c^n\) olacak bir \(c\) sabiti bulun. <span class="fragment"><em>İpucu:</em> \(T(n)\le5(3^n-1)\); \(n=1\)'de \(c\ge10\) gerekir, \(c=10\) yeter.</span></li>
+      <li value="3">\(T(n)\le T(n-2)+5\sqrt n\), \(T(0)=0\), \(T(1)=1\). \(T(n)\le cn^{3/2}\) olacak bir \(c\) bulun. (İpucu: \(\sqrt{n-2}&lt;\sqrt n\).)</li>
+      <li value="4">\(A(n)\le A(\floor{n/3})+A(\floor{n/5})+2n\), \(A(0)=0\). \(A(n)\le cn\) olacak bir \(c\) bulun. <span class="fragment"><em>İpucu:</em> \(\frac13+\frac15=\frac8{15}&lt;1\); \(c=2/(1-\frac8{15})=\frac{30}{7}\) tümevarımla çalışır.</span></li>
+      <li value="22">\(a_0=10\), \(a_1=90\), \(n\ge2\) için \(a_n=5a_{n-1}+20a_{n-2}\). Her \(n\ge0\) için \(A(C-1)^n\le a_n\le BC^n\) olacak POZİTİF \(A,B,C\in\N\) bulun. <span class="fragment"><em>İpucu:</em> karakteristik kökler \((5\pm\sqrt{105})/2\approx 7{,}62\) ve \(-2{,}62\); \(C=8\).</span></li>
+      <li value="23">\(T(n)=2T(n-1)+T(n/2)+n\). Bu yineleme hakkında kanıtlayabildiğiniz her şeyi kanıtlayın.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Ek Alıştırmalar (2) <span class="etiket poa">Gasarch</span></h2>
+    <ol class="kucuk">
+      <li value="24">\(T(n)\le T(\frac34n)+T(\frac14n)+4n\). Her \(n\) için \(T(n)\le dn\lg n\) olacak bir \(d\) bulun. <span class="fragment"><em>İpucu:</em> POA 221'in ispatı: \(d\ge 4/H\), \(H=-(\frac34\lg\frac34+\frac14\lg\frac14)\approx0{,}811\) ⇒ \(d=5\) yeter (taban durumuna dikkat).</span></li>
+      <li value="25">\(T(n)\le T(an)+T(bn)+cn\). Hangi \(a,b,c\) değerleri için her \(n\) için \(T(n)\le dn\lg n\) olacak bir \(d\) bulunabilir?</li>
+      <li value="26">\(T(0)=0\), \(T(1)=5\), \(T(n)=7T(n-1)-12T(n-2)\). Kesin olarak çözün, sonra O-gösterimiyle sadeleştirin. <span class="fragment"><em>Yanıt:</em> \(T(n)=5(4^n-3^n)=O(4^n)\).</span></li>
+      <li value="28">\(T(1)=10\), \(T(n)=T(n-\lg n)+n\). \(T(n)=\Theta(f(n))\) olacak basit bir \(f\) bulun (ispat gerekmez). <span class="fragment"><em>Yanıt:</em> \(f(n)=n^2/\lg n\).</span></li>
+      <li value="47">\(n&gt;1\) için \(T(n)=T(n-2)+n\), aksi hâlde \(0\); \(n\) çift. <span class="fragment"><em>Yanıt:</em> \(n(n+2)/4\) (POA 227 ile karşılaştırın).</span></li>
+      <li value="48">\(T(n)=T(n-1)+2n-1\), \(T(0)=0\). <span class="fragment"><em>Yanıt:</em> \(n^2\).</span></li>
+      <li value="49">\(T(n)=T(n-1)+3n-2\), \(T(0)=0\). <span class="fragment"><em>Yanıt:</em> \((3n^2-n)/2\).</span></li>
+      <li value="50">\(n&gt;1\) için \(T(n)=T(n/3)+2\), aksi hâlde \(0\); \(n\) 3'ün kuvveti. <span class="fragment"><em>Yanıt:</em> \(2\log_3n\).</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Ek Alıştırmalar (3) <span class="etiket poa">Gasarch</span></h2>
+    <p class="kucuk">Aşağıdakileri kesin olarak çözün (yineleme / tekrarlı yerine koyma yöntemiyle) ve tümevarımla doğrulayın.</p>
+    <ol class="kucuk">
+      <li value="53">\(n&gt;1\) için \(T(n)=T(n/5)+2\), aksi hâlde \(3\); \(n\) 5'in kuvveti.</li>
+      <li value="54">\(T(n)=5T(n/2)+2n-1\), \(T(1)=7\); \(n\) 2'nin kuvveti. <span class="fragment"><em>Yanıt:</em> \(\frac{97}{12}n^{\lg5}-\frac43n+\frac14\).</span></li>
+      <li value="55">\(n\) 5'in kuvveti: \(T(1)=19\), aksi hâlde \(T(n)=3T(n/5)+n-4\).</li>
+      <li value="56">\(n\) 5'in kuvveti: \(T(1)=7\), aksi hâlde \(T(n)=4T(n/5)+2n-3\).</li>
+      <li value="57">(a) \(T(n)=5T(n/3)+2n\), \(T(1)=7\), \(n\) 3'ün kuvveti. (b) \(T(n)=2T(n/6)+5n\), \(T(1)=7\), \(n\) 6'nın kuvveti.</li>
+      <li value="59">(a) \(n\) 2'nin kuvveti: \(T(1)=4\), \(T(n)=5T(n/2)+3n^2\). (b) \(n\) 4'ün kuvveti: \(T(1)=3\), \(T(n)=2T(n/4)+4n\).</li>
+      <li value="60">(a) \(n\) 2'nin kuvveti: \(T(1)=3\), \(T(n)=7T(n/2)+4n^2+1\). (b) \(n\) 4'ün kuvveti: \(T(1)=4\), \(T(n)=3T(n/4)+5n-2\).</li>
+    </ol>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span> Her yanıtı, 208–220 doğrulama programındaki <code>g</code> ve <code>kapali</code> fonksiyonlarına yeni bir durum ekleyerek C ile denetleyin.</div>
+  </section>
+
+  <section>
+    <h2>Ek Alıştırmalar (4) <span class="etiket poa">Gasarch</span></h2>
+    <ol class="kucuk">
+      <li value="61">\(T(0)=0\), aksi hâlde \(T(n)=T(\floor{n/2})+T(\floor{n/4})+3n\). \(T(n)\le cn\) olacak, olabildiğince küçük bir \(c\) bulun. <span class="fragment"><em>Yanıt:</em> \(c=3/(1-\frac34)=12\).</span></li>
+      <li value="62">\(T(1)=0\), aksi hâlde \(T(n)=T(\floor{2n/3})+T(\floor{n/6})+5n\). Yapıcı tümevarımla \(T(n)\le cn\) olacak bir \(c\) bulun. <span class="fragment"><em>Yanıt:</em> \(c=30\).</span></li>
+      <li value="63">(a) \(0&lt;r_i&lt;1\), \(\sum_{i=1}^kr_i&lt;1\), \(a&gt;0\) ve \(T(n)\le\sum_{i=1}^kT(\floor{r_in})+an\). \(T(n)\le cn\) olduğunu gösterin; \(c\) hakkında ne söylenebilir? (b) \(\sum r_i=1\) ise? \(\sum r_i&gt;1\) ise?</li>
+      <li value="64">\(n&gt;1\) için \(T(n)=2T(n/2)+2\lg n\), \(T(1)=0\). (a) Yapıcı tümevarımla \(T(n)=an+b\lg n+c\) olduğunu gösterip \(a,b,c\)'yi bulun. (b) Tekrarlı yerine koymayla çözün. <span class="fragment"><em>Yanıt:</em> \(T(n)=4n-2\lg n-4\).</span></li>
+    </ol>
+    <p class="kucuk"><strong>Asimptotik bölümünden:</strong></p>
+    <ol class="kucuk">
+      <li value="8">\(0\le a,b&lt;1\), \(c&gt;0\), \(T(2)=4\), \(T(n)=T(an)+T(bn)+cn\). (a) \(a+b&lt;1\) ise \(T\) doğrusal bir fonksiyonla sınırlıdır. (b) \(a+b=1\) ise \(O(n\lg n)\). (c) Tüm \(a,b,c\) için \(T(n)=O(n^d)\) olacak bir \(d\) var mı?</li>
+      <li value="9">\(c&gt;0\), \(T(0)=1\), \(T(n)=81T(n/3)+c^n\). \(T(n)=\Theta(g(n))\) olacak \(g\)'yi bulun (durumlar \(c\)'ye bağlı). <span class="fragment"><em>Yanıt:</em> \(c\le1\): \(n^4\); \(c&gt;1\): \(c^n\).</span></li>
+      <li value="18">\(T(1)=10\), \(T(n)=T(\sqrt n)+n\). \(T(n)=O(n)\) olduğunu gösterin.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Terimler Sözlüğü</h2>
+    <div class="iki-sutun kucuk">
+      <table class="sol">
+        <tr><th>Türkçe</th><th>İngilizce</th></tr>
+        <tr><td>yineleme bağıntısı</td><td>recurrence relation</td></tr>
+        <tr><td>özyinelemeli algoritma</td><td>recursive algorithm</td></tr>
+        <tr><td>taban durumu</td><td>base case</td></tr>
+        <tr><td>tekrarlı yerine koyma</td><td>repeated substitution</td></tr>
+        <tr><td>kapalı form</td><td>closed form</td></tr>
+        <tr><td>özyineleme ağacı</td><td>recursion tree</td></tr>
+        <tr><td>geometrik dizi</td><td>geometric progression</td></tr>
+        <tr><td>sonlu / sonsuz toplam</td><td>finite / infinite sum</td></tr>
+        <tr><td>tam geçmişli yineleme</td><td>recurrence with full history</td></tr>
+        <tr><td>taban / tavan</td><td>floor / ceiling</td></tr>
+      </table>
+      <table class="sol">
+        <tr><th>Türkçe</th><th>İngilizce</th></tr>
+        <tr><td>birleştirmeli sıralama</td><td>merge sort</td></tr>
+        <tr><td>birleştirme</td><td>merge</td></tr>
+        <tr><td>genel teorem</td><td>general theorem (master theorem)</td></tr>
+        <tr><td>doldurma</td><td>padding</td></tr>
+        <tr><td>dağınık ayrıntılar</td><td>messy details</td></tr>
+        <tr><td>temel işlem</td><td>elementary operation</td></tr>
+        <tr><td>el sallama (gerekçesiz akıl yürütme)</td><td>hand-waving</td></tr>
+        <tr><td>üreteç fonksiyon</td><td>generating function</td></tr>
+        <tr><td>yapıcı tümevarım</td><td>constructive induction</td></tr>
+        <tr><td>tümevarım hipotezi</td><td>inductive hypothesis</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Terimler Sözlüğü (2) <span class="etiket clrs">CLRS</span> <span class="etiket katz">Katz</span></h2>
+    <div class="iki-sutun kucuk">
+      <table class="sol">
+        <tr><th>Türkçe</th><th>İngilizce</th></tr>
+        <tr><td>yerine koyma yöntemi</td><td>substitution method</td></tr>
+        <tr><td>özyineleme ağacı yöntemi</td><td>recursion-tree method</td></tr>
+        <tr><td>ana yöntem / ana teorem</td><td>master method / master theorem</td></tr>
+        <tr><td>ana yineleme</td><td>master recurrence</td></tr>
+        <tr><td>havza fonksiyonu</td><td>watershed function</td></tr>
+        <tr><td>itici fonksiyon</td><td>driving function</td></tr>
+        <tr><td>düzenlilik koşulu</td><td>regularity condition</td></tr>
+        <tr><td>alt dereceli terim</td><td>lower-order term</td></tr>
+      </table>
+      <table class="sol">
+        <tr><th>Türkçe</th><th>İngilizce</th></tr>
+        <tr><td>değişken değiştirme</td><td>changing variables</td></tr>
+        <tr><td>polinom büyüme koşulu</td><td>polynomial-growth condition</td></tr>
+        <tr><td>Akra–Bazzi yöntemi</td><td>Akra–Bazzi method</td></tr>
+        <tr><td>böl ve fethet</td><td>divide and conquer</td></tr>
+        <tr><td>alt problem</td><td>subproblem</td></tr>
+        <tr><td>(yinelemeyi) açmak</td><td>unroll (the recurrence)</td></tr>
+        <tr><td>tahmin et ve doğrula</td><td>guess and check</td></tr>
+        <tr><td>gevşek / sıkı sınır</td><td>loose / tight bound</td></tr>
+      </table>
+    </div>
+  </section>
+
+</div></div>
+<script src="assets/vendor/reveal/reveal.js"></script>
+<script src="assets/vendor/reveal/plugin/notes.js"></script>
+<script src="assets/vendor/reveal/plugin/search.js"></script>
+<script src="assets/vendor/reveal/plugin/zoom.js"></script>
+<script src="assets/vendor/reveal/plugin/highlight.js"></script>
+<script src="assets/vendor/katex/katex.min.js"></script>
+<script src="assets/vendor/katex/auto-render.min.js"></script>
+<script src="assets/vendor/codemirror6.min.js"></script>
+<script src="assets/js/ders.js"></script>
+</body>
+</html>

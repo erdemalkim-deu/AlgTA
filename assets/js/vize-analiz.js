@@ -16,12 +16,12 @@
     return tablo(["n", "sayım (çalıştırarak)", "kapalı form", ""], satir, "kucuk-tablo");
   }
   function cSayim(ad, govde, formulC, nler, yardim) {
-    return "/* Ek örnek (kitapta yok): vize hazırlık üreteci, döngü sayımı */\n#include <stdio.h>\n#include <math.h>\n#include <stdint.h>\n#include <inttypes.h>\n\n" + (yardim || "") +
+    return "/* Ek örnek (kitapta yok): vize hazırlık üreteci, döngü sayımı */\n#include <stdio.h>\n#include <math.h>\n#include <stdint.h>\n#include <time.h>\n\n/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */\nstatic double simdi_us(void)\n{\n    struct timespec t;\n    timespec_get(&t, TIME_UTC);\n    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;\n}\n\n" + (yardim || "") +
       "/* x = x + 1 satırının kaç kez çalıştığını sayar */\nint64_t say(int64_t n)\n{\n    int64_t x = 0;\n" + govde + "    return x;\n}\n\n" +
-      "int main(void)\n{\n    int64_t nler[] = {" + nler.join(", ") + "};\n" +
+      "int main(void)\n{\n    double t0 = simdi_us();\n    int64_t nler[] = {" + nler.join(", ") + "};\n" +
       "    printf(\"%8s %14s %14s\\n\", \"n\", \"sayim\", \"kapali form\");\n" +
       "    for (int32_t t = 0; t < " + nler.length + "; t++) {\n        int64_t n = nler[t];\n" +
-      "        printf(\"%8\" PRId64 \" %14\" PRId64 \" %14.0f\\n\", n, say(n), (double)(" + formulC + "));\n    }\n    return 0;\n}\n";
+      "        printf(\"%8lld %14lld %14.0f\\n\", (long long)n, (long long)say(n), (double)(" + formulC + "));\n    }\n    printf(\"Calisma suresi: %.1f mikrosaniye\\n\", simdi_us() - t0);\n    return 0;\n}\n";
   }
   var ILOG_C = "int64_t ilog(int64_t n, int64_t c)   /* floor(log_c n) */\n{\n    int64_t k = 0, p = 1;\n    while (p * c <= n) { p *= c; k++; }\n    return k;\n}\n\n";
 
@@ -265,9 +265,9 @@
       if (hata) V.hatalar.push("özyineleme: a=" + a + " b=" + b + " d=" + d + " formül hatalı");
       cozum += adim("Doğrulama", tablo(["k", m("n=" + b + "^k"), "T(n) (yinelemeden)", "kapalı form", ""], tablo2, "kucuk-tablo"));
       var govde = d === 0 ? "    for (int32_t t = 1; t <= " + c + "; t++) x++;\n" : d === 1 ? "    for (int64_t i = 1; i <= " + c + " * n; i++) x++;\n" : "    for (int64_t i = 1; i <= n; i++)\n        for (int64_t j = 1; j <= " + c + " * n; j++) x++;\n";
-      cKod = "/* Ek örnek (kitapta yok): vize hazırlık üreteci, böl-ve-yönet yinelemesi */\n#include <stdio.h>\n#include <stdint.h>\n#include <inttypes.h>\n\nint64_t x = 0;\n\nvoid rec(int64_t n)\n{\n    if (n <= 1) {\n        x += " + e + ";\n        return;\n    }\n" + govde +
-        "    for (int32_t t = 1; t <= " + a + "; t++)\n        rec(n / " + b + ");\n}\n\nint main(void)\n{\n    int64_t n = 1;\n    for (int32_t k = 0; k <= 6; k++, n *= " + b + ") {\n" +
-        "        x = 0;\n        rec(n);\n        printf(\"k=%\" PRId32 \"  n=%\" PRId64 \"  T(n)=%\" PRId64 \"\\n\", k, n, x);\n    }\n    return 0;\n}\n";
+      cKod = "/* Ek örnek (kitapta yok): vize hazırlık üreteci, böl-ve-yönet yinelemesi */\n#include <stdio.h>\n#include <stdint.h>\n#include <time.h>\n\n/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */\nstatic double simdi_us(void)\n{\n    struct timespec t;\n    timespec_get(&t, TIME_UTC);\n    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;\n}\n\nint64_t x = 0;\n\nvoid rec(int64_t n)\n{\n    if (n <= 1) {\n        x += " + e + ";\n        return;\n    }\n" + govde +
+        "    for (int32_t t = 1; t <= " + a + "; t++)\n        rec(n / " + b + ");\n}\n\nint main(void)\n{\n    double t0 = simdi_us();\n    int64_t n = 1;\n    for (int32_t k = 0; k <= 6; k++, n *= " + b + ") {\n" +
+        "        x = 0;\n        rec(n);\n        printf(\"k=%d  n=%lld  T(n)=%lld\\n\", k, (long long)n, (long long)x);\n    }\n    printf(\"Calisma suresi: %.1f mikrosaniye\\n\", simdi_us() - t0);\n    return 0;\n}\n";
       return { soru: kod("REC(n)", satirlar) + gorevMetni(), cozum: cozum + adim("C ile deneyin", Y.cEditor("ozyineleme.c", cKod, "", 300)), baslik: "bölen yineleme" };
     }
     // çıkarmalı yineleme

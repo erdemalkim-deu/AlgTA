@@ -385,19 +385,24 @@
   // Destenin sonuna "Haftanın sonu" slaytı: ana sayfa, önceki ve sonraki hafta bağlantıları (kumandayla ileri gidince buraya varılır)
   function sonSlayt(kok) {
     if (kok.querySelector(".son-slayt")) return;
-    var m = /hafta-(\d\d)\.html/.exec(location.pathname), n = m ? parseInt(m[1], 10) : 0;
+    var m = /hafta-(\d\d)(-calisma)?\.html/.exec(location.pathname), n = m ? parseInt(m[1], 10) : 0;
+    var calismaSayfasi = !!(m && m[2]);
     var ad = function (k) { return "hafta-" + (k < 10 ? "0" : "") + k + ".html"; };
+    var meta = function (a) { var e = document.querySelector('meta[name="' + a + '"]'); return e ? e.getAttribute("content") : ""; };
     var vize = /vize-hazirlik\.html/.test(location.pathname);
     var bag = [];
-    if (n > 1) bag.push('<a class="son-bag" href="' + ad(n - 1) + '">← Hafta ' + (n - 1) + "</a>");
+    if (calismaSayfasi) bag.push('<a class="son-bag" href="' + (meta("sunum") || ad(n)) + '">← Hafta ' + n + " sunumu</a>");
+    else if (n > 1) bag.push('<a class="son-bag" href="' + ad(n - 1) + '">← Hafta ' + (n - 1) + "</a>");
     bag.push('<a class="son-bag ana" href="index.html">⌂ Ders ana sayfası</a>');
+    if (!calismaSayfasi && meta("calisma")) bag.push('<a class="son-bag calisma" href="' + meta("calisma") + '">✎ Çalışma soruları</a>');
     if (n === 7) bag.push('<a class="son-bag" href="vize-hazirlik.html">Vize hazırlık →</a>');
     else if (n && n < 14) bag.push('<a class="son-bag" href="' + ad(n + 1) + '">Hafta ' + (n + 1) + " →</a>");
     if (vize) bag.push('<a class="son-bag" href="hafta-08.html">Hafta 8 →</a>');
     var s = document.createElement("section");
     s.className = "son-slayt";
-    s.innerHTML = "<h2>" + (vize ? "Vize hazırlığın sonu" : n ? "Hafta " + n + " sonu" : "Sunumun sonu") + "</h2>" +
-      '<div class="son-baglar">' + bag.join("") + "</div>";
+    s.innerHTML = "<h2>" + (vize ? "Vize hazırlığın sonu" : calismaSayfasi ? "Hafta " + n + " çalışma sorularının sonu" :
+      n ? "Hafta " + n + " sonu" : "Sunumun sonu") + "</h2>" +
+      '<div class="son-baglar' + (bag.length > 3 ? " dort" : "") + '">' + bag.join("") + "</div>";
     kok.appendChild(s);
   }
 

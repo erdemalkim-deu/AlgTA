@@ -20,7 +20,6 @@
     catch (e) { res = { soru: '<p class="vurgu">Üretim hatası: ' + Y.esc(e.message) + "</p>", cozum: "", baslik: "hata" }; console.error(e); }
     sec.querySelector(".vize-soru").innerHTML = res.soru;
     sec.querySelector(".vize-cozum").innerHTML = res.cozum;
-    sec.querySelector(".vize-no").value = "";
     sec.querySelector(".vize-kod").textContent = kodu(tip, tohum);
     sec.querySelector(".vize-mesaj").textContent = "";
     var alt = sec.querySelector(".vize-alt"); if (alt) alt.textContent = res.baslik ? "— " + res.baslik : "";
@@ -47,21 +46,11 @@
     arac.innerHTML = '<button class="vize-yeni" title="Yeni rastgele soru">🎲 Yeni soru</button>' +
       '<span class="vize-etiket">Soru kodu</span><code class="vize-kod" title="Bu soruyu hocanıza sorarken bu kodu iletin"></code>' +
       '<button class="vize-kopya" title="Soru kodunu kopyala">kopyala</button>' +
-      '<input class="vize-no" type="text" placeholder="kod ya da no" autocomplete="off" spellcheck="false" aria-label="Soru kodu ya da numarası"><button class="vize-git">Aç</button>' +
       '<button class="vize-hepsi" title="Tüm çözüm adımlarını göster">Tüm adımlar</button><button class="vize-gizle" title="Çözümü gizle">Çözümü gizle</button>';
-    var no = arac.querySelector(".vize-no");
-    no.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") arac.querySelector(".vize-git").click(); });
     function tazele(t) { uret(sec, t); yenidenIsle(sec); }
     arac.querySelector(".vize-yeni").addEventListener("click", function (e) { e.currentTarget.blur(); tazele(rastgeleTohum()); });
     var tip = sec.getAttribute("data-uretici"), mesaj = document.createElement("span");
     mesaj.className = "vize-mesaj"; arac.appendChild(mesaj);
-    arac.querySelector(".vize-git").addEventListener("click", function (e) {
-      e.currentTarget.blur();
-      var s = no.value.trim(), c = T ? T.coz(s) : (/^\d+$/.test(s) ? { tohum: parseInt(s, 10) } : null);
-      if (!c || !(c.tohum > 0)) { mesaj.textContent = "Kod tanınmadı"; return; }
-      if (c.tur && c.tur !== tip) { mesaj.textContent = "Bu kod başka bir soru türünün (" + c.tur + ")"; return; }
-      tazele(c.tohum);
-    });
     arac.querySelector(".vize-kopya").addEventListener("click", function (e) {
       var b = e.currentTarget, k = sec.querySelector(".vize-kod").textContent; b.blur();
       var olmadi = function () { mesaj.textContent = k; };
@@ -78,7 +67,21 @@
       var idx = Reveal.getIndices(sec); Reveal.slide(idx.h, idx.v || 0, -1);
       sec.querySelector(".vize-cozum").scrollTop = 0;
     });
+    var bt = T && T.url(tip);
     uret(sec, urlTohum(tip) || rastgeleTohum());
+    if (bt) slaytaGit(sec);
+  }
+
+  /* ?soru=BIL3015-dp-4242 bağlantısı: sayfa o sorunun slaytına bir kez geçer (sayfada kod yazma kutusu yoktur) */
+  var gidildi = false;
+  function slaytaGit(sec) {
+    if (gidildi) return;
+    gidildi = true;
+    var git = function () {
+      if (!window.Reveal || !Reveal.isReady || !Reveal.isReady()) return setTimeout(git, 100);
+      var i = Reveal.getIndices(sec); Reveal.slide(i.h, i.v || 0);
+    };
+    git();
   }
 
   function kaydir(e) {     // gösterilen adımı çözüm panelinde görünür yap

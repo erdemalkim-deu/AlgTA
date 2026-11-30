@@ -1,0 +1,2228 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="sunum" content="hafta-14.html">
+<title>Hafta 14 — Çalışma Soruları ve Örnekleri | Algoritma Analizi ve Tasarımı</title>
+<link rel="stylesheet" href="assets/vendor/reveal/reset.css">
+<link rel="stylesheet" href="assets/vendor/reveal/reveal.css">
+<link rel="stylesheet" href="assets/vendor/reveal/theme/white.css">
+<link rel="stylesheet" href="assets/vendor/reveal/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/css/ders.css">
+<meta name="yayin" content="2026-11-30T08:12:12">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">⌂ Ders ana sayfası</a></div>
+<div class="reveal"><div class="slides">
+
+<section class="baslik-slayt">
+  <h1>Çalışma Soruları ve Örnekleri</h1>
+  <h3>NP-Tamlık 3: Örnekler, Yaklaşık Algoritmalar ve PSPACE</h3>
+  <p class="orta">Algoritma Analizi ve Tasarımı — <strong>Hafta 14</strong></p>
+  <p class="orta kucuk">Bu deste haftanın sunumunu tamamlar: çözümlü örnekler (POA), CLRS ve Gasarch alıştırmaları,
+  ek ispatlar ve derleyip çalıştırabileceğiniz C programları. Önce kendiniz çözmeye çalışın, sonra çözüme bakın.</p>
+  <aside class="notes">Sunumda anlatılmayan ama haftanın parçası olan malzeme. Derste seçilen birkaç örnek gösterilebilir; geri kalanı öğrencinin kendi çalışması içindir.</aside>
+</section>
+
+  <section class="sik">
+    <h2>Alıştırmalar (4): yaklaşık köşe örtüsü <span class="etiket ek">Ödev/Okuma</span> <span class="etiket clrs">CLRS 35.1</span> <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma D</span>(a) <span class="yordam">APPROX-VERTEX-COVER</span>'ın seçtiği kenarların <strong>maksimal</strong> bir eşleme olduğunu gösterin. (b) “Her adımda en yüksek dereceli düğümü örtüye al” sezgiseli 2-yaklaşık mıdır? (c) Ağaçlarda en küçük örtüyü doğrusal zamanda bulun.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p>(a) Eşleme olduğunu Teorem 35.1'de gördük. Maksimal: herhangi bir \(e \notin A\) kenarı, bir ucu \(C\)'ye girdiği için silinmiştir; o uç \(A\)'daki bir kenarın ucudur, dolayısıyla \(A \cup \{e\}\) eşleme değildir.</p>
+      <p>(b) Hayır. Bilinen kötü örnekler (ikili çizgeler, sol tarafta \(k!\) düğüm, sağda dereceleri \(k/i\) olan gruplar) oranın \(\Theta(\lg V)\)'ye kadar büyüdüğünü gösterir: açgözlü sağ tarafın tamamını (\(\approx k!\,H_k\)) seçerken en iyi örtü sol taraftır (\(k!\)).</p>
+      <p>(c) Bir yaprak \(v\) ve ebeveyni \(u\): bir en iyi örtü \(u\)'yu içerir (\(v\)'yi içeren bir örtüde \(v\)'yi \(u\) ile değiştir). \(u\)'yu al, \(u\)'nun kenarlarını sil, tekrarla. Sonsıralı (postorder) DFS ile \(O(V)\) (Katz Ders 30; Hafta 11–12).</p></div>
+  </section>
+
+  <section class="sik">
+    <h2>Alıştırmalar (5): TSP ve yaklaşıklık <span class="etiket ek">Ödev/Okuma</span> <span class="etiket clrs">CLRS 35.2</span> <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma E</span>(a) Üçgen eşitsizliği ihlal edilirse <span class="yordam">APPROX-TSP-TOUR</span>'un oranı sınırsız büyüyebilir; bir örnek verin. (b) Bir kenarın maliyetini \(c(u,v) + M\) yapmak (tüm kenarlara aynı \(M\) eklemek) TSP'nin en iyi turunu değiştirir mi? Bu, genel TSP'yi metrik TSP'ye indirgemekle neden Teorem 35.3'ü çürütmez?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p>(a) 4 düğüm \(a, b, c, d\): \(c(a,b) = c(b,c) = c(c,d) = c(d,a) = 1\), \(c(a,c) = 1\), \(c(b,d) = W\) (büyük). MST \(\{ab, ac, ad\}\) (kök \(a\)); çocuklar \(b, d, c\) sırasıyla ziyaret edilirse önsıra \(a, b, d, c\) olur ve tur \(b\!-\!d\) kenarını kullanır: maliyet \(W + 3\), oysa \(a, b, c, d, a\) turu 4. Oran \(\ge W/4\), sınırsız.</p>
+      <p>(b) Her tur tam \(|V|\) kenar kullandığından her turun maliyeti \(|V|M\) artar: en iyi tur aynı kalır. \(M \ge \max c\) seçilirse yeni maliyetler üçgen eşitsizliğini sağlar (\(c' \in [M, 2M]\)). Ama <em>oran</em> korunmaz: \(\dfrac{C + |V|M}{C^* + |V|M} \le 2\) olması, \(C / C^*\) hakkında hiçbir şey söylemez — \(M\) büyüdükçe her tur “neredeyse en iyi” görünür. Teorem 35.3 ile çelişki yok.</p></div>
+  </section>
+
+  <section>
+    <h2>C ile açgözlü, LPT ve kesin çözüm <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Açgözlü yük dengeleme 2-yaklaşıktır” slaytının devamı</p>
+    <div class="c-editor" data-ad="load_balance.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Kaynak: Katz, CMSC 451 (F21) ders 31 */
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <time.h>
+
+/* Katz, Ders 31: yuk dengeleme. n is (t_j), m makine; amac en buyuk
+   yuk (makespan) T'yi en kucultmek. GREEDY-BALANCE: isi en az yuklu
+   makineye ver. LPT: once buyukten kucuge sirala. Kesin: m^n atama. */
+#define MAXN 12
+int32_t n, m, t[MAXN];
+
+int32_t greedy_balance(const int32_t s[])
+{
+    int32_t F[8] = {0}, T = 0;
+    for (int j = 0; j < n; j++) {
+        int32_t i = 0;
+        for (int q = 1; q < m; q++) if (F[q] < F[i]) i = q;
+        F[i] += s[j];
+        if (F[i] > T) T = F[i];
+    }
+    return T;
+}
+
+int32_t en_iyi, F[8];
+void kesin(int32_t j)                         /* is j'yi her makineye dene */
+{
+    int32_t T = 0;
+    for (int i = 0; i < m; i++) if (F[i] > T) T = F[i];
+    if (T >= en_iyi) return;              /* budama */
+    if (j == n) { en_iyi = T; return; }
+    for (int i = 0; i < m; i++) { F[i] += t[j]; kesin(j + 1); F[i] -= t[j]; }
+}
+
+int azalan(const void *a, const void *b)
+{
+    return *(const int32_t *)b - *(const int32_t *)a;
+}
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    while (scanf("%d %d", &n, &m) == 2 && n >= 1 && n <= MAXN
+           && m >= 1 && m <= 8) {
+        int32_t s[MAXN], toplam = 0, enb = 0;
+        for (int j = 0; j < n; j++) {
+            if (scanf("%d", &t[j]) != 1) return 1;
+            s[j] = t[j]; toplam += t[j]; if (t[j] > enb) enb = t[j];
+        }
+        int32_t g = greedy_balance(t);
+        qsort(s, n, sizeof s[0], azalan);
+        int32_t l = greedy_balance(s);
+        en_iyi = 1 << 30; kesin(0);
+        printf("n=%2d m=%d: alt sınır %5.2f | açgözlü %3d | LPT %3d | "
+               "T* %3d | oran %.2f / %.2f\n", n, m,
+               (double)toplam / m > enb ? (double)toplam / m : enb,
+               g, l, en_iyi, (double)g / en_iyi, (double)l / en_iyi);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">4 2
+1 4 4 7
+7 3
+1 1 1 1 1 1 3
+10 3
+5 8 3 9 4 7 2 6 5 4
+12 4
+7 3 9 2 8 4 6 5 1 7 3 9</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>İkinci satır sıkı örnektir (\(m = 3\): altı 1'lik iş, sonra 3): açgözlü \(5 = 2m - 1\). Kesin çözüm \(m^n\) atamayı budamayla dener. Kendi örneğinizi ekleyin: LPT'nin oranı \(1.5\)'i aşıyor mu?</div>
+  </section>
+
+  <section>
+    <h2>C ile merkez seçimi <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Merkez seçimi” slaytının devamı</p>
+    <div class="c-editor" data-ad="center_selection.c" data-yukseklik="420" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: Katz, CMSC 451 (F21) ders 31–32 */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Katz, Ders 31-32: merkez secimi. S noktalari, k merkez; ortu yaricapi
+   r(C) = max_{s in S} dist(s, C). Acgozlu: ilk merkez s_1, sonra hep
+   C'ye en uzak noktayi ekle (2-yaklasik). Kesin: tum k-altkumeler. */
+#define MAXN 16
+int32_t n, k;
+double x[MAXN], y[MAXN];
+
+double d(int32_t a, int32_t b) { return hypot(x[a] - x[b], y[a] - y[b]); }
+
+double yaricap(const int32_t C[], int32_t c)
+{
+    double r = 0;
+    for (int s = 0; s < n; s++) {
+        double en = 1e18;
+        for (int i = 0; i < c; i++) if (d(s, C[i]) < en) en = d(s, C[i]);
+        if (en > r) r = en;
+    }
+    return r;
+}
+
+double en_iyi = 1e18; int32_t C[MAXN];
+void kesin(int32_t bas, int32_t c)            /* C(n, k) altkume */
+{
+    if (c == k) {
+        double r = yaricap(C, k);
+        if (r < en_iyi) en_iyi = r;
+        return;
+    }
+    for (int s = bas; s < n; s++) { C[c] = s; kesin(s + 1, c + 1); }
+}
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    if (scanf("%d %d", &n, &k) != 2 || n > MAXN || k < 1 || k > n) return 1;
+    for (int i = 0; i < n; i++)
+        if (scanf("%lf %lf", &x[i], &y[i]) != 2) return 1;
+    double t0 = simdi_us();
+    int32_t G[MAXN], g = 1;
+    G[0] = 0;
+    printf("Açgözlü merkezler: %d", 0);
+    while (g < k) {                   /* C'ye en uzak noktayi sec */
+        int32_t u = 0; double enuzak = -1;
+        for (int s = 0; s < n; s++) {
+            double en = 1e18;
+            for (int i = 0; i < g; i++) if (d(s, G[i]) < en) en = d(s, G[i]);
+            if (en > enuzak) { enuzak = en; u = s; }
+        }
+        G[g++] = u;
+        printf(" %d", u);
+    }
+    double r = yaricap(G, k);
+    kesin(0, 0);
+    printf("\nr(C) = %.3f, r* = %.3f, oran = %.3f <= 2\n",
+           r, en_iyi, r / en_iyi);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">12 3
+1 1
+2 3
+3 1
+2 2
+8 8
+9 7
+7 9
+8 6
+14 2
+15 3
+13 1
+5 5</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>12 nokta üç kümede toplanmış (+ ortada bir “aykırı” nokta). Açgözlü 0'dan başlar, en uzak noktaları seçer. Kesin çözüm \(\binom{12}{3} = 220\) altküme dener. İlk merkezi değiştirince (programda <code>G[0] = 0</code>) oran değişir mi? \(k = 4\) deneyin.</div>
+  </section>
+
+  <section class="sik">
+    <h2>Alıştırmalar (6): küme örtüsü <span class="etiket ek">Ödev/Okuma</span> <span class="etiket clrs">CLRS 35.3</span> <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma F</span>(a) Her sözcüğü harflerinin kümesi sayın: \(\{\)arid, dash, drain, heard, lost, nose, shun, slate, snare, thread\(\}\). Eşitlikte sözlükte önce gelen sözcük seçilirse <span class="yordam">GREEDY-SET-COVER</span> hangi örtüyü üretir? (CLRS 35.3 alıştırmalarından.) (b) Bu örnekte en iyi örtü kaç sözcüktür?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p>(a) \(X = \{a, d, e, h, i, l, n, o, r, s, t, u\}\), \(|X| = 12\). Adım 1: thread (6 yeni: t, h, r, e, a, d). Kalan \(\{i, l, n, o, s, u\}\). Adım 2: lost (l, o, s: 3; nose ve shun da 3 ama lost önce gelir). Kalan \(\{i, n, u\}\). Adım 3: drain (i, n; arid yalnız i). Kalan \(\{u\}\). Adım 4: shun. \(\mathcal{C} = \{\)thread, lost, drain, shun\(\}\).</p>
+      <p>(b) Üç sözcük yetmez: \(u\) yalnız shun'da, shun zorunlu. Kalan \(\{a, d, e, i, l, o, r, t\}\) iki sözcükle örtülmeli. \(i\) yalnız arid, drain'de; \(l\) yalnız lost, slate'te; bu iki sözcük ayrı olmalı. Ama arid/drain'de \(e\) ve \(o\) yok; lost'ta \(e\), slate'te \(o\) yok. En iyi: 4 (C programı da \(|\mathcal{C}^*| = 4\) bulur): açgözlü burada en iyiyi buldu.</p></div>
+  </section>
+
+  <section class="sik">
+    <h2>Alıştırmalar (7): küme örtüsünün çeşitlemeleri <span class="etiket ek">Ödev/Okuma</span> <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma G</span>(a) Her eleman en çok \(f\) kümede bulunuyorsa (\(f\): sıklık), şu algoritma \(f\)-yaklaşıktır: “örtülmemiş bir \(x\) seç, \(x\)'i içeren <em>bütün</em> kümeleri al.” Kanıtlayın. Köşe örtüsünde \(f\) nedir? (b) VERTEX-COVER \(\le_{\mathrm{P}}\) SET-COVER indirgemesi oranı korur mu?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p>(a) Seçilen \(x_1, x_2, \ldots, x_r\) elemanları hiçbir ortak kümede bulunmaz: \(x_j\) seçildiğinde, önceki \(x_i\)'leri içeren bütün kümeler alınmıştı, \(x_j\) bunlardan birinde olsaydı örtülmüş olurdu. Dolayısıyla en iyi örtü her \(x_j\) için <em>farklı</em> bir küme içerir: \(|\mathcal{C}^*| \ge r\). Algoritma en çok \(f \cdot r\) küme alır: \(|\mathcal{C}| \le f r \le f |\mathcal{C}^*|\). Köşe örtüsünde her kenar tam iki kümede (iki ucunun kümesi): \(f = 2\) ve algoritma <span class="yordam">APPROX-VERTEX-COVER</span>'ın aynısıdır (seçilen \(x\)'ler bir eşleme).</p>
+      <p>(b) Evet: \(S_v\) kümeleri ile örtüler arasında birebir ve aynı boylu bir eşleme var (\(C \leftrightarrow \{S_v : v \in C\}\)); bu yüzden SET-COVER için bir \(\rho\)-yaklaşık algoritma köşe örtüsü için de \(\rho\)-yaklaşıktır. Tersi doğru değil: köşe örtüsünün 2'si, genel küme örtüsüne geçmez.</p></div>
+  </section>
+
+  <section>
+    <h2>C ile ağırlıklı köşe örtüsü <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Tahtada: 5-çevrimde üç yöntem” slaytının devamı</p>
+    <div class="c-editor" data-ad="weighted_vc.c" data-yukseklik="440">
+<script type="text/x-c">
+/* Kaynak: CLRS 4. bs. §35.4 (3. bs. §35.4), APPROX-MIN-WEIGHT-VC; fiyatlama: Kleinberg-Tardos §11.4 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* LP cozucu yerine: kose ortusu LP'sinin yarim-tamsayili bir en iyi cozumu
+   vardir (Nemhauser-Trotter 1975). x(v) in {0, 1/2, 1}'i 2 ile carpip
+   y(v) in {0,1,2} olarak 3^|V| secenegi deneriz (kucuk |V| icin). */
+#define MAXV 12
+#define MAXE 66
+int32_t n, m, w[MAXV], eu[MAXE], ev[MAXE];
+
+int64_t lp_cozum(int32_t y[])               /* 2 * z* dondurur, y = 2 x̄ */
+{
+    int32_t t[MAXV] = {0};
+    int64_t en = -1;
+    for (;;) {
+        int32_t uygun = 1;
+        for (int e = 0; e < m && uygun; e++) uygun = t[eu[e]] + t[ev[e]] >= 2;  /* x(u)+x(v) >= 1 */
+        if (uygun) {
+            int64_t z = 0;
+            for (int v = 0; v < n; v++) z += (int64_t)w[v] * t[v];
+            if (en < 0 || z < en) { en = z; for (int v = 0; v < n; v++) y[v] = t[v]; }
+        }
+        int32_t i = 0;                         /* 3 tabaninda bir sonraki t */
+        while (i < n && t[i] == 2) t[i++] = 0;
+        if (i == n) break;
+        t[i]++;
+    }
+    return en;
+}
+
+int64_t agirlik(uint32_t C) { int64_t s = 0; for (int v = 0; v < n; v++) if (C >> v & 1u) s += w[v]; return s; }
+int32_t ortu_mu(uint32_t C) { for (int e = 0; e < m; e++) if (!(C >> eu[e] & 1u) && !(C >> ev[e] & 1u)) return 0; return 1; }
+
+int64_t kesin(void)
+{
+    int64_t en = -1;
+    for (uint32_t C = 0; C < (1u << n); C++)
+        if (ortu_mu(C) && (en < 0 || agirlik(C) < en)) en = agirlik(C);
+    return en;
+}
+
+uint32_t fiyatlama(void)                   /* K-T 11.4: her kenarin fiyatini bir uc sikisana dek artir */
+{
+    int32_t odenen[MAXV] = {0};
+    for (int e = 0; e < m; e++) {
+        int32_t a = w[eu[e]] - odenen[eu[e]], b = w[ev[e]] - odenen[ev[e]];
+        int32_t p = a < b ? a : b;
+        odenen[eu[e]] += p; odenen[ev[e]] += p;
+    }
+    uint32_t S = 0;
+    for (int v = 0; v < n; v++) if (odenen[v] == w[v]) S |= 1u << v;
+    return S;
+}
+
+void coz(int32_t yaz)
+{
+    int32_t y[MAXV];
+    int64_t z2 = lp_cozum(y);
+    uint32_t C = 0;
+    for (int v = 0; v < n; v++) if (y[v] >= 1) C |= 1u << v;   /* x̄(v) >= 1/2 */
+    if (yaz) {
+        printf("LP çözümü x̄:");
+        for (int v = 0; v < n; v++) printf(" %c=%s", 'a' + v, y[v] == 0 ? "0" : y[v] == 1 ? "1/2" : "1");
+        printf("\nz* = %.1f;  yuvarlama: C = {", z2 / 2.0);
+        for (int v = 0; v < n; v++) if (C >> v & 1u) printf(" %c", 'a' + v);
+        printf(" }, w(C) = %lld\n", (long long)agirlik(C));
+        printf("fiyatlama (K–T 11.4): w(S) = %lld;  en iyi w(C*) = %lld\n", (long long)(agirlik(fiyatlama())), (long long)kesin());
+    } else {
+        int64_t k = kesin();
+        printf("  z* = %5.1f  yuvarlama %3lld  fiyatlama %3lld  en iyi %3lld  oran %.2f\n",
+               z2 / 2.0, (long long)agirlik(C), (long long)(agirlik(fiyatlama())), (long long)k, (double)agirlik(C) / (double)k);
+    }
+}
+
+uint32_t tohum = 2022;
+uint32_t rastgele(uint32_t k) { tohum = tohum * 1103515245u + 12345u; return (tohum >> 16) % k; }
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    if (scanf("%d %d", &n, &m) != 2 || n < 1 || n > MAXV || m > MAXE) return 1;
+    for (int v = 0; v < n; v++) if (scanf("%d", &w[v]) != 1) return 1;
+    for (int e = 0; e < m; e++) if (scanf("%d %d", &eu[e], &ev[e]) != 2) return 1;
+    double t0 = simdi_us();
+    coz(1);
+    printf("\nRastgele çizgeler (|V| = 10, ağırlıklar 1..9):\n");
+    for (int d = 0; d < 5; d++) {
+        n = 10; m = 0;
+        for (int v = 0; v < n; v++) w[v] = 1 + (int32_t)rastgele(9);
+        for (int u = 0; u < n; u++)
+            for (int v = u + 1; v < n; v++)
+                if (rastgele(100) < 30) { eu[m] = u; ev[m] = v; m++; }
+        coz(0);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">5 5
+1 1 1 1 1
+0 1
+1 2
+2 3
+3 4
+4 0</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Girdi: \(|V|\), \(|E|\), ağırlıklar, kenarlar. LP, yarım tamsayılı en iyi çözüm aranarak \(3^{|V|}\) seçenekle çözülür (yalnız küçük çizgeler için; gerçek uygulamada bir LP çözücü kullanılır). Rastgele çizgelerin birinde yuvarlama 1.88 oranına çıkıyor. Ağırlıkları değiştirin: \(a\)'nın ağırlığı 10 olursa üç yöntem ne verir?</div>
+  </section>
+
+  <section class="sik">
+    <h2>Alıştırmalar (8): rastgele ve LP <span class="etiket ek">Ödev/Okuma</span> <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma H</span>(a) MAX-CUT: \(G = (V, E)\)'de \(V\)'yi iki parçaya ayırıp parçalar arasındaki kenar sayısını en büyütün. Her düğümü yazı-tura ile bir parçaya atmanın rastgele 2-yaklaşık olduğunu gösterin. (b) MAX-3-CNF tanımında “üç farklı literal” koşulu kaldırılırsa, ör. \((x \lor x \lor y)\), ispat nerede bozulur? (c) Ağırlıklı küme örtüsünde her eleman en çok \(f\) kümedeyse, LP çözümünde \(\bar x_S \ge 1/f\) olan kümeleri almanın \(f\)-yaklaşık olduğunu gösterin.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p>(a) Her kenarın uçları \(\tfrac12\) olasılıkla farklı parçadadır: beklenen kesilen kenar sayısı \(|E|/2\); en iyi kesim \(\le |E|\). Oran \(\le 2\).</p>
+      <p>(b) Tekrarlı literalli bir cümlenin sağlanmama olasılığı \((\tfrac12)^2 = \tfrac14\) olur (\(x\) ve \(y\) iki bağımsız değişken). \(\mathrm{E}[Y_i] = \tfrac78\) adımı bozulur: \(\mathrm{E}[Y_i] = \tfrac34\) (tek değişkenli \((x \lor x \lor x)\) için \(\tfrac12\)) ve garanti oran \(4/3\)'e (en kötü 2'ye) kötüleşir. \((x \lor \neg x \lor y)\) gibi cümleler ise her zaman sağlanır ve sorun çıkarmaz.</p>
+      <p>(c) Her eleman \(e\) için \(\sum_{S \ni e} \bar x_S \ge 1\) ve toplamda en çok \(f\) terim var: en az biri \(\ge 1/f\), \(e\) örtülür. \(S\) seçildiyse \(f\bar x_S \ge 1\): \(w(\mathcal{C}) \le \sum_S w_S \cdot f \bar x_S \le f z^* \le f \cdot w(\mathcal{C}^*)\). \(f = 2\) için tam olarak <span class="yordam">APPROX-MIN-WEIGHT-VC</span>.</p></div>
+  </section>
+
+  <section class="sik">
+    <h2>Alıştırmalar (9): yerel arama ile MAX-CUT <span class="etiket ek">Ödev/Okuma</span> <span class="etiket">K–T 12.4</span> <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma I</span>Yerel arama: bir düğümü karşı parçaya taşımak kesimi büyütüyorsa taşı; böyle düğüm kalmayınca dur. (a) Durduğunda kesimin \(\ge |E|/2\) olduğunu gösterin. (b) Kaç adımda durur?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p>(a) Durulduğunda her \(v\) için “karşı parçadaki komşu sayısı \(\ge\) kendi parçasındaki komşu sayısı”, yani \(v\)'nin kesilen kenar sayısı \(\ge \deg(v)/2\). Bütün düğümler üzerinden toplarsak her kesilen kenar iki kez sayılır: \(2|\text{kesim}| \ge \sum_v \deg(v)/2 = |E|\), yani \(|\text{kesim}| \ge |E|/2 \ge C^*/2\).</p>
+      <p>(b) Her taşıma kesimi en az 1 artırır ve kesim \(\le |E|\): en çok \(|E|\) taşıma, her biri \(O(V)\) denetimle bulunur: \(O(VE)\). (Ağırlıklı sürümde adım sayısı üstel olabilir; K–T §12.4 bunu “büyük adım” kuralıyla aşar.)</p></div>
+    <p class="kucuk fragment">Not: M. X. Goemans ve D. P. Williamson, “Improved approximation algorithms for maximum cut and satisfiability problems using semidefinite programming”, <em>J. ACM</em>, 1995: oran \(\approx 1/0.878\).</p>
+  </section>
+  <section>
+    <h2>C ile MAX-CUT: yazı-tura ve yerel arama <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="max_cut.c" data-yukseklik="440">
+<script type="text/x-c">
+/* Ek örnek (kitapta yok): MAX-CUT icin yazi-tura ve yerel arama (K-T §12.4), kesin cozumle karsilastirma */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+#define MAXV 20
+int32_t n, m, eu[200], ev[200];
+
+int32_t kesim(uint32_t A)                  /* A: bir parcadaki dugumler (bit maskesi) */
+{
+    int32_t c = 0;
+    for (int e = 0; e < m; e++) c += (int32_t)(((A >> eu[e]) ^ (A >> ev[e])) & 1u);
+    return c;
+}
+
+uint32_t tohum = 124;
+uint32_t rastgele(void) { tohum = tohum * 1103515245u + 12345u; return tohum >> 16; }
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    int32_t yuzde;                                     /* girdi: |V| ve kenar olasiligi (%) */
+    if (scanf("%d %d", &n, &yuzde) != 2 || n < 2 || n > MAXV) return 1;
+    double t0 = simdi_us();
+    m = 0;
+    for (int u = 0; u < n; u++)
+        for (int v = u + 1; v < n; v++)
+            if ((int32_t)(rastgele() % 100u) < yuzde && m < 200) { eu[m] = u; ev[m] = v; m++; }
+
+    int64_t top = 0; int32_t deneme = 1000;            /* yazi-tura */
+    for (int r = 0; r < deneme; r++) {
+        uint32_t A = 0;
+        for (int v = 0; v < n; v++) A |= (rastgele() & 1u) << v;
+        top += kesim(A);
+    }
+    uint32_t A = 0;                                    /* yerel arama: bos parcadan basla */
+    int32_t adim = 0, iyi = 1;
+    while (iyi) {
+        iyi = 0;
+        for (int v = 0; v < n; v++)
+            if (kesim(A ^ (1u << v)) > kesim(A)) { A ^= 1u << v; adim++; iyi = 1; }
+    }
+    int32_t en = 0;                                    /* kesin: 2^(n-1) bolunme */
+    for (uint32_t B = 0; B < (1u << (n - 1)); B++) { int32_t c = kesim(B); if (c > en) en = c; }
+    printf("|V| = %d, |E| = %d, |E|/2 = %.1f\n", n, m, m / 2.0);
+    printf("yazı-tura ortalaması (%d deneme): %.2f\n", deneme, (double)top / deneme);
+    printf("yerel arama: %d taşıma, kesim %d\n", adim, kesim(A));
+    printf("en iyi kesim: %d\n", en);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">20 20</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Girdi: \(|V|\) ve kenar olasılığı (yüzde). Yazı-tura ortalaması \(|E|/2\)'ye çok yakın (Alıştırma H); yerel arama \(\ge |E|/2\) garantisinin çok üstünde ve en iyiye yakın (Alıştırma I). Kesin çözüm \(2^{|V|-1}\) bölünmeyi dener. Yerel aramayı boş parça yerine rastgele bir bölünmeden başlatın: sonuç değişir mi?</div>
+  </section>
+
+  <section class="sik">
+    <h2>Alıştırmalar (10): yıldızda LP ve fiyatlama <span class="etiket ek">Ödev/Okuma</span> <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma J</span>Yıldız \(K_{1,3}\): merkez \(c\) (ağırlık 2), yapraklar \(\ell_1, \ell_2, \ell_3\) (ağırlık 1). (a) LP'yi elle çözün ve <span class="yordam">APPROX-MIN-WEIGHT-VC</span>'ın çıktısını bulun. (b) Fiyatlama yöntemini kenar sırası \(c\ell_1, c\ell_2, c\ell_3\) ile çalıştırın.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p>(a) Koşullar \(x_c + x_{\ell_j} \ge 1\). \(x_c = a\) ise her \(x_{\ell_j} \ge 1 - a\); maliyet \(2a + 3(1 - a) = 3 - a\), \(a = 1\)'de en küçük: \(z^* = 2\), \(\bar x = (1, 0, 0, 0)\). Yuvarlama \(C = \{c\}\), \(w(C) = 2\) = en iyi.</p>
+      <p>(b) \(c\ell_1\): \(p = \min(2, 1) = 1\), \(\ell_1\) sıkı, \(c\)'ye 1 ödendi. \(c\ell_2\): \(p = \min(1, 1) = 1\), \(c\) ve \(\ell_2\) sıkı. \(c\ell_3\): \(c\) sıkı, \(p = 0\). \(S = \{c, \ell_1, \ell_2\}\), \(w(S) = 4 = 2 \cdot 2\): sınır tam yakalandı. \(\sum p_e = 2 \le w(C^*) = 2\).</p></div>
+  </section>
+
+  <section>
+    <h2>C ile sırt çantası yaklaşık şeması <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Tahtada: ölçekleme” slaytının devamı</p>
+    <div class="c-editor" data-ad="knapsack_fptas.c" data-yukseklik="440" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: Kleinberg-Tardos, Algorithm Design, §11.8 (deger olcekleme ile sirt cantasi yaklasik semasi) */
+#include <stdio.h>
+#include <stdint.h>
+#include <inttypes.h>
+#include <stdlib.h>
+#include <math.h>
+#include <time.h>
+
+#define MAXN 40
+int32_t n;
+int64_t v[MAXN], w[MAXN], W, tablo;   /* tablo: DP tablosunun genisligi */
+
+/* Deger DP'si: M[V] = degeri tam V olan en hafif altkume (K-T 6.4'un deger surumu).
+   vh: (olceklenmis) degerler; secilen altkume maskesini dondurur. */
+uint64_t deger_dp(const int64_t *vh)
+{
+    int64_t top = 0;
+    for (int i = 0; i < n; i++) top += vh[i];
+    int64_t *M = malloc((size_t)(top + 1) * sizeof *M);
+    uint8_t *al = calloc((size_t)n * (size_t)(top + 1), 1);
+    if (!M || !al) exit(1);
+    const int64_t SONSUZ = INT64_MAX / 2;
+    M[0] = 0;
+    for (int64_t V = 1; V <= top; V++) M[V] = SONSUZ;
+    for (int i = 0; i < n; i++)
+        for (int64_t V = top; V >= vh[i]; V--)
+            if (M[V - vh[i]] + w[i] < M[V]) { M[V] = M[V - vh[i]] + w[i]; al[(size_t)i * (size_t)(top + 1) + (size_t)V] = 1; }
+    int64_t en = 0;
+    for (int64_t V = 0; V <= top; V++) if (M[V] <= W) en = V;
+    uint64_t S = 0;                          /* geri izleme */
+    for (int i = n - 1; i >= 0 && en > 0; i--)
+        if (al[(size_t)i * (size_t)(top + 1) + (size_t)en]) { S |= 1ull << i; en -= vh[i]; }
+    free(M); free(al);
+    return S;
+}
+
+int64_t kesin(void)                          /* agirlik DP'si: O(nW) */
+{
+    int64_t *D = calloc((size_t)W + 1, sizeof *D);
+    if (!D) exit(1);
+    for (int i = 0; i < n; i++)
+        for (int64_t c = W; c >= w[i]; c--)
+            if (D[c - w[i]] + v[i] > D[c]) D[c] = D[c - w[i]] + v[i];
+    int64_t r = D[W];
+    free(D);
+    return r;
+}
+
+int64_t knapsack_approx(double eps, uint64_t *S)
+{
+    int64_t vmax = 0, vh[MAXN] = {0}, top = 0;
+    for (int i = 0; i < n; i++) if (v[i] > vmax) vmax = v[i];
+    double b = eps * (double)vmax / (2.0 * n);          /* olcek */
+    for (int i = 0; i < n; i++) { vh[i] = (int64_t)ceil((double)v[i] / b); top += vh[i]; }
+    tablo = top;
+    *S = deger_dp(vh);
+    int64_t d = 0;
+    for (int i = 0; i < n; i++) if (*S >> i & 1u) d += v[i];
+    return d;
+}
+
+uint32_t tohum = 1;
+uint32_t rastgele(void) { tohum = tohum * 1103515245u + 12345u; return tohum >> 16; }
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    double eps;
+    if (scanf("%d %" SCNd64 " %lf", &n, &W, &eps) != 3 || n < 1 || n > MAXN) return 1;
+    for (int i = 0; i < n; i++) if (scanf("%" SCNd64 " %" SCNd64, &v[i], &w[i]) != 2) return 1;
+    double t0 = simdi_us();
+    int64_t vmax = 0;
+    for (int i = 0; i < n; i++) if (v[i] > vmax) vmax = v[i];
+    double b = eps * (double)vmax / (2.0 * n);
+    printf("eps = %.2f, b = eps*vmax/(2n) = %.4f; ölçekli değerler:", eps, b);
+    for (int i = 0; i < n; i++) printf(" %lld", (long long)((int64_t)ceil((double)v[i] / b)));
+    uint64_t S;
+    int64_t d = knapsack_approx(eps, &S), k = kesin();
+    printf("\nseçilen:");
+    for (int i = 0; i < n; i++) if (S >> i & 1u) printf(" %d", i + 1);
+    printf("  değer %lld, en iyi %lld\n\n", (long long)d, (long long)k);
+
+    n = 40; W = 0;                           /* buyuk ornek */
+    for (int i = 0; i < n; i++) {
+        w[i] = 100 + (int64_t)(rastgele() % 900u);
+        v[i] = 1 + (int64_t)(rastgele() % 1000u) * 997 + (int64_t)(rastgele() % 997u);
+        W += w[i];
+    }
+    W /= 3;
+    k = kesin();
+    printf("n = 40, W = %lld, en iyi değer %lld\n", (long long)W, (long long)k);
+    double e[4] = {1.0, 0.5, 0.1, 0.02};
+    for (int j = 0; j < 4; j++) {
+        double c0 = simdi_us();
+        d = knapsack_approx(e[j], &S);
+        printf("  eps = %.2f: değer %lld, en iyi/değer = %.5f <= %.2f, tablo %6lld sütun (%.1f mikrosaniye)\n",
+               e[j], (long long)d, (double)k / (double)d, 1 + e[j], (long long)tablo, simdi_us() - c0);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">4 10 0.5
+60 5
+50 4
+40 3
+35 3</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>İlk kısım tahtadaki örnek. İkinci kısım 40 eşya, değerler \(\approx 10^6\): kesin çözüm ağırlık DP'siyle (\(W \approx 7500\)). Tablonun genişliği \(1/\epsilon\) ile doğrusal büyür; \(\epsilon = 1\)'de bile oran 1'e çok yakın. Değerleri \(10^{12}\) ölçeğine çıkarın: ağırlık DP'si hâlâ çalışır mı, değer DP'si (ölçeksiz) çalışır mı?</div>
+  </section>
+
+  <section class="sik">
+    <h2>Alıştırmalar (11): kırpma ve ölçekleme <span class="etiket ek">Ödev/Okuma</span> <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma K</span>(a) <span class="yordam">EXACT-SUBSET-SUM</span>'da \(|L_n| = 2^n\) olan bir örnek verin (\(t\) yeterince büyük). (b) \(\delta = \epsilon\) (yani \(\epsilon/2n\) yerine) ile kırpılırsa hangi oran garanti edilir? (c) <span class="yordam">TRIM</span>'i \(L = \langle 1, 2, 3, 5, 8, 13, 21, 34\rangle\), \(\delta = 0.5\) ile çalıştırın.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p>(a) \(x_i = 2^{i-1}\), \(t \ge 2^n - 1\): her altkümenin toplamı farklı (ikili gösterim), \(L_n = \langle 0, 1, \ldots, 2^n - 1\rangle\).</p>
+      <p>(b) Değişmez \((1 + \epsilon)^n\) çarpanı verir: oran yalnız \((1 + \epsilon)^n\) ile sınırlanır, \(n\) ile üstel büyür. Bu yüzden hata bütçesi \(n\) tura <em>bölünür</em>.</p>
+      <p>(c) 1 tutulur (last = 1, sınır 1.5); 2 tutulur (sınır 3); 3 atılır; 5 tutulur (sınır 7.5); 8 tutulur (sınır 12); 13 tutulur (19.5); 21 tutulur (31.5); 34 tutulur. \(L' = \langle 1, 2, 5, 8, 13, 21, 34\rangle\): ardışık oranlar \(\approx 1.6 &gt; 1.5\) olduğundan Fibonacci dizisi neredeyse hiç kırpılmaz.</p></div>
+  </section>
+
+  <section class="sik">
+    <h2>Alıştırmalar (12): izleme soruları <span class="etiket ek">Ödev/Okuma</span> <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma L</span>(a) <span class="yordam">APPROX-SUBSET-SUM</span>'ı \(S = \langle 12, 10, 15\rangle\), \(t = 30\), \(\epsilon = 0.6\) ile çalıştırın. (b) Sırt çantası şemasında \(\epsilon\)'u yarıya indirmek DP tablosunun genişliğini ve süreyi nasıl değiştirir?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p>(a) \(\delta = 0.6/6 = 0.1\). \(L_1 = \langle 0, 12\rangle\). Birleşim \(\langle 0, 10, 12, 22\rangle\); kırpma bir şey atmaz (\(12 &gt; 11\)): \(L_2 = \langle 0, 10, 12, 22\rangle\). Birleşim \(\langle 0, 10, 12, 15, 22, 25, 27, 37\rangle\); \(27 \le 25 \cdot 1.1 = 27.5\) atılır; 37 \(t\)'yi aşar: \(L_3 = \langle 0, 10, 12, 15, 22, 25\rangle\). \(z^* = 25\); en iyi \(12 + 15 = 27\); oran \(1.08 \le 1.6\).</p>
+      <p>(b) \(\hat v^* = \lceil 2n/\epsilon\rceil\) iki katına çıkar; tablo genişliği \(\le n\hat v^*\) iki katına, süre \(O(n^3/\epsilon)\) iki katına çıkar. (APPROX-SUBSET-SUM'da da liste boyu sınırı \(3n \ln t/\epsilon\) iki katına çıkar.)</p></div>
+  </section>
+
+  <section>
+    <h2>C ile kutulama: FF, FFD, kesin <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “First-Fit ve First-Fit Decreasing” slaytının devamı</p>
+    <div class="c-editor" data-ad="bin_packing.c" data-yukseklik="440">
+<script type="text/x-c">
+/* Ek örnek (kitapta yok): kutulama icin First-Fit ve First-Fit Decreasing; CLRS Bol. 35 sonundaki kutulama problemine dayanir */
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <time.h>
+
+#define MAXN 64
+#define KAP 100                            /* kutu kapasitesi (boylar 1..100) */
+int32_t n, s[MAXN];
+
+int32_t first_fit(const int32_t *a)        /* her nesneyi sigdigi ilk kutuya koy */
+{
+    int32_t dolu[MAXN], k = 0;
+    for (int i = 0; i < n; i++) {
+        int32_t j = 0;
+        while (j < k && dolu[j] + a[i] > KAP) j++;
+        if (j == k) dolu[k++] = 0;
+        dolu[j] += a[i];
+    }
+    return k;
+}
+
+int azalan(const void *x, const void *y)
+{
+    int32_t a = *(const int32_t *)x, b = *(const int32_t *)y;
+    return (a < b) - (a > b);
+}
+
+int32_t en, kutu[MAXN], srt[MAXN];
+void ara(int32_t i, int32_t k)             /* kesin: geri izleme (azalan sirada) */
+{
+    if (k >= en) return;                   /* budama */
+    if (i == n) { en = k; return; }
+    for (int j = 0; j < k; j++) {
+        if (kutu[j] + srt[i] > KAP) continue;
+        int32_t ayni = 0;                  /* ayni dolulukta kutuyu tekrar deneme */
+        for (int q = 0; q < j; q++) if (kutu[q] == kutu[j]) ayni = 1;
+        if (ayni) continue;
+        kutu[j] += srt[i]; ara(i + 1, k); kutu[j] -= srt[i];
+    }
+    kutu[k] = srt[i]; ara(i + 1, k + 1);
+}
+
+uint32_t tohum = 351;
+uint32_t rastgele(void) { tohum = tohum * 1103515245u + 12345u; return tohum >> 16; }
+
+void coz(const char *ad)
+{
+    int32_t top = 0;
+    for (int i = 0; i < n; i++) { top += s[i]; srt[i] = s[i]; }
+    qsort(srt, (size_t)n, sizeof srt[0], azalan);
+    int32_t ff = first_fit(s), ffd = first_fit(srt);
+    en = n + 1; ara(0, 0);
+    printf("%-10s n=%2d  alt sınır ⌈Σs⌉=%2d  FF=%2d  FFD=%2d  en iyi=%2d\n",
+           ad, n, (top + KAP - 1) / KAP, ff, ffd, en);
+}
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    if (scanf("%d", &n) != 1 || n < 1 || n > MAXN) return 1;
+    for (int i = 0; i < n; i++)
+        if (scanf("%d", &s[i]) != 1 || s[i] < 1 || s[i] > KAP) return 1;
+    double t0 = simdi_us();
+    coz("girdi");
+    for (int d = 1; d <= 4; d++) {
+        char ad[16];
+        n = 16;
+        for (int i = 0; i < n; i++) s[i] = 10 + (int32_t)(rastgele() % 60u);
+        snprintf(ad, sizeof ad, "rastgele%d", d);
+        coz(ad);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">18
+15 15 15 15 15 15 34 34 34 34 34 34 51 51 51 51 51 51</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Boylar 1..100, kutu 100. Kesin çözüm azalan sırada geri izleme ve budamayla (Hafta 11–12). Kötü örnekte FF = 10, en iyi 6. Sırayı karıştırın (51'leri başa alın): FF ne olur? \(\lceil \sum s_i \rceil\) alt sınırının hiç sıkı olmadığı bir örnek bulun (ör. 51'lik nesneler).</div>
+  </section>
+
+  <section class="sik">
+    <h2>Renklendirme ve “küçük en iyi değer” <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Soru</span>\(\chi(G)\): \(G\)'nin kromatik sayısı (en az renk). 3-COLOR (“\(G\) 3 renkle boyanabilir mi?”) NP-tamdır (Gasarch Alıştırma 21'e bakın). \(\chi(G)\) için \((\tfrac43 - \epsilon)\)-yaklaşık algoritma olamayacağını gösterin.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p>\(G\) 3-boyanabilirse \(\chi(G) \le 3\); algoritma \(\le (\tfrac43 - \epsilon) \cdot 3 &lt; 4\), yani \(\le 3\) renk kullanan bir boyama döndürür. Değilse her boyama \(\ge 4\) renk kullanır. Kullanılan renk sayısı 3-COLOR'a karar verir.</p>
+      <p class="fragment"><strong>Genelleme:</strong> “\(C^* \le k\) mi?” sorusu sabit bir \(k\) için NP-tam ise, \(\mathrm{P} \ne \mathrm{NP}\) altında \(\tfrac{k+1}{k}\)'den küçük oran yoktur. Kutulamada \(k = 2\) (oran \(3/2\)), renklendirmede \(k = 3\) (oran \(4/3\)).</p>
+      <p class="fragment">Bu basit sınırlar çoğu zaman gerçeğin çok altındadır: kromatik sayı için çok daha güçlü sonuçlar vardır (Zuckerman 2007, künye “Kaynakça” slaytında: her \(\epsilon &gt; 0\) için \(n^{1-\epsilon}\)'dan iyisi NP-zor).</p></div>
+  </section>
+
+  <section class="sik">
+    <h2>Kaynakça: yaklaşıklığın sınırları <span class="etiket ek">Ek</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Bilinen oranlar: bir tablo” slaytının devamı</p>
+    <ul style="font-size:0.6em">
+      <li>S. Arora, C. Lund, R. Motwani, M. Sudan, M. Szegedy, “Proof verification and the hardness of approximation problems”, <em>J. ACM</em>, 1998.</li>
+      <li>N. Christofides, “Worst-case analysis of a new heuristic for the travelling salesman problem”, teknik rapor, GSIA, Carnegie-Mellon University, 1976.</li>
+      <li>I. Dinur, S. Safra, “On the hardness of approximating minimum vertex cover”, <em>Annals of Mathematics</em>, 2005.</li>
+      <li>I. Dinur, D. Steurer, “Analytical approach to parallel repetition”, <em>STOC</em>, 2014.</li>
+      <li>U. Feige, “A threshold of ln n for approximating set cover”, <em>J. ACM</em>, 1998.</li>
+      <li>M. R. Garey, D. S. Johnson, “‘Strong’ NP-completeness results: motivation, examples, and implications”, <em>J. ACM</em>, 1978.</li>
+      <li>J. Håstad, “Clique is hard to approximate within \(n^{1-\epsilon}\)”, <em>Acta Mathematica</em>, 1999.</li>
+      <li>J. Håstad, “Some optimal inapproximability results”, <em>J. ACM</em>, 2001.</li>
+      <li>A. R. Karlin, N. Klein, S. Oveis Gharan, “A (slightly) improved approximation algorithm for metric TSP”, <em>STOC</em>, 2021.</li>
+      <li>S. Khot, O. Regev, “Vertex cover might be hard to approximate to within \(2-\epsilon\)”, <em>Journal of Computer and System Sciences</em>, 2008.</li>
+      <li>D. Zuckerman, “Linear degree extractors and the inapproximability of max clique and chromatic number”, <em>Theory of Computing</em>, 2007.</li>
+    </ul>
+    <p class="kucuk">Ders kitapları: V. V. Vazirani, <em>Approximation Algorithms</em>, Springer, 2001; D. P. Williamson, D. B. Shmoys, <em>The Design of Approximation Algorithms</em>, Cambridge University Press, 2011.</p>
+  </section>
+
+  <section class="sik">
+    <h2>Alıştırmalar (13): merkez seçimi ve yük dengeleme <span class="etiket ek">Ödev/Okuma</span> <span class="etiket">K–T 11.2</span> <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma M</span>(a) Baskın küme (Gasarch Alıştırma 19) NP-tamdır. \(\mathrm{P} \ne \mathrm{NP}\) ise merkez seçiminin \(\rho &lt; 2\) oranlı bir algoritması olmadığını gösterin. (b) Yük dengelemede \(m = 2\) için <span class="yordam">GREEDY-BALANCE</span>'ın oranı \(3/2\) mi? Sıkı bir örnek verin.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p>(a) \((G, k)\) verildiğinde siteler \(V\); \(d(u, v) = 1\) eğer \((u, v) \in E\), \(d(u, v) = 2\) değilse, \(d(v, v) = 0\). Bu bir metriktir (1 ve 2'lerle üçgen eşitsizliği hep sağlanır). \(G\)'de \(k\) boylu baskın küme varsa \(r^* \le 1\); yoksa her \(k\) merkezde bir site 2 uzakta kalır: \(r^* = 2\). \(\rho &lt; 2\) olan algoritma ilk durumda yarıçapı 1 olan çözüm döndürmek zorunda: baskın kümeye karar verir. K–T §11.2 bu sonucu verir.</p>
+      <p>(b) Evet, \(2 - \frac1m = \frac32\). Örnek: \(1, 1, 2\): açgözlü \(1 \to M_1\), \(1 \to M_2\), \(2 \to M_1\): \(T = 3\); en iyi \(\{1, 1\}, \{2\}\): \(T^* = 2\). Oran \(3/2\).</p></div>
+  </section>
+
+  <section class="sik">
+    <h2>Alıştırmalar (14): kısa sorular <span class="etiket ek">Ödev/Okuma</span> <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma N</span>Doğru mu, yanlış mı? Gerekçelendirin. (a) Bir problemin 2-yaklaşık algoritması varsa, indirgemeyle bağlı her NP-tam problemin de vardır. (b) \(\mathrm{P} = \mathrm{NP}\) ise genel TSP'nin 1-yaklaşık polinom algoritması vardır. (c) FPTAS'ı olan problemin PTAS'ı da vardır. (d) Köşe örtüsünün \(O(2^k n)\)'lik kesin algoritması (Hafta 11–12) bir FPTAS'tır.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p>(a) Yanlış: VERTEX-COVER 2-yaklaşık, ama INDEPENDENT-SET'in (tümleyenle bağlı) sabit oranlısı \(\mathrm{P} \ne \mathrm{NP}\) altında yok (Katz Ders 32 slaytı; Håstad 1999, Zuckerman 2007). İndirgemeler genelde oranı korumaz.</p>
+      <p>(b) Doğru: TSP'nin karar sürümü P'de olur, en iyi değer ikili aramayla, tur da öz-indirgemeyle bulunur (POA 588–590 gibi).</p>
+      <p>(c) Doğru: FPTAS'ın süresi \(n\) ve \(1/\epsilon\)'da polinom; sabit \(\epsilon\) için \(n\)'de polinom.</p>
+      <p>(d) Yanlış: o algoritma kesindir ama süresi \(k\)'da üsteldir; \(k = C^*\) girdiyle büyüyebilir. “Parametreli” algoritmadır, yaklaşık şema değil.</p></div>
+  </section>
+
+  <section class="sik">
+    <h2>Ödev ve okuma: yaklaşık algoritmalar <span class="etiket ek">Ödev/Okuma</span></h2>
+    <ul class="kucuk">
+      <li><strong>Okuma:</strong> CLRS Böl. 35 (§35.1–35.5) tamamı; K–T Böl. 11 (§11.1 yük dengeleme, §11.2 merkez seçimi, §11.3 küme örtüsü, §11.4 fiyatlama, §11.6 LP yuvarlama, §11.8 sırt çantası).</li>
+      <li class="fragment"><strong>Ödev 1:</strong> CLRS §35.3 alıştırmalarından: <span class="yordam">GREEDY-SET-COVER</span>'ı \(O\!\left(\sum_{S \in \mathcal{F}} |S|\right)\) zamanda gerçekleştirin (ipucu: kümeleri “kalan boy”a göre kovalarda tutun).</li>
+      <li class="fragment"><strong>Ödev 2:</strong> CLRS Böl. 35 sonundaki kutulama problemi: First-Fit'in en çok \(\lceil 2\sum s_i\rceil\) kutu kullandığını kanıtlayın; First-Fit Decreasing ile karşılaştıran bir C programı yazın.</li>
+      <li class="fragment"><strong>Ödev 3:</strong> Ağırlıklı küme örtüsü (K–T §11.3): “en düşük \(w_S / |S \cap U|\)” kuralının \(H(d)\)-yaklaşık olduğunu, bu haftaki pay ispatını uyarlayarak gösterin.</li>
+      <li class="fragment"><strong>Ödev 4:</strong> <span class="yordam">APPROX-SUBSET-SUM</span> C programına, bulunan \(z^*\)'ı veren <em>altkümeyi</em> de döndürme özelliği ekleyin (her liste elemanıyla birlikte “nereden geldi” bilgisini tutun). Bellek ne kadar artar?</li>
+      <li class="fragment"><strong>Ödev 5:</strong> MAX-3-CNF için koşullu beklenti algoritmasının \(O(nm)\) zamanda nasıl gerçekleştirileceğini açıklayın (her cümle için serbest literal sayısını güncel tutun).</li>
+    </ul>
+    <aside class="notes">CLRS 4. baskıdaki alıştırma ve problem numaraları 3. baskıdan farklı olabilir; numara yerine bölüm verildi.</aside>
+  </section>
+
+
+  <section class="sik">
+    <h2>Tarihçe: bu haftanın algoritmaları <span class="etiket ek">Ek</span></h2>
+    <ul style="font-size:0.66em">
+      <li><strong>Yük dengeleme ve “en kötü durum oranı” fikri:</strong> R. L. Graham, “Bounds for certain multiprocessing anomalies”, <em>Bell System Technical Journal</em>, 1966; R. L. Graham, “Bounds on multiprocessing timing anomalies”, <em>SIAM Journal on Applied Mathematics</em>, 1969 (LPT için \(\tfrac43 - \tfrac1{3m}\)).</li>
+      <li class="fragment"><strong>Küme örtüsü, \(H(d)\):</strong> D. S. Johnson, “Approximation algorithms for combinatorial problems”, <em>Journal of Computer and System Sciences</em>, 1974; L. Lovász, “On the ratio of optimal integral and fractional covers”, <em>Discrete Mathematics</em>, 1975; ağırlıklı sürüm: V. Chvátal, “A greedy heuristic for the set-covering problem”, <em>Mathematics of Operations Research</em>, 1979.</li>
+      <li class="fragment"><strong>İlk FPTAS (sırt çantası, altküme toplamı):</strong> O. H. Ibarra, C. E. Kim, “Fast approximation algorithms for the knapsack and sum of subset problems”, <em>J. ACM</em>, 1975.</li>
+      <li class="fragment"><strong>LP yuvarlama ile köşe örtüsü:</strong> D. S. Hochbaum, “Approximation algorithms for the set covering and vertex cover problems”, <em>SIAM Journal on Computing</em>, 1982. Fiyatlama: Bar-Yehuda ve Even (1981).</li>
+      <li class="fragment"><strong>Metrik TSP:</strong> Christofides (1976); MST tabanlı 2-yaklaşık algoritma bundan önce de biliniyordu (D. J. Rosenkrantz, R. E. Stearns, P. M. Lewis, “An analysis of several heuristics for the traveling salesman problem”, <em>SIAM Journal on Computing</em>, 1977).</li>
+      <li class="fragment"><strong>Yaklaşılamazlık:</strong> S. Sahni, T. Gonzalez, “P-complete approximation problems”, <em>J. ACM</em>, 1976 (genel TSP, CLRS Teorem 35.3'ün fikri); PCP teoremi (1998), Håstad (2001).</li>
+    </ul>
+    <aside class="notes">Künyeler yazar, başlık, yayın yeri ve yıl olarak verildi; sayfa/cilt bilgisi verilmedi.</aside>
+  </section>
+
+  <section class="sik">
+    <h2>Alıştırmalar (15): paylar ve sıkılık <span class="etiket ek">Ödev/Okuma</span> <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma O</span>(a) Alıştırma F'deki sözcük örneğinde her harfin \(c_x\) payını hesaplayın; \(\sum c_x = |\mathcal{C}|\) ve shun için \(\sum_{x \in \text{shun}} c_x \le H(4)\) eşitsizliğini doğrulayın. (b) \(x_1, x_2, x_3\) üzerinde, literallerin bütün \(2^3 = 8\) işaret seçimini içeren 8 cümleli formülde en çok kaç cümle sağlanabilir? Bu, \(8/7\) oranı hakkında ne söyler?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p>(a) thread'in 6 harfi (\(t, h, r, e, a, d\)): \(\tfrac16\); lost'un yeni 3 harfi (\(l, o, s\)): \(\tfrac13\); drain'in yeni 2 harfi (\(i, n\)): \(\tfrac12\); shun'un yeni harfi \(u\): 1. Toplam \(1 + 1 + 1 + 1 = 4\). shun \(= \{s, h, u, n\}\): \(\tfrac13 + \tfrac16 + 1 + \tfrac12 = 2 \le H(4) = \tfrac{25}{12}\).</p>
+      <p>(b) Her atama tam olarak bir cümleyi (bütün literalleri yanlış yapanı) bozar: her atama tam 7 cümle sağlar. \(C^* = 7 = \tfrac78 m\): bu formülde yazı-tura en iyidir; ama \(C^*/\mathrm{E}[Y] = 1\). Oranın \(8/7\)'ye yaklaştığı formüller sağlanabilir olanlardır (\(C^* = m\)); Håstad'ın sonucu bunların bile \(8/7 - \epsilon\) ile ayırt edilemeyeceğini söyler.</p></div>
+  </section>
+
+  <section class="sik">
+    <h2>Alıştırmalar (16): maksimal eşleme <span class="etiket ek">Ödev/Okuma</span> <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma P</span>Bir çizgede en büyük eşleme polinom zamanda bulunabilir (bu derste görmedik). Yine de: (a) her <strong>maksimal</strong> eşlemenin en büyük eşlemenin en az yarısı olduğunu gösterin. (b) Oranın 2 olduğu bir çizge verin. (c) Maksimal eşleme açgözlü olarak \(O(V + E)\)'de nasıl bulunur?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p>(a) \(M\) maksimal, \(M^*\) en büyük. \(M\)'nin uçlarının kümesi \(V(M)\), \(|V(M)| = 2|M|\), bir köşe örtüsüdür (maksimallik: örtülmeyen kenar \(M\)'ye eklenebilirdi). \(M^*\)'ın her kenarı \(V(M)\)'den bir uç içerir ve bu uçlar farklıdır (\(M^*\) eşleme): \(|M^*| \le |V(M)| = 2|M|\).</p>
+      <p>(b) Yol \(a\!-\!b\!-\!c\!-\!d\): \(M = \{bc\}\) maksimal, \(M^* = \{ab, cd\}\).</p>
+      <p>(c) Kenarları sırayla dolaş, iki ucu da boşsa ekle — <span class="yordam">APPROX-VERTEX-COVER</span>'ın seçtiği kenarlar tam olarak budur.</p></div>
+  </section>
+
+  <section class="sik">
+    <h2>Kendini sına: yaklaşık algoritmalar <span class="etiket ek">Ek çözüm</span></h2>
+    <ol class="kucuk">
+      <li>Bir yaklaşık algoritmanın oranını kanıtlarken neden \(C^*\)'yi doğrudan kullanamayız? <span class="fragment"><em>— \(C^*\)'yi hesaplamak NP-zor; onun yerine hesaplanabilir bir sınırla karşılaştırırız.</em></span></li>
+      <li>Metrik TSP için 2-yaklaşık algoritmanın kullandığı iki eşitsizlik nedir? <span class="fragment"><em>— \(c(T) \le c(H^*)\) ve \(c(H) \le c(W) = 2c(T)\) (üçgen eşitsizliği).</em></span></li>
+      <li><span class="yordam">GREEDY-SET-COVER</span>'ın oranı neden sabit değil? <span class="fragment"><em>— Sıkı örnekte \(\Theta(\lg |X|)\); ayrıca \((1-\epsilon)\ln|X|\)'ten iyisi NP-zor.</em></span></li>
+      <li>LP yuvarlamada eşik neden \(\tfrac12\)? <span class="fragment"><em>— Her kenarın iki ucu var; \(\bar x(u) + \bar x(v) \ge 1\) ise biri \(\ge \tfrac12\). \(f\) sıklıkta eşik \(1/f\).</em></span></li>
+      <li><span class="yordam">APPROX-SUBSET-SUM</span>'da \(\epsilon\) neden \(2n\)'ye bölünür? <span class="fragment"><em>— Hata \(n\) turda çarpımsal birikir: \((1 + \epsilon/2n)^n \le e^{\epsilon/2} \le 1 + \epsilon\).</em></span></li>
+      <li>Köşe örtüsünün FPTAS'ı olabilir mi? <span class="fragment"><em>— \(\mathrm{P} \ne \mathrm{NP}\) ise hayır: \(C^* \le |V|\) tamsayı; \(\epsilon = 1/(|V|+1)\) ile kesin çözülürdü.</em></span></li>
+    </ol>
+  </section>
+
+
+  <section>
+    <h2>Çözümlü Örnekler <span class="etiket poa">POA Bölüm 12</span></h2>
+    <p class="kucuk">POA Bölüm 12, “NP-completeness” — giriş metni (çeviri):</p>
+    <p>P'yi, polinom zamanda çözülebilen karar problemlerinin (yani evet/hayır yanıtlı problemlerin) kümesi olarak tanımlayalım. \(x\) bir bit dizgisi ise \(|x|\), \(x\)'teki bit sayısını göstersin. NP'yi, polinom zamanlı bir doğrulama algoritması \(A\) ve \(c \in \N\) için şu biçimdeki karar problemlerinin kümesi olarak tanımlayalım: “\(x\) verildiğinde, \(|y| \le |x|^c\) olan ve \(A(x, y) = 1\) sağlayan bir \(y\) var mıdır?” Yani NP, polinom zamanda doğrulanabilen varoluş sorularının kümesidir.</p>
+    <p>Açıktır ki \(\mathrm{P} \subseteq \mathrm{NP}\). Genel kanı büyük olasılıkla \(\mathrm{P} \ne \mathrm{NP}\) olduğu yönünde olsa da, \(\mathrm{P} = \mathrm{NP}\) olup olmadığı bilinmiyor. Ama NP'de, P'nin üyesi olurlarsa \(\mathrm{P} = \mathrm{NP}\) olacağı özelliğine sahip problemler olduğu biliniyor. Yani NP'deki herhangi bir şey P'nin dışındaysa, onlar da dışındadır. Bunlara <strong>NP-tam</strong> problemler denir.</p>
+  </section>
+
+  <section>
+    <h2>Giriş metni (devam) <span class="etiket poa">POA Bölüm 12</span></h2>
+    <p>\(L_2\) için bir algoritma \(L_1\)'i çözmek için kullanılabiliyorsa \(L_1\) problemi \(L_2\)'ye <strong>indirgenebilir</strong>. Daha açık söylersek: \(L_1\)'in her \(x\) örneğini \(L_2\)'nin bir \(f(x)\) örneğine \(x \in L_1 \iff f(x) \in L_2\) olacak biçimde eşleyen bir algoritma varsa. \(L_1\)'in her \(x\) örneğini \(L_2\)'nin bir \(f(x)\) örneğine \(x \in L_1 \iff f(x) \in L_2\) olacak biçimde eşleyen <strong>polinom zamanlı</strong> bir algoritma varsa, \(L_1\) problemi \(L_2\)'ye polinom zamanda indirgenebilir ve \(L_1 \le_{\mathrm{P}} L_2\) yazılır. \(f(x)\)'in boyunun \(x\)'in boyunun bir polinomundan büyük olamayacağına dikkat edin.</p>
+    <p>NP-tamlık üzerine problem listelemek biraz gereksizdir. Gerçekten kendini adamış öğrenci, Garey ve Johnson'ın kitabının sonundaki uzun listeden rastgele iki NP-tam problem seçip birinin diğerine indirgenebildiğini kanıtlamaya çalışarak alıştırma yapabilir. Ama işte yararlı bulduğum birkaç problem.</p>
+    <p class="kucuk"><span class="etiket ek">Ek</span> POA bu indirgemeyi \(\le^m_p\) diye yazar; \(m\), “many-one” (çoğa-bir) indirgeme demektir: CLRS'deki \(\le_{\mathrm{P}}\) ile aynıdır. POA'nın \(\le^T_p\) (Turing) indirgemesini \(\le_{\mathrm{P}}^{\mathrm{T}}\) diye yazıyoruz.</p>
+  </section>
+
+  <section>
+    <h2>12.1 Genel <span class="etiket poa">POA 12.1</span></h2>
+    <p>Bu bölüm NP-tamlık hakkında birkaç genel soru içerir. Pek çoğu sağlanabilirlik probleminin değişkelerini kullanır. Burada standart terminoloji kullanılmaktadır: <strong>literal</strong>, tümlenmiş ya da tümlenmemiş bir değişkendir; <strong>cümle</strong>, literallerin veya'sıdır; <strong>Boole formülü</strong> ise cümlelerin ve'sidir. SAT şöyle tanımlanır:</p>
+    <div class="kutu tanim"><span class="kutu-baslik">SAT</span><strong>Örnek:</strong> Bir \(\phi\) Boole formülü. <strong>Soru:</strong> \(\phi\)'yi doğru yapan, \(\phi\)'nin değişkenlerine bir doğruluk ataması var mıdır?</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 578 <span class="etiket poa">POA 12.1</span></span>
+      “\(\le_{\mathrm{P}}\)”nin geçişli olduğunu, yani \(L_1 \le_{\mathrm{P}} L_2\) ve \(L_2 \le_{\mathrm{P}} L_3\) ise \(L_1 \le_{\mathrm{P}} L_3\) olduğunu kanıtlayın.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">Yorum (POA)</span>Çoğu ders kitabı (ve ders) \(L_1 \le_{\mathrm{P}} L_2\) ve \(L_2 \in \mathrm{P}\) ise \(L_1 \in \mathrm{P}\) olduğunu kanıtlar ve bu sonucun ispatını yalnızca “benzer” diyerek atlar.</div>
+  </section>
+
+  <section>
+    <h2>POA Problem 578 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+      \(f\), \(L_1\)'den \(L_2\)'ye \(p(n)\) zamanlı; \(g\), \(L_2\)'den \(L_3\)'e \(q(n)\) zamanlı indirgemeler olsun (\(p, q\) artan polinomlar). \(h = g \circ f\) olsun.
+      <ol>
+        <li><strong>Doğruluk:</strong> \(x \in L_1 \iff f(x) \in L_2 \iff g(f(x)) \in L_3\) (ilk denklik \(f\)'nin, ikincisi \(g\)'nin özelliği, \(y = f(x)\) örneğine uygulanarak).</li>
+        <li><strong>Çıktı boyu:</strong> \(f\), \(p(n)\) adımda en çok \(p(n)\) sembol yazabilir: \(|f(x)| \le p(n)\) (\(n = |x|\)).</li>
+        <li><strong>Süre:</strong> \(h(x)\)'i hesaplamak için önce \(f(x)\)'i (\(p(n)\) zaman), sonra \(g(f(x))\)'i (\(q(|f(x)|) \le q(p(n))\) zaman) hesaplarız. Toplam \(p(n) + q(p(n))\): polinomların bileşkesi ve toplamı polinomdur.</li>
+      </ol>
+      Dolayısıyla \(h\) polinom zamanlıdır ve \(L_1 \le_{\mathrm{P}} L_3\). <span class="kucuk">(Ders notlarındaki Gözlem 1'in ispatıyla aynı yapı; \(q\)'nun artan olması, “\(|f(x)| \le p(n) \Rightarrow q(|f(x)|) \le q(p(n))\)” adımı için gereklidir.)</span></div>
+  </section>
+
+  <section>
+    <h2>12.1 Problemleri: SAT değişkeleri <span class="etiket poa">POA 12.1</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 579</span>2-CNF-SAT, cümle başına en çok iki literal olan sağlanabilirlik problemidir. 2-CNF-SAT \(\in \mathrm{P}\) olduğunu gösterin.</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 580</span>Bir <strong>monom</strong>, literallerin bir ve'sidir. <strong>Ayrık normal biçimde</strong> (disjunctive normal form, DNF) bir Boole formülü, monomların bir veya'sıdır. Şu problemi ele alın — <strong>DNF SAT</strong>: <em>Örnek:</em> DNF'de bir \(\phi\) Boole formülü. <em>Soru:</em> \(\phi\)'yi doğru yapan bir doğruluk ataması var mıdır? DNF SAT \(\in \mathrm{P}\) olduğunu kanıtlayın.</div>
+  </section>
+
+  <section>
+    <h2>12.1 Problemleri (devam) <span class="etiket poa">POA 12.1</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 581</span>Şu problemin polinom zamanda çözülebildiğini gösterin — <strong>STRONG 3SAT</strong>: <em>Örnek:</em> Cümle başına en çok üç literal olan, CNF'de bir \(\phi\). <em>Soru:</em> \(\phi\)'nin her cümlesinde <strong>en az iki</strong> literali doğru yapan bir atama var mıdır?</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 582</span>Şu problemin polinom zamanda çözülebildiğini gösterin — <strong>PARITY 3SAT</strong>: <em>Örnek:</em> Cümle başına en çok üç literal olan, CNF'de bir \(\phi\). <em>Soru:</em> \(\phi\)'nin her cümlesinde <strong>tek sayıda</strong> literali doğru yapan bir atama var mıdır?</div>
+    <p class="kucuk">Kitapta bu problemler için ipucu/çözüm yoktur; aşağıdaki çözümler ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 579 — Çözüm (1) <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır. (Aspvall–Plass–Tarjan / Even–Itai–Shamir yöntemi.)</p>
+    <div class="kutu cozum"><span class="kutu-baslik">İma çizgesi (implication graph)</span>
+      Tek literalli \((a)\) cümlesini \((a \lor a)\) olarak yazalım. \(2n\) düğümlü yönlü \(D\) çizgesi: her literal bir düğüm; her \((a \lor b)\) cümlesi için iki kenar
+      \[ \overline{a} \to b \qquad \text{ve} \qquad \overline{b} \to a \]
+      (“\(a\) yanlışsa \(b\) doğru olmalı”). Kenarlar <strong>simetriktir</strong>: \(u \to v\) varsa \(\overline{v} \to \overline{u}\) de vardır; dolayısıyla \(u \leadsto v \Rightarrow \overline{v} \leadsto \overline{u}\).
+      <p><strong>Gözlem:</strong> Sağlayan her atamada, \(u \leadsto v\) ve \(u\) doğru ise \(v\) doğrudur (her kenar bir imadır).</p>
+      <p class="fragment"><strong>Önerme:</strong> \(\phi\) sağlanamaz \(\iff\) bir \(x\) için hem \(x \leadsto \overline{x}\) hem \(\overline{x} \leadsto x\).<br>
+      (⇐) Sağlayan atamada \(x = 1\) ise \(\overline{x} = 1\) olmalı; \(x = 0\) ise \(\overline{x} = 1\), dolayısıyla \(x = 1\) olmalı: çelişki. (⇒) Sonraki slaytta algoritmayla: koşul sağlanmıyorsa algoritma bir atama kurar.</p></div>
+  </section>
+
+  <section>
+    <h2>POA Problem 579 — Çözüm (2) <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">Atamayı kurmak</span>
+      \(R\) = \(D\)'nin geçişli kapanışı (Warshall, \(O(n^3)\); 8. hafta). Hiçbir \(x\) için \(x \leadsto \overline{x} \leadsto x\) olmadığını varsayalım. Atanmamış her \(x\) için: \(x \not\leadsto \overline{x}\) ise \(\ell = x\), değilse \(\ell = \overline{x}\) (bu durumda \(\overline{x} \not\leadsto x\)). \(\ell\)'den erişilebilen <em>tüm</em> literalleri doğru yap.
+      <ul>
+        <li><strong>Çelişki yok:</strong> \(\ell \leadsto v\) ve \(\ell \leadsto \overline{v}\) olsaydı, simetriyle \(v \leadsto \overline{\ell}\), dolayısıyla \(\ell \leadsto \overline{\ell}\): seçimimize aykırı.</li>
+        <li><strong>Önceki atamalarla çelişki yok:</strong> önceden doğru yapılmış bir \(q\) için \(\ell \leadsto \overline{q}\) olsaydı, simetriyle \(q \leadsto \overline{\ell}\); \(q\)'dan erişilenler önceden doğru yapıldığından \(\overline{\ell}\) zaten doğru, yani \(x\) atanmış olurdu.</li>
+        <li><strong>Her cümle sağlanır:</strong> doğru yapılan kümeler erişilebilirlik altında kapalıdır. \((a \lor b)\)'de \(a\) yanlışsa \(\overline{a}\) doğrudur ve \(\overline{a} \to b\) olduğundan \(b\) de doğrudur.</li>
+      </ul>
+      Toplam \(O(n^3 + m)\) — polinom. Dolayısıyla 2-CNF-SAT \(\in \mathrm{P}\). (SCC ile \(O(n + m)\) de olur.)</div>
+  </section>
+
+  <section>
+    <h2>C: 2-CNF-SAT çözücü (ima çizgesi + Warshall) <span class="etiket ek">Ek</span></h2>
+    <div class="c-editor" data-ad="iki_sat.c" data-yukseklik="420">
+<script type="text/x-c">
+/* Kaynak: POA Problem 579 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* 2SAT: (a v b) cumlesi ~a -> b ve ~b -> a imalarini verir.
+   Literal kodlamasi: x_i -> 2(i-1), ~x_i -> 2(i-1)+1;  ~l = l ^ 1 */
+#define M 40
+int32_t n, R[M][M], deger[M];          /* R: erisilebilirlik matrisi */
+
+int32_t kod(int32_t l) { return l > 0 ? 2 * (l - 1) : 2 * (-l - 1) + 1; }
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    int32_t m, a, b;
+    if (scanf("%d %d", &n, &m) != 2 || n > M / 2) return 1;
+    for (int i = 0; i < 2 * n; i++) { R[i][i] = 1; deger[i] = -1; }
+    for (int c = 0; c < m; c++) {
+        if (scanf("%d %d", &a, &b) != 2) return 1;  /* b=0: tek literal */
+        if (b == 0) b = a;
+        R[kod(a) ^ 1][kod(b)] = R[kod(b) ^ 1][kod(a)] = 1;
+    }
+    double t0 = simdi_us();
+    for (int k = 0; k < 2 * n; k++)            /* Warshall: O(n^3) */
+        for (int i = 0; i < 2 * n; i++)
+            for (int j = 0; j < 2 * n; j++)
+                R[i][j] |= R[i][k] && R[k][j];
+    for (int v = 0; v < n; v++)
+        if (R[2 * v][2 * v + 1] && R[2 * v + 1][2 * v]) {
+            printf("SAĞLANAMAZ: x%d => ~x%d ve ~x%d => x%d\n",
+                   v + 1, v + 1, v + 1, v + 1);
+            printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+            return 0;
+        }
+    /* Atama: atanmamis x icin l = x (x =/=> ~x ise) ya da ~x secilir;
+       l'den erisilen tum literaller dogru yapilir. */
+    for (int v = 0; v < n; v++) {
+        if (deger[2 * v] != -1) continue;
+        int32_t l = R[2 * v][2 * v + 1] ? 2 * v + 1 : 2 * v;
+        for (int t = 0; t < 2 * n; t++)
+            if (R[l][t]) { deger[t] = 1; deger[t ^ 1] = 0; }
+    }
+    printf("SAĞLANABİLİR:");
+    for (int v = 0; v < n; v++) printf(" x%d=%d", v + 1, deger[2 * v]);
+    printf("\n");
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">4 5
+1 2
+-1 3
+-2 -3
+-3 4
+-4 -1</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Girdi biçimi: her satırda bir cümle <code>a b</code> (tek literal için <code>b = 0</code>). Sağlanamaz örnek: <code>2 4 / 1 2 / -1 2 / 1 -2 / -1 -2</code>. 3-CNF-SAT'ta ise neden işe yaramaz? (\(a \lor b \lor c\) tek bir imaya dönüşmez.)</div>
+  </section>
+
+  <section>
+    <h2>POA Problem 580 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+      \(\phi = M_1 \lor M_2 \lor \cdots \lor M_k\), her \(M_j\) bir literal ve'si. \(\phi\) sağlanabilir \(\iff\) <strong>bir</strong> \(M_j\) sağlanabilir (veya'nın tanımı). Bir monom sağlanabilir \(\iff\) bir değişkeni ve tümleyenini birlikte içermez:
+      <ul>
+        <li>İçeriyorsa (\(x \land \overline{x}\)) her atamada yanlıştır.</li>
+        <li>İçermiyorsa monomdaki her literali doğru yapan atama (diğer değişkenler keyfi) monomu doğru yapar.</li>
+      </ul>
+      <strong>Algoritma:</strong> her monom için literalleri tara; her değişken için “pozitif görüldü / negatif görüldü” bayrağı tut; ikisi de görülürse monom geçersiz. Geçerli bir monom bulunursa “evet”. Monom başına bayrakları sıfırlamak için yalnızca kullanılanları temizle: toplam \(O(|\phi|)\) zaman.</div>
+    <div class="kutu uyari fragment"><span class="kutu-baslik">Ders</span>DNF'de sağlanabilirlik kolay; CNF'de zor. Ama CNF'den DNF'ye dönüşüm üstel boy patlaması yaratabilir — POA Problem 592'deki “ispatın” hatası tam olarak budur.</div>
+  </section>
+
+  <section>
+    <h2>POA Problem 581 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm: STRONG 3SAT \(\le_{\mathrm{P}}\) 2-CNF-SAT</span>
+      Her cümleyi, “en az iki literal doğru” koşuluna eşdeğer bir 2-CNF ile değiştirin (literaller çoklu küme olarak sayılır):
+      <ul>
+        <li>\((a)\): tek literalden iki doğru literal çıkamaz \(\Rightarrow\) yanıt <strong>hayır</strong> (sabit bir sağlanamaz 2-CNF-SAT örneği üret, ör. \((x_1) \land (\overline{x}_1)\)).</li>
+        <li>\((a \lor b)\): ikisi de doğru olmalı \(\Rightarrow\) \((a) \land (b)\).</li>
+        <li>\((a \lor b \lor c)\): en az ikisi doğru \(\iff\) her çiftten en az biri doğru \(\Rightarrow\) \((a \lor b) \land (a \lor c) \land (b \lor c)\).</li>
+      </ul>
+      Son denklik: en az iki doğru ise hiçbir çift tamamen yanlış olamaz; en çok bir doğru ise yanlış olan (en az) iki literalden oluşan çift ihlal edilir. Dönüşüm \(O(|\phi|)\); sonra 579'daki polinom algoritma. Dolayısıyla STRONG 3SAT \(\in \mathrm{P}\).</div>
+    <p class="kucuk fragment">Örnek: \((x \lor \overline{x} \lor c)\) \(\to\) \((x \lor \overline{x}) \land (x \lor c) \land (\overline{x} \lor c) \equiv c\): gerçekten de \(x, \overline{x}\)'ten tam biri doğru olduğundan “en az iki” \(\iff c\).</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 582 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm: GF(2) üzerinde doğrusal denklem sistemi</span>
+      Değerleri \(\{0,1\}\) ve toplamayı mod 2 (XOR, \(\oplus\)) alalım. Bir cümlede doğru literal sayısı tektir \(\iff\) literal değerlerinin \(\oplus\) toplamı 1'dir. \(\overline{x} = 1 \oplus x\) olduğundan her cümle bir <strong>doğrusal denklem</strong> olur:
+      \[ (x_1 \lor \overline{x}_2 \lor x_4) \;\leadsto\; x_1 \oplus (1 \oplus x_2) \oplus x_4 = 1 \;\iff\; x_1 \oplus x_2 \oplus x_4 = 0. \]
+      \(m\) denklem, \(n\) bilinmeyen: <strong>Gauss yok etmesi</strong> mod 2'de de çalışır (bölme yok; pivot her zaman 1). Sistem tutarlıdır \(\iff\) yok etmeden sonra “\(0 = 1\)” satırı kalmaz; tutarlıysa serbest değişkenlere 0 verip pivot değişkenlerini okuyarak bir çözüm elde edilir. Süre \(O(m \cdot n \cdot \min(m, n))\) bit işlemi — polinom.</div>
+    <p class="kucuk">Not: Aynı literal bir cümlede iki kez geçerse \(x \oplus x = 0\) olur ve çoklu küme sayımıyla tutarlıdır. Cümle başına “en çok üç” koşulu bile gerekmez!</p>
+  </section>
+
+  <section>
+    <h2>C: PARITY 3SAT, mod 2 Gauss yok etmesi <span class="etiket ek">Ek</span></h2>
+    <div class="c-editor" data-ad="parite_3sat.c" data-yukseklik="440">
+<script type="text/x-c">
+/* Kaynak: POA Problem 582 */
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <time.h>
+
+/* PARITY 3SAT: her cumlede tek sayida dogru literal <=> literallerin
+   XOR'u 1.  ~x = 1 XOR x oldugundan her cumle GF(2) uzerinde dogrusal
+   bir denklemdir. Gauss yok etmesi: O(m * n * min(m,n)) zaman. */
+#define MX 64
+int32_t n, m, E[MX][MX + 1];           /* E[c][0..n-1] katsayi, E[c][n] sag */
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    if (scanf("%d %d", &n, &m) != 2 || n > MX || m > MX) return 1;
+    for (int c = 0; c < m; c++) {
+        int32_t x;
+        E[c][n] = 1;                         /* XOR = 1 olmali */
+        while (scanf("%d", &x) == 1 && x != 0) {
+            E[c][abs(x) - 1] ^= 1;
+            if (x < 0) E[c][n] ^= 1;          /* ~x = 1 + x */
+        }
+    }
+    double t0 = simdi_us();
+    int32_t satir = 0, pivot[MX];
+    for (int s = 0; s < n && satir < m; s++) {
+        int32_t p = satir;
+        while (p < m && !E[p][s]) p++;
+        if (p == m) continue;                 /* bu sutunda pivot yok */
+        for (int j = 0; j <= n; j++) {        /* satirlari degistir */
+            int32_t t = E[p][j]; E[p][j] = E[satir][j]; E[satir][j] = t;
+        }
+        for (int i = 0; i < m; i++)
+            if (i != satir && E[i][s])
+                for (int j = 0; j <= n; j++) E[i][j] ^= E[satir][j];
+        pivot[satir++] = s;
+    }
+    for (int i = satir; i < m; i++)           /* 0 = 1 celiskisi? */
+        if (E[i][n]) {
+            printf("Çözüm yok\n");
+            printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+            return 0;
+        }
+    int32_t a[MX] = {0};                          /* serbest degiskenler 0 */
+    for (int i = 0; i < satir; i++) a[pivot[i]] = E[i][n];
+    printf("Çözüm:");
+    for (int v = 0; v < n; v++) printf(" x%d=%d", v + 1, a[v]);
+    printf("\n");
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">4 4
+1 2 3 0
+-1 2 4 0
+2 -3 -4 0
+1 -4 0</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Girdideki formül: \((x_1 \lor x_2 \lor x_3)(\overline{x}_1 \lor x_2 \lor x_4)(x_2 \lor \overline{x}_3 \lor \overline{x}_4)(x_1 \lor \overline{x}_4)\). Bulunan atamada her cümlede tam bir doğru literal olduğunu elle doğrulayın. Çelişkili bir örnek: <code>1 2 / 1 0 / -1 0</code>.</div>
+  </section>
+
+
+  <section>
+    <h2>12.2 Cook İndirgemeleri <span class="etiket poa">POA 12.2</span></h2>
+    <p>Bu bölümün girişinde kullanılan “indirgeme” tanımı, algoritma derslerinde en sık kullanılandır. Teknik olarak buna <strong>polinom zamanlı çoğa-bir indirgeme</strong> (polynomial time many-one reduction) ya da (Karp'tan sonra) <strong>Karp indirgemesi</strong> denir.</p>
+    <p>NP-tamlık üzerine daha fazla okursanız literatürde karşılaşacağınız başka bir indirgenebilirlik tanımı vardır. \(L_1\) problemi \(L_2\)'ye <strong>polinom zamanda Turing-indirgenebilir</strong> ise \(L_1 \le_{\mathrm{P}}^{\mathrm{T}} L_2\) yazılır: \(L_1\) için, \(L_2\)'nin algoritmasını bir altyordam olarak çağıran bir algoritma vardır; bu algoritma \(L_2\)'ye polinom sayıda çağrı yapar ve \(L_2\)'ye yapılan çağrılar sayılmazsa polinom zamanda çalışır. Bu tür indirgemeye bazen (Cook'tan sonra) <strong>Cook indirgemesi</strong> denir.</p>
+    <p class="kucuk">(Kitaptaki tanımda \(L_1\) ile \(L_2\)'nin rolleri yanlışlıkla yer değiştirmiştir: “\(L_2\) için, \(L_1\)'in algoritmasını çağıran bir algoritma” yazılmıştır. Problemler 583–586'nın anlamlı olması için doğrusu yukarıdaki gibidir. <span class="etiket ek">Ek</span>)</p>
+    <div class="kutu ornek fragment"><span class="kutu-baslik">Karp mı, Cook mu? <span class="etiket ek">Ek</span></span>
+      Karp indirgemesi = tek çağrı, yanıt aynen kullanılır. Cook indirgemesi = çok çağrı, yanıtlar istenildiği gibi birleştirilebilir (ör. olumsuzlanabilir). Her Karp indirgemesi bir Cook indirgemesidir; tersi bilinmemektedir (ör. \(\overline{SAT} \le_{\mathrm{P}}^{\mathrm{T}} SAT\) önemsizdir, ama \(\le_{\mathrm{P}}\) olup olmadığı NP = co-NP sorusuna bağlıdır).</div>
+  </section>
+
+  <section>
+    <h2>12.2 Problemleri <span class="etiket poa">POA 12.2</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 583</span>\(L_1 \le_{\mathrm{P}}^{\mathrm{T}} L_2\) ve \(L_2 \in \mathrm{P}\) ise \(L_1 \in \mathrm{P}\) olduğunu kanıtlayın.</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 584</span>\(L_2 \in \mathrm{NP}\) ve her \(L_1 \in \mathrm{NP}\) için \(L_1 \le_{\mathrm{P}}^{\mathrm{T}} L_2\) ise \(L_2\)'nin NP-tam olduğunu kanıtlayın.</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 585</span>“\(\le_{\mathrm{P}}^{\mathrm{T}}\)”nin geçişli olduğunu, yani \(L_1 \le_{\mathrm{P}}^{\mathrm{T}} L_2\) ve \(L_2 \le_{\mathrm{P}}^{\mathrm{T}} L_3\) ise \(L_1 \le_{\mathrm{P}}^{\mathrm{T}} L_3\) olduğunu kanıtlayın.</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 586</span>\(L_2 \le_{\mathrm{P}}^{\mathrm{T}} L_3\), \(L_3 \in \mathrm{NP}\) ve \(L_2\) NP-tam ise \(L_3\)'ün NP-tam olduğunu kanıtlayın.</div>
+    <p class="kucuk">Kitapta ipucu/çözüm yoktur; çözümler ders için hazırlanmıştır. “NP-tam” burada ders notlarındaki anlamda kullanılır: “\(L_2 \in \mathrm{NP}\) ve \(L_2 \in \mathrm{P} \Rightarrow \mathrm{P} = \mathrm{NP}\)”.</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 583, 585 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+    <div class="kutu cozum"><span class="kutu-baslik">583</span>
+      \(M\), \(L_1\) için \(L_2\)'yi çağıran algoritma olsun: çağrılar hariç \(p(n)\) zaman, en çok \(p(n)\) çağrı. Her çağrının girdisini \(M\) yazmak zorunda olduğundan her sorgunun boyu \(\le p(n)\). \(L_2\)'yi \(q(n)\) zamanlı algoritmasıyla değiştirelim. Toplam süre
+      \[ p(n) + p(n) \cdot q(p(n)), \]
+      bir polinomdur. Dolayısıyla \(L_1 \in \mathrm{P}\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">585</span>
+      \(M_1\): \(L_1\) için \(L_2\)-çağıran (\(p\) zaman, \(\le p\) çağrı); \(M_2\): \(L_2\) için \(L_3\)-çağıran (\(q\) zaman, \(\le q\) çağrı). \(M_1\)'deki her \(L_2\)-çağrısını \(M_2\)'nin bir kopyasıyla değiştirin. Sorgular \(\le p(n)\) boyunda olduğundan her kopya \(q(p(n))\) zaman alır ve \(\le q(p(n))\) kez \(L_3\)'ü çağırır. Toplam: çağrılar hariç \(p(n) + p(n)\,q(p(n))\) zaman, en çok \(p(n)\,q(p(n))\) çağrı — ikisi de polinom. Dolayısıyla \(L_1 \le_{\mathrm{P}}^{\mathrm{T}} L_3\).</div>
+  </section>
+
+  <section>
+    <h2>POA Problem 584, 586 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+    <div class="kutu cozum"><span class="kutu-baslik">584</span>
+      \(L_2 \in \mathrm{P}\) olduğunu varsayalım ve \(L_1 \in \mathrm{NP}\) olsun. Hipotez gereği \(L_1 \le_{\mathrm{P}}^{\mathrm{T}} L_2\); Problem 583'e göre \(L_1 \in \mathrm{P}\). Dolayısıyla \(\mathrm{NP} \subseteq \mathrm{P}\), yani \(\mathrm{P} = \mathrm{NP}\). \(L_2 \in \mathrm{NP}\) olduğundan \(L_2\) NP-tamdır. (Ders notlarındaki ispatın aynısı; yalnızca Gözlem 1 yerine 583 kullanıldı.)</div>
+    <div class="kutu cozum"><span class="kutu-baslik">586</span>
+      \(L_3 \in \mathrm{NP}\) olduğu verilmiş. \(L_3 \in \mathrm{P}\) olduğunu varsayalım. \(L_2 \le_{\mathrm{P}}^{\mathrm{T}} L_3\) olduğundan Problem 583'e göre \(L_2 \in \mathrm{P}\); \(L_2\) NP-tam olduğundan \(\mathrm{P} = \mathrm{NP}\). Dolayısıyla \(L_3\) NP-tamdır.
+      <p class="kucuk">Güçlü tanımla (“her \(L_1 \in \mathrm{NP}\) için \(L_1 \le_{\mathrm{P}}^{\mathrm{T}} L_3\)”) de geçerlidir: \(L_1 \le_{\mathrm{P}}^{\mathrm{T}} L_2 \le_{\mathrm{P}}^{\mathrm{T}} L_3\) ve 585'teki geçişlilik.</p></div>
+    <div class="kutu uyari fragment"><span class="kutu-baslik">İnce nokta <span class="etiket ek">Ek</span></span>Cook indirgemeleriyle tanımlanan NP-tamlık, Karp'ınkinden <em>daha geniş</em> olabilir. Ama “P'de ise P = NP” özelliği her ikisinde de geçerlidir — algoritmacı için önemli olan da budur.</div>
+  </section>
+
+  <section>
+    <h2>Öz-indirgenebilirlik: SAT1 ve SAT2 <span class="etiket poa">POA 12.2</span></h2>
+    <p>Sağlanabilirlik probleminin şu iki sürümünü ele alın:</p>
+    <div class="iki-sutun">
+      <div class="kutu tanim"><span class="kutu-baslik">SAT1</span><strong>Örnek:</strong> Bir \(\phi\) Boole formülü.<br><strong>Soru:</strong> \(\phi\)'yi doğru yapan bir doğruluk ataması var mıdır?</div>
+      <div class="kutu tanim"><span class="kutu-baslik">SAT2</span><strong>Örnek:</strong> Bir \(\phi\) Boole formülü.<br><strong>Çıktı:</strong> Varsa, \(\phi\)'yi doğru yapan bir doğruluk ataması.</div>
+    </div>
+    <p>Birincisi sağlanabilirliğin karar problemidir; ikincisi ise bir çözümün kurulmasını gerektirir. Açıktır ki karar problemi, çözüm problemine Cook-indirgenebilir. Mike Paterson'ın ortaya attığı <strong>öz-indirgenebilirlik</strong> (self-reducibility) terimi, tersinin de doğru olduğu problemleri tanımlamak için kullanılır.</p>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 587 <span class="etiket poa">POA 12.2</span></span>SAT2 \(\le_{\mathrm{P}}^{\mathrm{T}}\) SAT1 olduğunu gösterin.</div>
+  </section>
+
+  <section>
+    <h2>POA Problem 587 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+      <pre class="yalanci-kod"><code class="nohighlight">SAT2(φ, n)          // φ'nin değişkenleri x_1, ..., x_n
+1  if SAT1(φ) == FALSE
+2      return "atama yok"
+3  for i = 1 to n
+4      if SAT1(φ[x_i = 1]) == TRUE
+5          φ = φ[x_i = 1];  a_i = 1
+6      else φ = φ[x_i = 0];  a_i = 0
+7  return ⟨a_1, ..., a_n⟩</code></pre>
+      <p><strong>Değişmez:</strong> her adımdan sonra \(\phi\) (ilk \(i\) değişken sabitlenmiş) sağlanabilirdir. Başta doğru (ilk test). \(\phi[x_i := 1]\) sağlanamıyorsa, \(\phi\) sağlanabilir olduğundan sağlayan her atamada \(x_i = 0\)'dır; yani \(\phi[x_i := 0]\) sağlanabilir. Sonda tüm değişkenler sabittir ve formül sağlanabilir \(\Rightarrow\) \((a_1, \ldots, a_n)\) \(\phi\)'yi sağlar.</p>
+      <p><strong>Maliyet:</strong> \(n + 1\) çağrı; yerine koyma (ve sadeleştirme: doğru literalli cümleyi sil, yanlış literali sil) \(O(|\phi|)\). Toplam \(O(n|\phi|)\) + çağrılar.</p></div>
+  </section>
+
+  <section>
+    <h2>C: öz-indirgeme ile atama bulma <span class="etiket ek">Ek</span></h2>
+    <div class="c-editor" data-ad="sat2_oz_indirgeme.c" data-yukseklik="400">
+<script type="text/x-c">
+/* Kaynak: POA Problem 587 */
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <time.h>
+
+/* SAT2 <=_T SAT1: yalnizca evet/hayir diyen bir SAT1 "kahini" ile
+   saglayan atamayi bulma (oz-indirgenebilirlik). */
+int32_t n, m, L[200][10], k[200], sabit[31], cagri = 0;  /* sabit: -1 serbest */
+
+int32_t saglar(int64_t a)
+{
+    for (int c = 0; c < m; c++) {
+        int32_t s = 0;
+        for (int j = 0; j < k[c] && !s; j++) {
+            int32_t v = abs(L[c][j]), d = (a >> (v - 1)) & 1;
+            s = L[c][j] > 0 ? d : !d;
+        }
+        if (!s) return 0;
+    }
+    return 1;
+}
+
+/* KAHIN (SAT1): sabitlenmis degiskenler yerine konmus formul
+   saglanabilir mi? Burada kaba kuvvetle; P = NP olsaydi polinom. */
+int32_t sat1(void)
+{
+    cagri++;
+    for (int64_t a = 0; a < (INT64_C(1) << n); a++) {
+        int32_t uyar = 1;
+        for (int v = 1; v <= n && uyar; v++)
+            if (sabit[v] != -1 && ((a >> (v - 1)) & 1) != sabit[v]) uyar = 0;
+        if (uyar && saglar(a)) return 1;
+    }
+    return 0;
+}
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    if (scanf("%d %d", &n, &m) != 2 || n > 30 || m > 200) return 1;
+    for (int c = 0; c < m; c++) {
+        int32_t x;
+        while (scanf("%d", &x) == 1 && x != 0 && k[c] < 10) L[c][k[c]++] = x;
+    }
+    double t0 = simdi_us();
+    for (int v = 1; v <= n; v++) sabit[v] = -1;
+    if (!sat1()) {
+        printf("Sağlanamaz (1 çağrı)\n");
+        printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+        return 0;
+    }
+    for (int v = 1; v <= n; v++) {     /* x_v = 1 dene; olmazsa 0 */
+        sabit[v] = 1;
+        if (!sat1()) sabit[v] = 0;
+        printf("x%d = %d\n", v, sabit[v]);
+    }
+    printf("Kahin çağrısı: %d (= n + 1)\n", cagri);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">4 5
+1 2 0
+-1 3 0
+-2 -3 0
+-3 4 0
+-4 -1 0</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span><code>sat1</code> burada bir “kahin”dir (oracle): kaba kuvvetle çalışır, ama indirgeme onun içine hiç bakmaz — yalnızca evet/hayır yanıtını kullanır. Kahin çağrı sayısının her girdide \(n + 1\)'i aşmadığını gözleyin.</div>
+  </section>
+
+  <section>
+    <h2>TSP sürümleri <span class="etiket poa">POA 12.2</span></h2>
+    <p>Gezgin satıcı probleminin şu değişkelerini ele alın:</p>
+    <div class="kutu tanim"><span class="kutu-baslik">TSP1</span><strong>Örnek:</strong> Kenarlarında pozitif maliyetler olan yönlü bir \(G\) çizgesi ve pozitif bir \(B\) tamsayısı. <strong>Soru:</strong> \(G\)'de maliyeti en çok \(B\) olan bir Hamilton çevrimi var mıdır?</div>
+    <div class="kutu tanim"><span class="kutu-baslik">TSP2</span><strong>Örnek:</strong> Aynı. <strong>Çıktı:</strong> Varsa, \(G\)'de maliyeti en çok \(B\) olan bir Hamilton çevrimi.</div>
+    <div class="kutu tanim"><span class="kutu-baslik">TSP3</span><strong>Örnek:</strong> Aynı. <strong>Çıktı:</strong> Varsa, \(G\)'de en küçük maliyetli bir Hamilton çevrimi.</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 588–590 <span class="etiket poa">POA 12.2</span></span>
+      <strong>588.</strong> TSP2 \(\le_{\mathrm{P}}^{\mathrm{T}}\) TSP1 olduğunu kanıtlayın. <strong>589.</strong> TSP3 \(\le_{\mathrm{P}}^{\mathrm{T}}\) TSP2 olduğunu kanıtlayın. <strong>590.</strong> “\(\le_{\mathrm{P}}^{\mathrm{T}}\)”nin geçişli olduğunu kullanmadan, TSP3 \(\le_{\mathrm{P}}^{\mathrm{T}}\) TSP1 olduğunu doğrudan kanıtlayın.</div>
+  </section>
+
+  <section>
+    <h2>POA Problem 588 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır. Maliyetlerin tamsayı olduğunu varsayıyoruz.</p>
+    <div class="kutu cozum"><span class="kutu-baslik">Kenar silme</span>
+      <pre class="yalanci-kod"><code class="nohighlight">TSP2(G, B)
+1  if TSP1(G, B) == FALSE
+2      return "yok"
+3  for each edge e ∈ G.E
+4      if TSP1(G − e, B) == TRUE
+5          G = G − e        // e gereksiz: sil
+6  return G   // kalan kenarlar tam olarak bir Hamilton çevrimi</code></pre>
+      <p><strong>Değişmez:</strong> \(G\)'de maliyeti \(\le B\) olan bir Hamilton çevrimi vardır (yalnızca bunu koruyan silmeler yapılır).</p>
+      <p><strong>Sonda \(G\) bir çevrimdir:</strong> son \(G^*\)'da maliyeti \(\le B\) olan bir \(H\) çevrimi var. \(H\)'de olmayan bir \(e \in G^*\) kenarı olsaydı: \(e\) sınandığında o anki çizge \(G_t \supseteq G^*\) idi ve \(G_t - e \supseteq H\), yani TSP1 “evet” derdi ve \(e\) silinirdi. Çelişki. Dolayısıyla \(G^* = H\).</p>
+      <p><strong>Maliyet:</strong> \(|E| + 1\) çağrı, \(O(|E|)\) ek iş — polinom.</p></div>
+  </section>
+
+  <section>
+    <h2>POA Problem 589, 590 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+    <div class="kutu cozum"><span class="kutu-baslik">589: ikili arama</span>
+      \(W = \sum_e c(e)\) olsun; her Hamilton çevriminin maliyeti \([1, W]\)'dadır. TSP2\((G, W)\) çevrim döndürmezse “yok”. Değilse en küçük maliyet \(B^*\), “TSP2\((G, B)\) bir çevrim döndürür” yüklemi \(B\)'de monoton olduğundan \([1, W]\) üzerinde <strong>ikili arama</strong> ile bulunur: \(\lceil \lg W \rceil\) çağrı. TSP2\((G, B^*)\)'nin döndürdüğü çevrimin maliyeti \(\le B^*\), dolayısıyla tam \(B^*\): en küçüktür. Girdi boyu \(\ge \lg W\) olduğundan çağrı sayısı polinomdur.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">590: doğrudan</span>
+      TSP1 ile aynı ikili aramayla \(B^*\)'yı bul (\(O(\lg W)\) çağrı); sonra 588'deki kenar silmeyi \(B = B^*\) ile uygula (\(|E| + 1\) çağrı). Kalan çevrim maliyeti \(\le B^*\) olan, yani en küçük maliyetli bir Hamilton çevrimidir. Toplam \(O(|E| + \lg W)\) çağrı.</div>
+    <p class="kucuk fragment"><span class="etiket ek">Ek</span> Uyarı: \(B\)'yi \(1, 2, 3, \ldots\) diye doğrusal aramak \(W\) çağrı gerektirir — girdi boyunda <strong>üstel</strong>! (Sırt çantasındaki sözde-polinom tuzağının aynısı.)</p>
+  </section>
+
+
+  <section>
+    <h2>12.3 Yanlış Nerede? <span class="etiket poa">POA 12.3</span></h2>
+    <p>Bilim insanları 1970'lerin başından beri \(\mathrm{P} = \mathrm{NP}\) olduğunu ya kanıtlamaya ya da çürütmeye çalışıyor. Bu açık problem hızla günümüzün önde gelen matematik problemlerinden biri olma yolundadır (Fermat'nın son teoremi ve Riemann hipoteziyle aynı ligde). Her yıl \(\mathrm{P} = \mathrm{NP}\) olduğuna dair birkaç yanlış ispat duyuruluyor. \(\mathrm{P} = \mathrm{NP}\) olduğuna dair aşağıdaki ispatlarda yanlış olan nedir?</p>
+    <p class="kucuk">(Errata ile düzeltilmiştir: kitapta “Reimann” diye yanlış yazılmıştır, doğrusu Riemann. Errata ayrıca Fermat'nın son teoreminin bu arada kanıtlanmış olabileceğini not eder — A. Wiles, 1995.)</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 591 <span class="etiket poa">POA 12.3</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 591 <span class="etiket poa">POA 12.3</span></span>
+      Baskın küme problemi (dominating set; bkz. Problem 523), baskın kümenin <strong>bağlantılı</strong> olması istendiğinde de NP-tam kalır (bkz. örneğin Garey ve Johnson). Bir genişlik-öncelikli arama (BFS) ağacının iç düğümleri bağlantılı bir baskın küme oluşturur. \(n\) düğümlü ve \(e\) kenarlı bir \(G = (V, E)\) çizgesinin her \(v\) düğümü için, \(v\) köklü BFS ağacını \(O(n + e)\) zamanda bulun. Sonra en az sayıda iç düğümü olan ağacı seçin. Bunlar, \(O(ne + n^2)\) zamanda bulunmuş en küçük boyutlu bir bağlantılı baskın küme oluşturur. Dolayısıyla \(\mathrm{P} = \mathrm{NP}\).</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">Yorum (POA)</span>Bu problem 1994'te B. Chitturi ile bir sohbetten çıktı.</div>
+  </section>
+
+  <section>
+    <h2>POA Problem 591 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır. (Baskın küme: her düğüm ya kümededir ya da kümedeki bir düğüme komşudur.)</p>
+    <div class="iki-sutun genis-sol">
+      <div class="kutu cozum"><span class="kutu-baslik">Hata</span>
+        Doğru olan: her BFS ağacının iç düğümleri bağlantılı bir baskın kümedir. <strong>Yanlış</strong> olan: en küçük bağlantılı baskın kümenin bir BFS ağacının iç düğümleri olduğu. En küçük kümeyi içeren kapsayan ağaç genellikle bir <em>en kısa yollar</em> ağacı değildir.
+        <p><strong>Karşı örnek</strong> (yanda): \(\{a, b, c, d\}\) bağlantılı ve baskındır (boy 4). Ama 9 kökün <em>her biri</em> ve her BFS ağacı için en az 5 iç düğüm çıkar (bilgisayarla tüm seçenekler denendi). Örn. kök \(b\): \(d\) ve \(w\) aynı düzeyde (2) olduğundan \(w\)'nin ebeveyni \(e\) olmak zorundadır; iç düğümler \(\{b, a, c, d, e\}\).</p></div>
+      <svg class="sekil" viewBox="0 0 420 260" width="400"><defs><marker id="ok-cds" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#12355b"/></marker></defs><line x1="60" y1="120" x2="160" y2="120" stroke="#12355b" stroke-width="2"/><line x1="160" y1="120" x2="260" y2="120" stroke="#12355b" stroke-width="2"/><line x1="260" y1="120" x2="360" y2="120" stroke="#12355b" stroke-width="2"/><line x1="210" y1="230" x2="160" y2="120" stroke="#12355b" stroke-width="2"/><line x1="210" y1="230" x2="260" y2="120" stroke="#12355b" stroke-width="2"/><line x1="210" y1="230" x2="90" y2="220" stroke="#12355b" stroke-width="2"/><line x1="210" y1="230" x2="330" y2="220" stroke="#12355b" stroke-width="2"/><line x1="90" y1="220" x2="60" y2="120" stroke="#12355b" stroke-width="2"/><line x1="330" y1="220" x2="360" y2="120" stroke="#12355b" stroke-width="2"/><line x1="60" y1="120" x2="60" y2="30" stroke="#12355b" stroke-width="2"/><line x1="360" y1="120" x2="360" y2="30" stroke="#12355b" stroke-width="2"/><circle cx="60" cy="120" r="16" fill="#f0cdc9" stroke="#12355b" stroke-width="2"/><text x="60" y="120" text-anchor="middle" dominant-baseline="central" font-size="15" fill="#12355b" >a</text><circle cx="160" cy="120" r="16" fill="#f0cdc9" stroke="#12355b" stroke-width="2"/><text x="160" y="120" text-anchor="middle" dominant-baseline="central" font-size="15" fill="#12355b" >b</text><circle cx="260" cy="120" r="16" fill="#f0cdc9" stroke="#12355b" stroke-width="2"/><text x="260" y="120" text-anchor="middle" dominant-baseline="central" font-size="15" fill="#12355b" >c</text><circle cx="360" cy="120" r="16" fill="#f0cdc9" stroke="#12355b" stroke-width="2"/><text x="360" y="120" text-anchor="middle" dominant-baseline="central" font-size="15" fill="#12355b" >d</text><circle cx="210" cy="230" r="16" fill="#fff" stroke="#12355b" stroke-width="2"/><text x="210" y="230" text-anchor="middle" dominant-baseline="central" font-size="15" fill="#12355b" >e</text><circle cx="90" cy="220" r="16" fill="#fff" stroke="#12355b" stroke-width="2"/><text x="90" y="220" text-anchor="middle" dominant-baseline="central" font-size="15" fill="#12355b" >u</text><circle cx="330" cy="220" r="16" fill="#fff" stroke="#12355b" stroke-width="2"/><text x="330" y="220" text-anchor="middle" dominant-baseline="central" font-size="15" fill="#12355b" >w</text><circle cx="60" cy="30" r="16" fill="#fff" stroke="#12355b" stroke-width="2"/><text x="60" y="30" text-anchor="middle" dominant-baseline="central" font-size="15" fill="#12355b" >a'</text><circle cx="360" cy="30" r="16" fill="#fff" stroke="#12355b" stroke-width="2"/><text x="360" y="30" text-anchor="middle" dominant-baseline="central" font-size="15" fill="#12355b" >d'</text></svg>
+    </div>
+    <p class="kucuk">Ayrıca bir kökten birden çok BFS ağacı vardır; algoritma birini keyfi seçer — en iyisini seçse bile yukarıdaki örnek başarısızdır.</p>
+  </section>
+
+  <section class="sik">
+    <h2>POA Problem 592 <span class="etiket poa">POA 12.3</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 592</span>
+      3-CNF-SAT'ın NP-tam olduğu biliniyor. Cümle başına en çok üç literal olan, CNF'de bir Boole formülü verildiğinde, dağılma yasasını kullanarak DNF'de eşdeğer bir formül kurun. Örneğin
+      \[ (x_1 \lor x_2 \lor x_3) \land (\overline{x}_1 \lor \overline{x}_2) = (x_1 \land \overline{x}_2) \lor (x_2 \land \overline{x}_1) \lor (x_3 \land \overline{x}_1) \lor (x_3 \land \overline{x}_2). \]
+      DNF-SAT \(\in \mathrm{P}\) olduğundan (bkz. Problem 580), yeni formül, dolayısıyla eski formül için sağlayan bir atama polinom zamanda bulunabilir. Bu, 3-CNF-SAT \(\in \mathrm{P}\), dolayısıyla \(\mathrm{P} = \mathrm{NP}\) olduğunu gösterir.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>
+      <span class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</span><br>
+      Hata: dağılma yasası formülü <strong>üstel olarak büyütür</strong>. \(m\) cümlenin her biri 3 literalliyse açılım her cümleden bir literal seçerek \(3^m\) monom üretir (\(x \land \overline{x}\) içerenler atılsa bile çoğu kalır). Örneğin \((x_1 \lor y_1 \lor z_1) \land \cdots \land (x_m \lor y_m \lor z_m)\) (\(3m\) farklı değişken) için eşdeğer her DNF en az \(3^m\) monom içerir: her monom, her cümleden bir literali <em>içermek</em> zorundadır (yoksa o cümleyi yanlış yapan bir atama monomu doğru yapardı). DNF-SAT girdi boyunda polinomdur, ama girdi artık \(3^m\) boyundadır: toplam süre üstel.</div>
+  </section>
+
+  <section class="sik">
+    <h2>POA Problem 593 <span class="etiket poa">POA 12.3</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 593 <span class="kucuk">(Gösterim CLRS'ye uyarlanmıştır: KNAPSACK = CLRS'nin SUBSET-SUM'ı)</span></span>
+      Sırt çantası problemi şöyle tanımlanır — <strong>KNAPSACK</strong>: <em>Örnek:</em> Pozitif tamsayılar \(s_1, s_2, \ldots, s_n, S\). <em>Soru:</em> \(\sum_{i \in X} s_i = S\) olacak biçimde bir \(X \subseteq \{1, 2, \ldots, n\}\) var mıdır?
+      <p>KNAPSACK'in NP-tam olduğu biliniyor. Ancak Bölüm 8.2'de sırt çantası problemi için \(O(nS)\) zamanda çalışan bir dinamik programlama algoritması gördük. Dolayısıyla KNAPSACK \(\in \mathrm{P}\), dolayısıyla \(\mathrm{P} = \mathrm{NP}\).</p></div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>
+      <span class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</span><br>
+      Hata: \(O(nS)\), girdi boyunda polinom <strong>değildir</strong>. Standart kodlamada \(S\), \(b = \lceil \lg (S+1) \rceil\) bitle yazılır; girdi boyu \(N \approx (n+1) b\). Ama \(S\) değeri \(2^b\)'ye kadar çıkabilir: \(O(nS) = O(n \, 2^{b})\), \(N\)'de üsteldir. Örneğin \(n\) tane \(n\)-bitlik sayıda girdi \(O(n^2)\) bittir, ama tablo \(n \cdot 2^n\) hücrelidir. Bu tür algoritmalara <strong>sözde polinom</strong> (pseudo-polynomial) denir: sayılar küçükken (ör. \(S \le n^3\)) gerçekten polinomdur. Yalnızca sayılar \(S\) birli (unary) kodlansaydı polinom olurdu — ama bu, standart kodlamada yasakladığımız <strong>üstel dolgu</strong>dur!</div>
+  </section>
+
+  <section class="kaydir">
+    <h2>POA Problem 594 <span class="etiket poa">POA 12.3</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 594 (1/2)</span>
+      <strong>Bölünmüş Turing makinesi</strong> (split Turing machine), girdinin ve hesaplamanın her birinin iki parçaya bölündüğü bir Turing makinesi değişkesidir. Hesaplamanın birinci parçası (bir Turing makinesi kullanan) yalnızca girdinin birinci parçasına erişir; hesaplamanın ikinci parçası (Boole formülü değerlendirmesi kullanan) hem girdinin ikinci parçasına hem de hesaplamanın birinci parçasının çıktısına erişir. Girdinin birinci parçası, standart bir Turing makinesine olağan biçimde sunulan bir bit dizgisi ile birlikte, bir \(k\) doğal sayısının birli (unary) gösterimidir. Turing makinesi olağan biçimde hesaplar ve tam olarak \(k\) bitlik bir çıktı üretir. Girdinin ikinci parçası, Garey ve Johnson'ın standart kodlama şemasıyla bir Boole formülünün kodlamasıdır.
+      <p>Deterministik bir bölünmüş Turing makinesi \(M\), \(x \in \mathbb{B}^n\), \(y \in \mathbb{B}^m\) olmak üzere bir \(x\#y\) girdi dizgisini, ancak ve ancak \(y\), \(k\) değişkenli bir \(\phi\) Boole formülünün kodlamasıysa ve \(M\), \(x\#1^k\) girdisinde \(\phi\) için sağlayan bir atama çıkarıyorsa <strong>kabul eder</strong>. Deterministik bölünmüş bir \(M\)'nin \(x\#y\) girdisindeki hesaplamasının süresi, \(M\)'nin \(x\#1^k\) girdisinde attığı adım sayısıdır. \(M\)'nin zaman karmaşıklığı:</p>
+      \[ T_M(n, m) = \max\{t \mid \exists\, x\#y,\ x \in \mathbb{B}^n,\ y \in \mathbb{B}^m,\ y\ \text{k değişkenli bir formülü kodlar ve } M \text{'nin } x\#1^k \text{ üzerindeki hesabı } t \text{ sürer}\}. \]
+      <p>Deterministik olmayan bölünmüş bir \(M\), \(x\#y\)'yi ancak ve ancak \(y\), \(k\) değişkenli bir \(\phi\)'nin kodlamasıysa ve \(M\)'nin \(x\#1^k\) üzerindeki <em>bazı</em> hesaplamaları \(\phi\) için sağlayan bir atama çıkarıyorsa kabul eder. Hesaplama süresi, \(M\)'nin tüm kabul eden hesaplamaları üzerinden \(x\#1^k\)'daki adım sayılarının en küçüğüdür. Zaman karmaşıklığı:</p>
+      \[ T_M(n, m) = \max\big(\{1\} \cup \{t \mid \exists\, x\#y \ldots,\ M,\ x\#1^k\text{'yı } t \text{ zamanda kabul eder}\}\big). \]
+    </div>
+    <p class="kucuk">(Kitapta deterministik olmayan paragrafta “The time taken by a computation of a <em>deterministic</em> split Turing machine” yazılmıştır; bağlamdan “deterministik olmayan” olmalıdır. <span class="etiket ek">Ek</span>)</p>
+  </section>
+
+  <section class="kaydir">
+    <h2>POA Problem 594 (devam) <span class="etiket poa">POA 12.3</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 594 (2/2)</span>
+      Bir bölünmüş Turing makinesi \(M\), her \(m, n \ge 1\) için \(T_M(n, m) \le p(n, m)\) olan bir \(p\) polinomu varsa polinom zamanda çalışır. split-P sınıfı, deterministik bölünmüş Turing makinelerince polinom zamanda kabul edilen dillerin kümesi; split-NP ise deterministik olmayan bölünmüş makinelerce polinom zamanda kabul edilen dillerin kümesidir.
+      <p><strong>split-P \(\ne\) split-NP</strong> olduğunu iddia ediyoruz. İspat: \(y\)'nin sağlanabilir bir \(\phi\) formülünün kodlaması olduğu \(\varepsilon\#y\) dizgilerinden oluşan \(S\) dilini ele alın. Açıktır ki \(S \in\) split-NP, çünkü \(k\), \(\phi\)'deki değişken sayısı olmak üzere \(\varepsilon\#1^k\) girdisindeki Turing makinesinin yalnızca \(k\) bitlik bir çıktı tahmin etmesi gerekir; bunu \(k\)'da doğrusal, dolayısıyla \(y\)'nin bit sayısında doğrusal zamanda yapabilir. Ancak \(S\) split-P'de olamaz; çünkü hesaplamanın deterministik parçası yalnızca \(\phi\)'deki değişken sayısına erişir ve bu yüzden iki değişkenli \(x_1 \land x_2\) ve \(\overline{x}_1 \land \overline{x}_2\) formülleri için aynı çıktıyı vermek zorundadır. Bu formüllerin ikisi de sağlanabilirdir, ama ikisini birden sağlayan bir atama olmadığından, her deterministik bölünmüş Turing makinesi bunlardan birinde hata yapmalıdır. Böylece \(S \in\) split-NP ve \(S \notin\) split-P, dolayısıyla split-P \(\ne\) split-NP.</p>
+      <p>Şimdi \(\mathrm{P} =\) split-P olduğunu görmek kolaydır. \(\mathrm{P} \subseteq\) split-P'yi görmek için, \(L \in \mathrm{P}\)'nin ikili kodlandığını varsayın ve \(L\)'nin her üyesine özdeşlik formülünü kodlayan sabit bir dizgi ekleyin. Açıktır ki bu split-P'nin bir üyesidir. split-P \(\subseteq \mathrm{P}\)'yi görmek için, deterministik bir Turing makinesinin bölünmüş bir makineyi, Turing makinesi parçasını benzetip sonra Boole formülünü elde edilen sonuç üzerinde değerlendirerek polinom ek yükle benzetebileceğine dikkat edin. Bu \(\mathrm{P} =\) split-P demektir; benzer biçimde \(\mathrm{NP} =\) split-NP gösterilebilir. Dolayısıyla \(\mathrm{P} =\) split-P \(\ne\) split-NP \(= \mathrm{NP}\).</p></div>
+    <div class="kutu ipucu"><span class="kutu-baslik">İpucu (POA)</span>Bu ispatın pek çok ayrıntısı eksik. Çoğu doğrudur. En az biri yanlıştır. Hangisi olduğunu bulmak size kalmış.</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA)</span>1993'te ateşli bir hastalık sırasında gördüğüm bir rüyada \(\mathrm{P} \ne \mathrm{NP}\)'yi kanıtlamayı başardığımı hayal ettim; ispat buydu. Gece saat 3'te uyandım ve ispatın yanlış olduğunu hemen anladım (o kadar da hasta değildim!).</div>
+    <p class="kucuk">(Metin çıkarımında eşitsizlik işaretleri kaybolduğu için problem cümlesi “P = NP” gibi görünür; doğrusu kanıtlanmaya çalışılan \(\mathrm{P} \ne \mathrm{NP}\)'dir.)</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 594 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+    <div class="kutu cozum"><span class="kutu-baslik">Hatalı adım: “\(\mathrm{P} \subseteq\) split-P”</span>
+      <ul>
+        <li>split-P \(\ne\) split-NP kısmı doğrudur; split-P \(\subseteq \mathrm{P}\) ve split-NP \(\subseteq \mathrm{NP}\) (benzetimle) de doğrudur.</li>
+        <li>Ama “her \(L \in \mathrm{P}\) dizgisine sabit bir formül eklemek” \(L\)'yi değil, <em>başka bir</em> dili (\(L' = \{x\#y_0 \mid x \in L\}\)) split-P'ye koyar. Asıl sorun, bölünmüş makinede formül kısmını deterministik parçanın <strong>göremeyeceğidir</strong>: girdinin <em>ikinci</em> yarısına bağlı kararlar split-P'de alınamaz.</li>
+        <li><strong>Karşı örnek:</strong> \(T = \{\varepsilon\#y \mid y\), en çok 2 değişkenli sağlanabilir bir formül\(\}\). \(T \in \mathrm{P}\) (en çok 4 atamayı dene), ama 594'teki argümanın aynısıyla (\(x_1 \land x_2\) ve \(\overline{x}_1 \land \overline{x}_2\)) \(T \notin\) split-P. Dolayısıyla \(\mathrm{P} \not\subseteq\) split-P.</li>
+        <li>Kanıtlanan tek şey: \(S \in\) split-NP \(\setminus\) split-P. \(S \in \mathrm{NP}\) olduğu doğrudur, ama \(S \notin \mathrm{P}\) çıkmaz: \(S\) aslında SAT'tır ve \(S \in \mathrm{P} \iff \mathrm{P} = \mathrm{NP}\). Zincir, \(\mathrm{P} =\) split-P eşitliği olmadan çöker.</li>
+      </ul></div>
+  </section>
+
+  <section>
+    <h2>12.4 Devreler (Circuits) <span class="etiket poa">POA 12.4</span></h2>
+    <p>Bir <strong>mimari</strong> (architecture), kapı fonksiyonları belirtilmemiş sonlu bir birleşimsel devredir (yani geri besleme döngüsü olmadan kurulmuş bir devre). Bir mimari için bir <strong>görev</strong> (task) bir girdi-çıktı çiftidir; bir <strong>görev kümesi</strong> sonlu bir görevler kümesidir. <strong>Yükleme problemi</strong> (loading problem) şudur: bir mimari ve bir görev kümesi verildiğinde, devrenin görev kümesindeki her girdi için doğru çıktıyı vermesini sağlayan kapı fonksiyonlarını bulun. Aşağıdaki sorular yükleme probleminin karar sürümüyle ilgilidir: böyle fonksiyonların <em>var olup olmadığına</em> karar verin. Bu bölümdeki problemler Parberry'den [63] alınmıştır.</p>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 595–598</span>
+      <strong>595.</strong> Yükleme probleminin NP-tam olduğunu gösterin.
+      <strong>596.</strong> Derinliği 2 olan devreler için yükleme probleminin NP-tam olduğunu gösterin.
+      <strong>597.</strong> Giriş yelpazesi (fan-in) 3 olan devreler için yükleme probleminin NP-tam olduğunu gösterin.
+      <strong>598.</strong> Düğüm fonksiyonları literallerin veya'ları ve ve'leri olan devreler için yükleme probleminin, yalnızca <strong>dört düğümlü</strong> devreler için bile NP-tam olduğunu gösterin.</div>
+  </section>
+
+  <section>
+    <h2>595–598: kitabın notları <span class="etiket poa">POA 12.8–12.9</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">“Çözümler” (POA 12.8) — Errata ile düzeltilmiştir</span>
+      <p><strong>595–597.</strong> Bu problemlerin bir çözümü Judd'da [41] bulunabilir.</p>
+      <p><strong>598.</strong> Bu problemin bir çözümü Parberry'de [61] bulunabilir.</p>
+      <p class="kucuk">Errata: “Bunlar gerçekte çözüm değil, yalnızca kaynakça notlarıdır; belki Yorumlar bölümüne taşınmalıydı.”</p></div>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA) — 595</span>Yükleme probleminin değişkelerinin karmaşıklığı hakkında daha fazla bilgi için Judd [39, 40, 42], Lin ve Vitter [53] ile Blum ve Rivest [12, 13]'e de bakın.</div>
+    <div class="kutu ornek fragment"><span class="kutu-baslik">NP'ye üyelik (ince nokta) <span class="etiket ek">Ek</span></span>
+      Sertifika = kapı fonksiyonları. Ama \(k\) girişli bir kapının doğruluk tablosu \(2^k\) bittir — fan-in büyükse sertifika üstel olur! Çözüm: her kapı için tabloyu yalnızca görev kümesindeki girdilerde <em>gerçekten oluşan</em> giriş vektörleri için ver (görev başına en çok bir satır). Denetim: her görevde devreyi topolojik sırayla değerlendir, tutarlılığı ve çıktıyı kontrol et — polinom. Zorluk kısmı (indirgeme) Judd'un çalışmasındadır (Blum–Rivest: 3 düğümlü sinir ağı eğitimi NP-tamdır).</div>
+  </section>
+
+  <section>
+    <h2>Döngülü devreler: SNN <span class="etiket poa">POA 12.4</span></h2>
+    <p>Bir <strong>döngülü devre</strong> (cyclic circuit), çevrim içerebilen bir kapılar ağıdır. Zaman kesiklidir ve her adımda kapılardan bir ya da daha fazlası girişlerini okur ve yeni bir çıktı hesaplar. Tüm bağlantılar yönlüdür ve öz-döngülere (self-loop) izin verilir. Kapı fonksiyonları ve, veya ve tümleme ile sınırlıdır. Tüm kapıların çıktısı zaman içinde sabit kalıyorsa devrenin <strong>kararlı bir konfigürasyona</strong> (stable configuration) yakınsadığı söylenir.</p>
+    <div class="kutu tanim"><span class="kutu-baslik">Kararlı Konfigürasyon Problemi (SNN)</span><strong>Örnek:</strong> Döngülü bir \(M\) devresi. <strong>Soru:</strong> \(M\)'nin kararlı bir konfigürasyonu var mıdır?</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 599–600</span><strong>599.</strong> SNN'nin NP-tam olduğunu gösterin. <strong>600.</strong> SNN'nin giriş yelpazesi 2 olan döngülü devreler için NP-tam olduğunu gösterin.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Kitabın notu (POA 12.8) — Errata ile düzeltilmiştir</span>Bu problemlerin bir çözümü Parberry'de [63] bulunabilir. <span class="kucuk">(Kitapta “this problem” yazılıdır; errata: “these problems” olmalı.)</span></div>
+  </section>
+
+  <section>
+    <h2>POA Problem 599 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır. Kararlı konfigürasyon = her kapının çıktısı, girişlerinin o anki değerlerine uygulanan fonksiyonuna eşit olan bir değer ataması (sabit nokta).</p>
+    <div class="kutu cozum"><span class="kutu-baslik">SNN ∈ NP ve SAT \(\le_{\mathrm{P}}\) SNN</span>
+      <strong>NP:</strong> sertifika = her kapıya bir bit; her kapı için \(g = f_g(\text{girişler})\) denetimi \(O(|M|)\).
+      <p><strong>Kurulum</strong> (\(\phi\) CNF, değişkenler \(x_1..x_n\)): her \(x_i\) için öz-döngülü kapı \(v_i = v_i \land v_i\) (her değeri kararlı tutar); \(\overline{v}_i = \lnot v_i\); her cümle için \(c_j = \bigvee\)(literal kapıları); \(\phi = \bigwedge_j c_j\); son olarak bir <strong>salınım</strong> parçası: \(o = \phi \lor z\), \(z = \lnot o\).</p>
+      <p class="fragment"><strong>(⇒)</strong> \(a\), \(\phi\)'yi sağlasın: \(v_i = a_i\), diğer kapılar hesaplanan değerler, \(\phi = 1\), \(o = 1\), \(z = 0\). Kontrol: \(o = 1 \lor 0 = 1\), \(z = \lnot 1 = 0\): kararlı.</p>
+      <p class="fragment"><strong>(⇐)</strong> Kararlı bir konfigürasyonda \(v\)'ler bir \(a\) ataması tanımlar; literal, cümle ve \(\phi\) kapıları kararlı olduğundan \(\phi = \phi(a)\)'dır. \(\phi(a) = 0\) olsaydı \(o = 0 \lor z = z = \lnot o\): imkânsız. Yani \(\phi(a) = 1\).</p>
+      <p class="fragment">Devre boyu \(O(|\phi|)\): polinom zaman. \(\square\)</p></div>
+  </section>
+
+  <section>
+    <h2>POA Problem 600 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+    <div class="kutu cozum"><span class="kutu-baslik">Fan-in 2</span>
+      599'daki kurulumda fan-in'i 2'den büyük olan kapılar yalnızca cümle kapıları (\(\lor\)) ve \(\phi\) kapısıdır (\(\land\)). \(k\) girişli bir \(\lor\) (ya da \(\land\)) kapısını, \(k - 1\) adet 2-girişli kapıdan oluşan bir <strong>ağaçla</strong> değiştirin (ör. \(((\ell_1 \lor \ell_2) \lor \ell_3)\)). Ağaç kapıları döngü içermez; kararlı bir konfigürasyonda her ağaç kapısı alt ağacının gerçek \(\lor\)/\(\land\) değerini taşımak zorundadır, dolayısıyla kökün değeri özgün kapınınkine eşittir. Diğer kapılar (\(v_i\): 2 giriş öz-döngü; \(\lnot\): 1 giriş; \(o\): 2 giriş) zaten uygun. Boy en çok 2 katına çıkar; (⇒)/(⇐) ispatı aynen geçerlidir. Dolayısıyla SNN, fan-in 2 için de NP-tamdır.</div>
+  </section>
+
+
+  <section>
+    <h2>12.5 Bire-Üç 3SAT (One-in-Three 3SAT) <span class="etiket poa">POA 12.5</span></h2>
+    <p>Bire-Üç 3SAT'ın şu değişkelerini ele alın:</p>
+    <div class="kutu tanim"><span class="kutu-baslik">O3SAT1</span><strong>Örnek:</strong> Her cümlesi <strong>en çok</strong> üç literal içeren bir \(C\) cümle listesi. <strong>Soru:</strong> Her cümlenin <strong>tam olarak bir</strong> doğru literal içerdiği bir doğruluk ataması var mıdır?</div>
+    <div class="kutu tanim"><span class="kutu-baslik">O3SAT2</span><strong>Örnek:</strong> Her cümlesi <strong>tam olarak</strong> üç literal içeren bir \(C\) listesi. <strong>Soru:</strong> Aynı.</div>
+    <div class="kutu tanim"><span class="kutu-baslik">O3SAT3</span><strong>Örnek:</strong> Her cümlesi, hepsi <strong>tümlenmemiş</strong> tam olarak üç değişken içeren bir \(C\) listesi. <strong>Soru:</strong> Her cümlenin tam olarak bir doğru değişken içerdiği bir atama var mıdır?</div>
+    <p class="kucuk">O3SAT1, Schaefer'in [68] incelediği özgün sürümdür; O3SAT3 ise Garey ve Johnson'ın listelediği sürümdür. Aşağıdaki problemlerde O3SAT1'in NP-tam olduğunu varsayabilirsiniz.</p>
+  </section>
+
+  <section>
+    <h2>12.5 Problemleri <span class="etiket poa">POA 12.5</span></h2>
+    <div class="kutu tanim"><span class="kutu-baslik">Dengeli Bire-Üç 3SAT (B3SAT)</span><strong>Örnek:</strong> Her cümlesi üç değişkenden oluşan ve her değişkenin tam olarak üç cümlede geçtiği bir \(C\) listesi. <strong>Soru:</strong> Her cümlenin tam olarak bir doğru değişken içerdiği bir atama var mıdır?</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 601–603</span><strong>601.</strong> O3SAT2'nin NP-tam olduğunu kanıtlayın. <strong>602.</strong> O3SAT3'ün NP-tam olduğunu kanıtlayın. <strong>603.</strong> B3SAT'ın NP-tam olduğunu kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Kitabın notu (POA 12.8) — 603</span>Bu problemin bir çözümü Parberry'de [60] bulunabilir. Ancak indirgeme istendiği gibi O3SAT1'den değil O3SAT3'ten yapılmıştır; dolayısıyla bu ispatı tamamlamak için teknik olarak Problem 602'yi çözmeniz gerekecek. <span class="kucuk">(Errata: bu “çözüm” aslında bir kaynakça notudur.)</span></div>
+    <p class="kucuk">Ortak NP üyeliği <span class="etiket ek">Ek</span>: sertifika = atama; her cümlede doğru literal sayısını say: \(O(|C|)\). Aşağıda 601 ve 602'nin indirgemeleri.</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 601 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır. O3SAT1 \(\le_{\mathrm{P}}\) O3SAT2.</p>
+    <div class="kutu cozum"><span class="kutu-baslik">“Zorla yanlış” parçası</span>
+      Yeni değişkenler \(f, a, b\) ile \(\;G_f = (f \lor a \lor b) \land (f \lor \overline{a} \lor \overline{b})\).
+      <ul>
+        <li>\(f = 1\) ise ilk cümle \(a = b = 0\), ikincisi \(\overline{a} = \overline{b} = 0\), yani \(a = b = 1\) ister: çelişki. Yani her çözümde <strong>\(f = 0\)</strong>.</li>
+        <li>\(f = 0\), \(a = 1\), \(b = 0\) her iki cümleyi “tam bir doğru” yapar: \(G_f\) sağlanabilir.</li>
+      </ul>
+      Aynı biçimde ikinci bir \(g\) (yeni \(c, d\) ile \(G_g\)).
+      <p><strong>Dönüşüm:</strong> 3 literalli cümleler aynen; \((\ell_1 \lor \ell_2) \to (\ell_1 \lor \ell_2 \lor f)\); \((\ell) \to (\ell \lor f \lor g)\); boş cümle varsa yanıt hayırdır, sabit bir “hayır” örneği üret: \((x_1 \lor x_1 \lor x_1)\) (\(x_1 = 1\) ise üç, 0 ise sıfır doğru literal). Ayrıca \(G_f, G_g\) eklenir.</p>
+      <p><strong>Doğruluk:</strong> (⇒) özgün çözüme \(f = g = 0\), \(a = c = 1\), \(b = d = 0\) ekle: eklenen literaller yanlış olduğundan her cümlenin doğru sayısı değişmez. (⇐) her çözümde \(f = g = 0\); kısıtlama özgün cümlelerde aynı sayımı verir. Süre \(O(|C|)\).</p></div>
+  </section>
+
+  <section>
+    <h2>POA Problem 602 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır. O3SAT2 \(\le_{\mathrm{P}}\) O3SAT3 (601'e göre O3SAT2 NP-tam).</p>
+    <div class="kutu cozum"><span class="kutu-baslik">Tümleyenleri yok etmek</span>
+      <strong>Zorla-yanlış parçası (yalnız pozitif):</strong> yeni \(t, p, q, s\): \(\;(t \lor p \lor q) \land (t \lor q \lor s) \land (p \lor q \lor s)\).
+      \(t = 1\) ise \(p = q = s = 0\) ve üçüncü cümlede sıfır doğru: imkânsız. \(t = 0\) ise \(q = 1\), \(p = s = 0\) bir çözümdür. Yani her çözümde \(t = 0\).
+      <p><strong>Dönüşüm:</strong> tümlenmiş olarak geçen her \(x\) için yeni bir \(x'\) değişkeni; her \(\overline{x}\) literalini \(x'\) ile değiştir ve \((x \lor x' \lor t)\) cümlesini ekle. \(t = 0\) olduğundan bu cümle “\(x, x'\)'ten tam biri doğru”, yani \(x' = \lnot x\) demektir.</p>
+      <p><strong>Doğruluk:</strong> (⇒) özgün çözüme \(x' = \lnot x\), \(t = 0\), \(q = 1\), \(p = s = 0\) ekle: değiştirilmiş cümlelerde literal değerleri aynı kalır; yeni cümlelerin her birinde tam bir doğru var. (⇐) Her çözümde \(t = 0\) ve \(x' = \lnot x\); dolayısıyla her değiştirilmiş cümlenin doğru sayısı, özgün cümleninkine eşit (1). Sonuç: yalnız pozitif değişkenli, cümle başına tam 3 değişkenli bir örnek; boy \(O(|C| + n)\).</p></div>
+    <p class="kucuk fragment">Bu, B3SAT (603) için Parberry'nin O3SAT3'ten başlayan indirgemesiyle birlikte zinciri tamamlar: O3SAT1 \(\le_{\mathrm{P}}\) O3SAT2 \(\le_{\mathrm{P}}\) O3SAT3 \(\le_{\mathrm{P}}\) B3SAT.</p>
+  </section>
+
+  <section>
+    <h2>12.6 Çarpanlara Ayırma (Factorization) <span class="etiket poa">POA 12.6</span></h2>
+    <p>\(p_i\), \(p_1 = 2\)'den başlayarak \(i\). asal sayıyı göstersin. Çarpanlara ayırma problemi şöyle tanımlanır:</p>
+    <div class="kutu tanim"><span class="kutu-baslik">FACTORIZATION</span><strong>Örnek:</strong> Bir \(N\) doğal sayısı. <strong>Çıktı:</strong> \(N = p_1^{a_1} p_2^{a_2} \cdots p_k^{a_k}\) olacak biçimde \(1 \le i \le k\) için \((p_i, a_i)\) çiftlerinin bir listesi.</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 604</span>\(\mathrm{P} = \mathrm{NP}\) ise FACTORIZATION'ın polinom zamanda çözülebildiğini kanıtlayın.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu (POA)</span>“\(M\)'den küçük bir çarpan var mı?” problemine bir Turing indirgemesi kanıtlayın.</div>
+  </section>
+
+  <section>
+    <h2>Smarandache fonksiyonu <span class="etiket poa">POA 12.6</span></h2>
+    <p><strong>Smarandache fonksiyonu</strong> \(\eta : \N \to \N\) şöyle tanımlanır: \(\eta(k)\), \(k\)'nın \(m!\)'i tam böldüğü en küçük \(m \in \N\)'dir.</p>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 605–606</span><strong>605.</strong> FACTORIZATION polinom zamanda çözülebiliyorsa Smarandache fonksiyonunun polinom zamanda hesaplanabildiğini kanıtlayın. <strong>606.</strong> Smarandache fonksiyonu polinom zamanda hesaplanabiliyorsa FACTORIZATION'ın polinom zamanda çözülebildiğini kanıtlayın.</div>
+  </section>
+
+  <section>
+    <h2>POA Problem 604 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır. Girdi boyu \(\approx \lg N\) bittir; deneme bölmesi (\(\sqrt N\) bölme) bu yüzden <strong>üsteldir</strong>.</p>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+      \(\text{FACTOR} = \{(N, M) \mid N\text{'nin } 1 &lt; d &lt; M \text{ olan bir } d \text{ böleni var}\}\). <strong>FACTOR ∈ NP:</strong> sertifika \(d\); \(1 &lt; d &lt; M\) ve \(d \mid N\) denetimi \(O(\lg^2 N)\) bit işlemi. \(\mathrm{P} = \mathrm{NP}\) ise FACTOR'ı polinom zamanda çözen bir algoritma vardır.
+      <p><strong>Algoritma:</strong> \(N &gt; 1\) iken: \(N\)'nin en küçük \(&gt; 1\) bölenini \(p\), “\(\text{FACTOR}(N, M)\)” yüklemi \(M\)'de monoton olduğundan şöyle bul: FACTOR\((N, N)\) hayır ise \(N\) asaldır (\(p = N\)); değilse FACTOR\((N, M)\) “evet” olan en küçük \(M \in [3, N]\)'yi <strong>ikili aramayla</strong> bul ve \(p = M - 1\) al: \(O(\lg N)\) çağrı. En küçük bölen asaldır (yoksa daha küçük bir böleni olurdu). \(N \leftarrow N / p\), tekrarla.</p>
+      <p><strong>Maliyet:</strong> çarpan sayısı (katlarıyla) \(\le \lg N\): toplam \(O(\lg^2 N)\) çağrı, her biri \(\lg N\)'de polinom. Sonra aynı asalları gruplayıp \((p, a)\) çiftlerini yaz.</p></div>
+    <p class="kucuk fragment"><span class="etiket ek">Ek</span> Çıktı biçimi: liste yalnızca \(a_i &gt; 0\) olan asalları içermelidir. Tanım kelimesi kelimesine alınırsa (\(p_1, p_2, \ldots, p_k\) ardışık asallar), \(N\) büyük bir asal olduğunda çıktı \(\approx N/\ln N\) çift olur — girdi boyunda üstel!</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 605 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+      \(k = \prod_p p^{a_p}\) çarpanlarına ayrılsın (polinom zamanda, varsayım). \(v_p(m!)\) = \(m!\)'deki \(p\) üssü; <strong>Legendre</strong>: \(v_p(m!) = \sum_{i \ge 1} \lfloor m / p^i \rfloor\) (\(\log_p m\) terim).
+      <ul>
+        <li>\(k \mid m! \iff\) her \(p\) için \(v_p(m!) \ge a_p\). \(v_p(m!)\), \(m\)'de azalmayan olduğundan her \(p\) için uygun \(m\)'ler \([\eta(p^{a_p}), \infty)\) aralığıdır. Dolayısıyla \[ \eta(k) = \max_{p \mid k} \eta(p^{a_p}). \]</li>
+        <li>\(\eta(p^a)\): \(v_p((ap)!) \ge a\) olduğundan \(\eta(p^a) \in [1, ap]\). Bu aralıkta ikili arama: \(O(\lg(ap))\) adım, her adımda Legendre toplamı \(O(\lg m)\) bölme.</li>
+      </ul>
+      \(a \le \lg k\), \(p \le k\), farklı asal sayısı \(\le \lg k\): toplam süre \(\lg k\)'da polinom. (\(\eta(1) = 1\), ya da \(0 \in \N\) sayılırsa 0.)</div>
+    <p class="kucuk">Örnek: \(\eta(360) = \eta(2^3 \cdot 3^2 \cdot 5) = \max(\eta(8), \eta(9), \eta(5)) = \max(4, 6, 5) = 6\); gerçekten \(6! = 720 = 2 \cdot 360\), \(5! = 120\).</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 606 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+      <strong>Önerme 1:</strong> \(N &gt; 1\), \(m = \eta(N)\) ise \(g = \gcd(m, N) &gt; 1\). <em>İspat:</em> \(N \nmid (m-1)!\) ama \(N \mid m \cdot (m-1)!\). \(\gcd(m, N) = 1\) olsaydı \(N \mid (m-1)!\) olurdu.
+      <p><strong>Önerme 2:</strong> \(N\) bileşik ve \(N \ne 4\) ise \(\eta(N) &lt; N\). <em>İspat:</em> \(N = ab\), \(1 &lt; a \le b &lt; N\). \(a &lt; b\) ise \(a, b \le N-1\) farklı çarpanlar: \(ab \mid (N-1)!\). \(a = b = p &gt; 2\) ise \(p\) ve \(2p &lt; p^2\) farklı çarpanlar: \(2p^2 \mid (N-1)!\).</p>
+      <p><strong>Algoritma</strong> AYIR\((N)\): \(N = 1\) ise dur. \(m = \eta(N)\). \(m = N\) ise \(N\) asaldır ya da 4'tür (Önerme 2): yaz. Değilse \(g = \gcd(m, N)\); \(1 &lt; g \le m &lt; N\) (Önerme 1) — öz bir bölen. AYIR\((g)\), AYIR\((N/g)\).</p>
+      <p><strong>Maliyet:</strong> özyineleme ağacının yaprakları \(N\)'nin asal çarpanlarıdır (\(\le \lg N\) tane); iç düğümler daha az. \(O(\lg N)\) \(\eta\) çağrısı + Öklid (\(O(\lg N)\) adım): polinom.</p></div>
+  </section>
+
+  <section>
+    <h2>C: \(\eta\) kahiniyle çarpanlara ayırma <span class="etiket ek">Ek</span></h2>
+    <div class="c-editor" data-ad="eta_carpan.c" data-yukseklik="400">
+<script type="text/x-c">
+/* Kaynak: POA Problem 604–606 */
+#include <stdio.h>
+#include <stdint.h>
+#include <inttypes.h>
+#include <time.h>
+
+/* eta(N): N | m! olan en kucuk m. Burada m! mod N adim adim
+   hesaplanir (O(N) zaman); problem 606 bunun polinom zamanda
+   verildigini varsayar ve yalnizca bu "kahin"i kullanir. */
+int64_t cagri = 0;
+int64_t eta(int64_t N)
+{
+    cagri++;
+    int64_t f = 1 % N, m = 1;
+    while (f != 0) { m++; f = (f * m) % N; }
+    return m;
+}
+
+int64_t ebob(int64_t a, int64_t b) { while (b) { int64_t t = a % b; a = b; b = t; } return a; }
+
+/* N'yi asal carpanlarina ayirir (carpanlari yazdirir) */
+void ayir(int64_t N)
+{
+    if (N == 1) return;
+    int64_t m = eta(N);
+    if (m == N) {                 /* N asal ya da N = 4 */
+        if (N == 4) printf("2 2 "); else printf("%lld ", (long long)N);
+        return;
+    }
+    int64_t g = ebob(m, N);          /* 1 < g < N: ozgun bir bolen */
+    ayir(g);
+    ayir(N / g);
+}
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    int64_t N;
+    while (scanf("%" SCNd64, &N) == 1 && N >= 1) {
+        cagri = 0;
+        printf("%lld = ", (long long)N);
+        ayir(N);
+        printf("  (eta çağrısı: %lld)\n", (long long)cagri);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">360 97 1001 4 1024 999983 600851</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Buradaki <code>eta</code> kendisi \(O(N)\) sürer (\(m! \bmod N\) sıfır olana kadar), yani bütün program üsteldir. 606 yalnızca şunu söyler: \(\eta\) hızlı hesaplanabilseydi, çarpanlara ayırma da hızlı olurdu. \(N = 999983 \cdot 2\) gibi girdilerde süreyi gözleyin.</div>
+  </section>
+
+  <section>
+    <h2>Bölüm 12 için errata özeti</h2>
+    <table class="sol">
+      <tr><th>Yer (1. baskı)</th><th>Düzeltme</th><th>Bu slaytlarda</th></tr>
+      <tr><td>s. 150, 12.3 girişi</td><td>“Reimann” → <strong>Riemann</strong> (dizinde de); Fermat'nın son teoremi kanıtlanmış olabilir</td><td>12.3 girişi; ders notlarının “Ne anlama geliyor?” slaytı</td></tr>
+      <tr><td>s. 155, Çözümler</td><td>Bunlar gerçek çözüm değil, kaynakça notlarıdır (Yorumlar'a taşınmalı)</td><td>595–600, 603 notları</td></tr>
+      <tr><td>s. 155, 599–600 çözümü</td><td>“this problem” → “these problems”</td><td>SNN slaytı</td></tr>
+    </table>
+    <p class="kucuk">Errata dışında fark ettiklerimiz <span class="etiket ek">Ek</span>: (i) 12.2'deki Cook indirgemesi tanımında \(A\) ve \(B\) yer değiştirmiştir; (ii) 594'teki deterministik olmayan makine paragrafında “deterministic” yazılmıştır; (iii) ders notlarındaki CLIQUE örneğinin şekli ile formülü 3. cümlede uyuşmaz; (iv) notlardaki köşe örtüsü ispatının son cümlesinde “köşe örtüsü” yerine “bağımsız küme” olmalıdır.</p>
+  </section>
+
+
+
+
+  <section class="sik">
+    <h2>Ek Alıştırmalar <span class="etiket">Gasarch</span></h2>
+    <p>Aşağıdaki problemler POA'nın sonundaki W. Gasarch'ın ek problemlerinden (“NP-Completeness”) seçilip çevrilmiştir. Kitapta çözümleri yoktur; ödev olarak verilebilir. Bazılarına kısa ipucu/çözüm eklenmiştir.</p>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma 1 (Gasarch 1)</span>
+      \(G = (V, E)\) bir çizge ise \(G\) için bir köşe örtüsü, \(G\)'deki her kenarın bir ucunu içeren bir \(V' \subseteq V\) kümesidir.
+      \(A_1 = \{(G, k) \mid G\text{'nin boyu} \le k \text{ olan bir köşe örtüsü var}\}\), \(A_2 = \{G \mid G\text{'nin boyu} \le 12 \text{ olan bir köşe örtüsü var}\}\).
+      \(A_1 \in \mathrm{NP}\) olduğunu gösterin. \(A_1\)'in NP-tam olduğunu gösterin. \(A_2 \in \mathrm{P}\) olduğunu gösterin. \(A_2\)'nin, \(a &lt; 10\) olmak üzere \(O(n^a)\) zamanda çözülebildiğini gösterin.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">Çözüm taslağı</span>
+      Bir örtünün üst kümesi de örtü olduğundan “\(\le k\)” ile “\(= k\)” (\(k \le n\)) aynıdır: \(A_1\) = VERTEX-COVER. \(A_2\): tüm \(\le 12\)'lik alt kümeler \(O(n^{12} \cdot e)\) — yetmez. <strong>Sınırlı arama ağacı:</strong> örtülmemiş bir \((u, v)\) kenarı seç; örtü \(u\)'yu ya da \(v\)'yi içermeli: iki dal, derinlik \(\le 12\). \(2^{12}\) yaprak, her biri \(O(n + e)\): toplam \(O(2^{12} n^2) = O(n^2)\).</div>
+  </section>
+
+  <section>
+    <h2>Ek Alıştırmalar: indirgeme değişkeleri <span class="etiket">Gasarch</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma 2 (Gasarch 2–3)</span>
+      Her biri polinom zamanda hesaplanabilen ve “\(x \in A \iff \{f_1(x), \ldots, f_{12}(x)\}\)'in en az 6 elemanı \(B\)'de” sağlayan 12 fonksiyon \(f_1, \ldots, f_{12}\) varsa \(A \le_{ww} B\) diye tanımlayalım. \(B \in \mathrm{P}\) ve \(A \le_{ww} B\) ise \(A \in \mathrm{P}\) olduğunu gösterin. \(f_i\)'nin \(p_i(n)\), \(B\)'nin algoritmasının \(q(n)\) zaman aldığını varsayarak \(A\)'nın algoritmasının süresini \(p_1, \ldots, p_{12}\) ve \(q\) cinsinden ifade edin.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">Çözüm</span>\(f_i(x)\)'leri hesapla, her birinde \(B\)'yi çalıştır, “evet”leri say, \(\ge 6\) ise kabul et. \(|f_i(x)| \le p_i(n)\) olduğundan süre \(\sum_{i=1}^{12} \big(p_i(n) + q(p_i(n))\big) + O(1)\) — polinom.</div>
+  </section>
+
+  <section>
+    <h2>Ek Alıştırmalar: indirgeme değişkeleri (devam) <span class="etiket">Gasarch</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma 3 (Gasarch 6)</span>
+      Her biri polinom zamanlı ve “\(x \in A \iff f_1(x) \in B\) ve \(f_2(x) \notin B\)” sağlayan \(f_1, f_2\) varsa \(A \le_w B\) diyelim. \(B \in \mathrm{P}\) ve \(A \le_w B\) ise \(A \in \mathrm{P}\) olduğunu gösterin (süreyi \(p_1, p_2, q\) cinsinden ifade edin).</div>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma 4 (Gasarch 7)</span>\(\mathrm{P} = \mathrm{NP}\) ise \(\mathrm{P} = \text{co-NP}\) olduğunu kanıtlayın.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu</span>P tümleme altında kapalıdır (yanıtı ters çevir). co-NP \(= \{\overline{A} \mid A \in \mathrm{NP}\} = \{\overline{A} \mid A \in \mathrm{P}\} = \mathrm{P}\).</div>
+  </section>
+
+  <section>
+    <h2>Ek Alıştırmalar: NP'de mi, P'de mi? <span class="etiket">Gasarch</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma 5 (Gasarch 4)</span>
+      Aşağıdaki kümelerin her biri için NP'de olup olmadığını söyleyin (ispat gerekmez). Sonra P'de olduğunun bilinip bilinmediğini söyleyin. P'de olduğu biliniyorsa polinom zamanlı bir algoritma verin.
+      (a) \(A_1 = \{(a_1, \ldots, a_k, N) \mid \{a_1, \ldots, a_k\}\)'nin bir alt kümesinin toplamı \(\le N\}\).
+      (b) \(A_2 = \{\ldots \mid\) toplamı tam olarak \(N\}\).
+      (c) \(A_3 = \{\ldots \mid\) toplamı \(\ge N\}\).</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">Çözüm</span>Üçü de NP'de (sertifika: alt küme). (a) P'de: boş küme (ya da boş olmayan istenirse en küçük eleman) \(\le N\) mi? (b) ALT KÜME TOPLAMI — NP-tam, P'de olduğu bilinmiyor. (c) P'de: tüm elemanların toplamı \(\ge N\) mi? (Pozitif sayılar varsayılarak.)</div>
+  </section>
+
+  <section>
+    <h2>Ek Alıştırmalar: XOR formülü <span class="etiket">Gasarch</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma 6 (Gasarch 5)</span>
+      \(G\), her kenarı farklı bir Boole değişkeniyle etiketlenmiş bir çizge olsun. \(\varphi_{G,v}\), \(v\)'ye değen tüm kenarların dışlayıcı-veya'sı (XOR) ve \(\varphi_G\), tüm \(v\)'ler üzerinden \(\varphi_{G,v}\)'lerin ve'si olsun. Şu problem NP-tam mıdır: \(\varphi_G\) sağlanabilir mi?</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">Çözüm</span>P'dedir (dolayısıyla \(\mathrm{P} \ne \mathrm{NP}\) ise NP-tam değildir). Her bileşende tüm denklemleri toplayın: her kenar değişkeni iki kez geçer \(\Rightarrow 0 \equiv |V_{\text{bileşen}}| \pmod 2\). \(\varphi_G\) sağlanabilir \(\iff\) her bağlantılı bileşenin düğüm sayısı çifttir (yeterlilik: kapsayan ağaçta yapraklardan köke kenar değerlerini belirleyin). Ya da POA 582'deki gibi Gauss yok etmesi.</div>
+  </section>
+
+  <section>
+    <h2>Ek Alıştırmalar: kararlı küme ve Hamilton <span class="etiket">Gasarch</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma 7 (Gasarch 8)</span>
+      Bir çizgede <strong>kararlı küme</strong> (stable set), aralarında hiç kenar olmayan düğümlerdir. Eniyileme sürümü, bir çizgede en büyük kararlı kümeyi bulmaktır. (a) Kararlı küme probleminin bir karar sürümünü tanımlayın. (b) Karar sürümünün NP'de olduğunu gösterin. (c) Eniyileme sürümünü polinom zamanda çözebilseydiniz karar sürümünü de polinom zamanda çözebileceğinizi gösterin. (d) Karar sürümünü polinom zamanda çözebilseydiniz eniyileme sürümünü de çözebileceğinizi gösterin. (e) NP-tam olduğunu gösterin. İPUCU: CLIQUE'i kullanın. (f) Sabit boylu kararlı kümeler için karar sürümünün polinom zamanda çözülebildiğini gösterin.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu</span>Kararlı küme = bağımsız küme. (d) için 587/588'deki öz-indirgeme: önce boyu bul (ikili arama), sonra düğüm sil. (f) \(\binom{n}{k}\) alt küme, her biri \(O(k^2)\): \(O(n^k k^2)\).</div>
+  </section>
+
+  <section>
+    <h2>Ek Alıştırmalar: Hamilton problemleri <span class="etiket">Gasarch</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma 8 (Gasarch 9)</span>
+      Hamilton yolu (HP): yönsüz \(G\)'de her düğümden geçen basit bir yol var mı? Yönlü sürümü DHP; Hamilton çevrimi HC ve yönlü sürümü DHC. Dördünün de NP'de olduğunu ve her \(P_1, P_2\) çifti için \(P_1 \le_{\mathrm{P}} P_2\) olduğunu gösterin. (İpucu, HP \(\le_{\mathrm{P}}\) HC için: bir \(v\) düğümünü, \(v\)'nin komşularına komşu olan iki yeni \(x, y\) düğümüyle değiştirin. Başka ne gerekir? Her Hamilton yolunu bu düğümleri ilk ve son ziyaret etmeye “zorlamaya” çalışın.)</div>
+    <p class="kucuk">(Kitapta HC ve DHC tanımlarında da “basit yol” yazılmıştır; “basit çevrim” olmalı.)</p>
+  </section>
+
+  <section>
+    <h2>Ek Alıştırmalar: NP-tamlık ispatları <span class="etiket">Gasarch</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma 9 (Gasarch 10)</span>YOĞUN ALT ÇİZGE (DENSE SUBGRAPH): \(G\), tam olarak \(K\) düğümlü ve en az \(Y\) kenarlı bir \(H\) alt çizgesi içeriyor mu? NP-tam olduğunu kanıtlayın. (Herhangi bir problemden indirgeyebilirsiniz.)</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu</span>CLIQUE \(\le_{\mathrm{P}}\) YOĞUN ALT ÇİZGE: \((G, k) \mapsto (G, K = k, Y = \binom{k}{2})\).</div>
+  </section>
+
+  <section>
+    <h2>Ek Alıştırmalar: zamanlama ve sıfır çevrim <span class="etiket">Gasarch</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma 10 (Gasarch 11)</span>PARTITION'ın (bir \(A\) kümesi ve boyutları \(s(a)\); \(\sum_{a \in A'} s(a) = \sum_{a \in A - A'} s(a)\) olan bir \(A'\) var mı?) NP-tam olduğunu varsayın. ZAMANLAMA'nın NP-tam olduğunu kanıtlayın: uzunlukları \(\ell(x)\) olan görevler, <strong>üç</strong> işlemci ve bir \(D\) son tarihi verildiğinde, tüm görevler \(D\)'ye kadar bitecek biçimde atanabilir mi? (İpucu: önce iki işlemci için kanıtlayın.)</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu</span>İki işlemci: \(D = \frac12 \sum s(a)\). Üç işlemci: uzunluğu \(D\) olan bir görev daha ekleyin.</div>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma 11 (Gasarch 12)</span>SIFIR ÇEVRİM: kenarlarında pozitif ve negatif ağırlıklar olan basit yönlü bir \(G\)'de ağırlığı sıfır olan basit bir çevrim var mı? NP-tam olduğunu kanıtlayın. (İpucu: PARTITION'ı indirgeyin.)</div>
+  </section>
+
+  <section>
+    <h2>Ek Alıştırmalar: algoritmik sorular <span class="etiket">Gasarch</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma 12 (Gasarch 13)</span>\(A\), bir \(L\) dilindeki dizgileri kabul eden bir algoritma ve \(p(n)\) bir polinom olsun. \(x \in L\) ise \(A\)'nın \(p(n)\) zamanda, \(x \notin L\) ise polinomdan büyük zamanda çalıştığını varsayın. \(L\)'deki dizgileri tanımak için polinom zamanlı bir algoritma verin.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">Çözüm</span>\(A\)'yı bir sayaçla \(p(|x|)\) adım çalıştır (“saat”). Bu sürede kabul ettiyse kabul, etmediyse ret: \(x \in L\) ise \(p(n)\) içinde kabul ederdi. Süre \(O(p(n))\).</div>
+  </section>
+
+  <section>
+    <h2>Ek Alıştırmalar: kahin kullanımı <span class="etiket">Gasarch</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma 13 (Gasarch 16)</span>\(G\) en az \(K\) boylu bir klik içeriyorsa “Doğru” döndüren bir CLIQUE\((G, K)\) fonksiyonuna erişiminiz olsun. (a) CLIQUE'i kullanarak en büyük kliğin boyunu polinom zamanda bulun (olabildiğince az soru sorun). (b) CLIQUE'i kullanarak en büyük kliğin kendisini nasıl hesaplarsınız?</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu</span>(a) \([1, n]\) üzerinde ikili arama: \(\lceil \lg n \rceil\) soru. (b) Her \(v\) için CLIQUE\((G - v, K^*)\) doğruysa \(v\)'yi sil: \(n\) soru; kalan çizge bir \(K^*\)-kliktir (POA 588'in aynı argümanı).</div>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma 14 (Gasarch 18)</span>CNF'de bir \(\phi\) için polinom zamanda sağlanabilir olup olmadığını söyleyen bir SAT\((\phi)\) fonksiyonumuz olsun (bu pek olası değil, çünkü P = NP demektir!). Bu fonksiyon değişkenlerin nasıl ayarlanacağı hakkında hiçbir şey söylemez. Formülü doğru yapan atamayı bulmak için bu fonksiyonu nasıl kullanırsınız? <span class="kucuk">(Bkz. POA 587.)</span></div>
+  </section>
+
+  <section>
+    <h2>Ek Alıştırmalar: ödev listesi <span class="etiket">Gasarch</span></h2>
+    <ol style="font-size:0.78em">
+      <li><strong>(Gasarch 14)</strong> SABİT YAPRAK SAYILI KAPSAYAN AĞAÇ: \(G\) ve \(K\) verildiğinde, \(G\)'nin tam \(K\) yapraklı bir kapsayan ağacı var mı? (a) NP'de olduğunu bir “tahmin eden” algoritmayla gösterin. (b) YÖNSÜZ HAMİLTON YOLU'nu indirgeyerek NP-zor olduğunu kanıtlayın.</li>
+      <li><strong>(Gasarch 15)</strong> ALT ÇİZGE EŞYAPISALLIĞI (\(G_1\), \(G_2\)'nin bir alt çizgesi mi?; ipucu: CLIQUE ya da HC) ve EN UZUN BASİT ÇEVRİM (\(G\)'de uzunluğu \(\ge k\) olan basit bir çevrim var mı?; ipucu: HC) problemlerinin NP-tam olduğunu gösterin.</li>
+      <li><strong>(Gasarch 17)</strong> ÇEVRİM ÖRTÜSÜ (CC): yönlü \(G\) ve \(k\) verildiğinde, \(G\)'nin her çevriminin içinden geçtiği \(k\) boylu bir \(V'\) var mı? NP-tam olduğunu kanıtlayın. (İpucu: NP'de olduğunu göstermek ince iştir — çevrim sayısı üstel olabilir; \(G - V'\)'nün çevrimsiz olduğunu denetleyin. İndirgeme köşe örtüsünden.)</li>
+      <li><strong>(Gasarch 19a–b)</strong> Baskın küme: her \(v\) ya \(V'\)'de ya da \(V'\)'nün bir elemanına komşu. DOM \(= \{(G, k) \mid G\)'nin \(k\) boylu baskın kümesi var\(\}\)'un NP-tam olduğunu gösterin (ipucu: VERTEX-COVER). Düzlemsel çizgeler için de NP-tam olduğunu gösterin (ipucu: DOM).</li>
+      <li><strong>(Gasarch 21)</strong> (a) Bir çizgenin \(k\)-renklendirilebilir olup olmadığını sınamanın NP-tam olduğunu gösterin. (b) \(v\) derecesi \(\le d\) olan bir düğümse: \(G\) \((d+1)\)-renklendirilebilir \(\iff\) \(G - \{v\}\) \((d+1)\)-renklendirilebilir. (c) \(k\) sabit; \(G\)'nin \((n - k)\)-renklendirilebilirliği \(O(2^k n)\) zamanda belirlenebilir.</li>
+      <li><strong>(Gasarch 22–23)</strong> \(\overline{G}\) tümleyen çizge olsun. HAM CGC \(= \{G \mid G\) ya da \(\overline{G}\) Hamilton çevrimlidir\(\}\)'nin NP-tam olduğunu gösterin (HAMP \(= \{(H, a, b) \mid H\)'de \(a\)'dan \(b\)'ye Hamilton yolu var\(\}\)'nin NP-tam olduğunu kullanabilirsiniz). Benzer problemler uydurup çözün: bir özellik ve “\(G\) ya da \(\overline{G}\) bu özelliğe sahip mi?”</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Terimler Sözlüğü (Türkçe — İngilizce): yaklaşık algoritmalar</h2>
+    <div class="iki-sutun">
+      <table class="sol" style="font-size:0.58em">
+        <tr><td>yaklaşık algoritma, yaklaşıklık oranı</td><td>approximation algorithm, approximation ratio</td></tr>
+        <tr><td>\(\rho(n)\)-yaklaşık algoritma</td><td>\(\rho(n)\)-approximation algorithm</td></tr>
+        <tr><td>rastgele yaklaşık algoritma</td><td>randomized approximation algorithm</td></tr>
+        <tr><td>yaklaşık şema; PTAS; FPTAS</td><td>approximation scheme; (fully) polynomial-time approximation scheme</td></tr>
+        <tr><td>(maksimal) eşleme</td><td>(maximal) matching</td></tr>
+        <tr><td>üçgen eşitsizliği</td><td>triangle inequality</td></tr>
+        <tr><td>önsıralı dolaşım; tam dolaşım</td><td>preorder walk; full walk</td></tr>
+        <tr><td>Euler turu; mükemmel eşleme</td><td>Euler tour; perfect matching</td></tr>
+        <tr><td>yük dengeleme; en büyük yük</td><td>load balancing; makespan</td></tr>
+        <tr><td>önce en uzun iş (LPT)</td><td>longest processing time first</td></tr>
+        <tr><td>merkez seçimi; örtü yarıçapı</td><td>center selection; covering radius</td></tr>
+        <tr><td>küme örtüsü; harmonik sayı</td><td>set cover; harmonic number</td></tr>
+        <tr><td>maliyet paylaştırma</td><td>charging (cost sharing)</td></tr>
+        <tr><td>sıkı örnek</td><td>tight example</td></tr>
+      </table>
+      <table class="sol" style="font-size:0.58em">
+        <tr><td>gösterge değişkeni; beklentinin doğrusallığı</td><td>indicator variable; linearity of expectation</td></tr>
+        <tr><td>koşullu beklenti yöntemi</td><td>method of conditional expectations</td></tr>
+        <tr><td>rastgelelikten kurtulma</td><td>derandomization</td></tr>
+        <tr><td>doğrusal program (LP); tamsayı programı</td><td>linear program; integer program</td></tr>
+        <tr><td>gevşetme; yuvarlama</td><td>relaxation; rounding</td></tr>
+        <tr><td>bütünleşiklik boşluğu</td><td>integrality gap</td></tr>
+        <tr><td>fiyatlama yöntemi; adil fiyat; sıkı düğüm</td><td>pricing method; fair price; tight vertex</td></tr>
+        <tr><td>yerel arama; en büyük kesim</td><td>local search; maximum cut</td></tr>
+        <tr><td>kırpma; kırpma parametresi</td><td>trimming; trimming parameter</td></tr>
+        <tr><td>değer ölçekleme</td><td>value scaling (rounding)</td></tr>
+        <tr><td>kutulama; ilk uyan (azalan)</td><td>bin packing; first fit (decreasing)</td></tr>
+        <tr><td>boşluk indirgemesi</td><td>gap reduction</td></tr>
+        <tr><td>güçlü NP-zor</td><td>strongly NP-hard</td></tr>
+        <tr><td>yaklaşılamazlık; PCP teoremi</td><td>inapproximability; PCP theorem</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Terimler Sözlüğü (devam): POA 12 ve NP-tamlık</h2>
+    <div class="iki-sutun">
+      <table class="sol" style="font-size:0.58em">
+        <tr><td>karar problemi; dil</td><td>decision problem; language</td></tr>
+        <tr><td>sertifika / tanık / doğrulayıcı</td><td>certificate / witness / verifier</td></tr>
+        <tr><td>indirgeme / indirgenebilir</td><td>reduction / reducible</td></tr>
+        <tr><td>çoğa-bir (Karp) indirgemesi</td><td>many-one (Karp) reduction</td></tr>
+        <tr><td>Turing (Cook) indirgemesi</td><td>Turing (Cook) reduction</td></tr>
+        <tr><td>öz-indirgenebilirlik</td><td>self-reducibility</td></tr>
+        <tr><td>NP-tam / NP-zor</td><td>NP-complete / NP-hard</td></tr>
+        <tr><td>sözde polinom</td><td>pseudo-polynomial</td></tr>
+        <tr><td>kahin</td><td>oracle</td></tr>
+      </table>
+      <table class="sol" style="font-size:0.58em">
+        <tr><td>sağlanabilirlik</td><td>satisfiability (SAT, 3-CNF-SAT)</td></tr>
+        <tr><td>literal / cümle / monom</td><td>literal / clause / monom</td></tr>
+        <tr><td>birleşimli / ayrık normal biçim</td><td>conjunctive / disjunctive normal form</td></tr>
+        <tr><td>ima çizgesi</td><td>implication graph</td></tr>
+        <tr><td>bağımsız (kararlı) küme; köşe örtüsü</td><td>independent (stable) set; vertex cover</td></tr>
+        <tr><td>baskın küme; tümleyen çizge</td><td>dominating set; complement graph</td></tr>
+        <tr><td>kararlı konfigürasyon</td><td>stable configuration</td></tr>
+        <tr><td>bire-üç sağlanabilirlik</td><td>one-in-three satisfiability</td></tr>
+        <tr><td>çarpanlara ayırma</td><td>factorization</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Terimler Sözlüğü (devam): PSPACE <span class="etiket ek">İleri konu</span></h2>
+    <table class="sol" style="font-size:0.66em">
+      <tr><td>alan karmaşıklığı; alanın yeniden kullanımı</td><td>space complexity; reuse of space</td></tr>
+      <tr><td>PSPACE; EXPTIME</td><td>polynomial space; exponential time</td></tr>
+      <tr><td>PSPACE-tam</td><td>PSPACE-complete</td></tr>
+      <tr><td>nicelenmiş sağlanabilirlik (QSAT)</td><td>quantified satisfiability</td></tr>
+      <tr><td>niceleyici: var (\(\exists\)), her (\(\forall\))</td><td>quantifier: existential, universal</td></tr>
+      <tr><td>kazanma stratejisi; oyun ağacı</td><td>winning strategy; game tree</td></tr>
+      <tr><td>rekabetçi tesis yerleşimi</td><td>competitive facility location</td></tr>
+      <tr><td>planlama; işlemci</td><td>planning; operator</td></tr>
+      <tr><td>orta nokta özyinelemesi (Savitch)</td><td>midpoint recursion (Savitch's theorem)</td></tr>
+    </table>
+  </section>
+
+
+
+
+  <section class="baslik-slayt">
+    <h1>İleri Konu: NP'nin Ötesi — PSPACE <span class="etiket ek">Ek</span></h1>
+    <h3>Alan karmaşıklığı · PSPACE ve EXPTIME · QSAT · İki oyunculu oyunlar · Planlama</h3>
+    <p class="orta kucuk">Kaynak: J. Katz, CMSC 451 (UMD, Güz 2021), Ders 33–34; J. Kleinberg, É. Tardos, <em>Algorithm Design</em>, Böl. 9. CLRS PSPACE'i işlemez; gösterim CLRS'nin Böl. 34 gösterimine uyarlanmıştır. Anlatım, örnekler ve programlar ders için yeniden yazılmıştır.</p>
+    <aside class="notes">4. saatin sonuna konan isteğe bağlı bir blok (yaklaşık 20 dakika). Amaç: NP'nin "zor problemlerin sonu" olmadığını, alan karmaşıklığının farklı bir dünya açtığını göstermek. Hafta 4'teki yinelemeler ve Hafta 11–12'deki geri izleme burada yeniden karşımıza çıkıyor.</aside>
+  </section>
+
+  <section class="sik">
+    <h2>Motivasyon: zaman yerine alan <span class="etiket katz">Katz, Ders 33</span></h2>
+    <ul>
+      <li>Şimdiye dek kaynağımız hep <strong>zaman</strong>dı. Şimdi bir algoritmanın kullandığı <strong>bellek</strong> (alan) miktarını ölçüyoruz: girdiye ek olarak aynı anda kullanılan hücre sayısı.</li>
+      <li class="fragment"><strong>Temel asimetri:</strong> harcanan zaman geri gelmez; ama bir bellek hücresi işi bitince <em>yeniden kullanılabilir</em>. Bu yüzden alan, zamandan çok daha “güçlü” bir kaynaktır.</li>
+      <li class="fragment">Örnek: \(n\) değişkenli bir formülün \(2^n\) atamasını tek tek denemek \(2^n\) zaman ister, ama yalnızca \(n\) bitlik <em>tek</em> bir sayaç yeter: her atama aynı \(n\) bitin üzerine yazılır.</li>
+      <li class="fragment">Dinamik programlama (Hafta 7–8) zamandan kazanmak için alan harcar (ara sonuçları saklar); bu blokta tersini yapacağız: alandan kazanmak için zaman harcayacağız (işi atıp gerektiğinde yeniden hesaplayacağız).</li>
+    </ul>
+  </section>
+
+  <section class="sik">
+    <h2>PSPACE ve \(\mathrm{P} \subseteq \mathrm{PSPACE}\) <span class="etiket katz">Katz, Ders 33</span></h2>
+    <div class="kutu tanim"><span class="kutu-baslik">Tanım</span>
+      \(\mathrm{PSPACE} = \{L \subseteq \{0,1\}^* : L\text{'ye } O(n^k) \text{ alan kullanarak karar veren bir } A \text{ algoritması vardır}\}\), \(n = |x|\). Çalışma süresine bir sınır konmaz (ama \(A\) her girdide durmalıdır).</div>
+    <div class="kutu teorem fragment"><span class="kutu-baslik">İddia</span>\(\mathrm{P} \subseteq \mathrm{PSPACE}\).</div>
+    <div class="kutu ispat fragment"><span class="kutu-baslik">İspat</span>
+      \(L \in \mathrm{P}\) ise \(L\)'ye \(O(n^k)\) zamanda karar veren bir \(A\) vardır. Her adımda en çok sabit sayıda yeni hücreye yazılabilir; dolayısıyla \(A\) en çok \(O(n^k)\) hücre kullanır. \(\square\)</div>
+    <p class="kucuk fragment">Tersi yanlış olabilir: polinom alan kullanan bir algoritma üstel zaman alabilir (yukarıdaki sayaç örneği). Bütün soru, bunun <em>kaçınılmaz</em> olup olmadığıdır.</p>
+  </section>
+
+  <section class="sik">
+    <h2>\(\mathrm{NP} \subseteq \mathrm{PSPACE}\) ve \(\text{co-NP} \subseteq \mathrm{PSPACE}\) <span class="etiket katz">Katz, Ders 33</span></h2>
+    <div class="iki-sutun genis-sol">
+      <div>
+        <div class="kutu ispat"><span class="kutu-baslik">İspat (NP)</span>
+          \(L \in \mathrm{NP}\): doğrulama algoritması \(A(x, y)\) polinom zamanlı, \(|y| \le p(|x|)\). Sağdaki algoritma tüm sertifikaları <strong>sırayla, aynı \(p(n)\) bitlik alanda</strong> dener. Bellek: \(y\) için \(p(n)\) bit + bir \(A\) çalıştırmasının alanı (polinom, çünkü \(A\) polinom zamanlı) — ve bu alan her denemede <em>yeniden kullanılır</em>. Süre \(2^{p(n)}\cdot\mathrm{poly}(n)\): üstel, ama önemli değil. \(\square\)</div>
+        <p class="kucuk fragment"><strong>co-NP:</strong> PSPACE tümleme altında kapalıdır (aynı algoritmanın yanıtını ters çevir). \(L \in \text{co-NP} \Rightarrow \overline{L} \in \mathrm{NP} \subseteq \mathrm{PSPACE} \Rightarrow L \in \mathrm{PSPACE}\).</p>
+      </div>
+      <pre class="yalanci-kod"><code class="nohighlight">EXHAUSTIVE-VERIFY(x)
+1  // A: L'nin doğrulama algoritması
+2  for y = 0 to 2^{p(|x|)} − 1
+3      // y aynı p(|x|) bitin üzerine
+4      // yazılır: alan yeniden kullanılır
+5      if A(x, y) == 1
+6          return 1
+7  return 0</code></pre>
+    </div>
+  </section>
+
+  <section class="sik">
+    <h2>Sınıflar zinciri: \(\mathrm{P} \subseteq \mathrm{NP} \subseteq \mathrm{PSPACE} \subseteq \mathrm{EXPTIME}\) <span class="etiket ek">Ek</span></h2>
+    <div class="iki-sutun genis-sag">
+      <div class="kucuk">
+        <p>\(\mathrm{EXPTIME}\): \(O(2^{n^k})\) zamanda karar verilen diller.</p>
+        <p class="fragment"><strong>\(\mathrm{PSPACE} \subseteq \mathrm{EXPTIME}\):</strong> \(p(n)\) alanlı bir algoritmanın en çok \(2^{O(p(n))}\) farklı <em>konfigürasyonu</em> (bellek + program sayacı; CLRS 34.3) vardır. Duran deterministik bir algoritma bir konfigürasyonu iki kez göremez (yoksa sonsuza dek döner); dolayısıyla \(2^{O(p(n))}\) adımda durur.</p>
+        <p class="fragment"><strong>Bilinen:</strong> \(\mathrm{P} \ne \mathrm{EXPTIME}\) (zaman hiyerarşisi teoremi). Demek ki zincirdeki kapsamalardan <em>en az biri</em> kesindir.</p>
+        <p class="fragment"><strong>Açık:</strong> \(\mathrm{P} = \mathrm{NP}\)? \(\mathrm{NP} = \text{co-NP}\)? \(\mathrm{NP} = \mathrm{PSPACE}\)? \(\mathrm{PSPACE} = \mathrm{EXPTIME}\)? Hatta \(\mathrm{P} = \mathrm{PSPACE}\) bile çürütülemedi. Genel kanı: hepsi kesin kapsama.</p>
+      </div>
+      <svg class="sekil" viewBox="0 0 560 330" width="540"><rect x="10" y="10" width="540" height="310" rx="30" fill="#f7f3fb" stroke="#12355b" stroke-width="2"/><text x="480" y="38" text-anchor="middle" dominant-baseline="central" font-size="17" fill="#12355b">EXPTIME</text><ellipse cx="270" cy="172" rx="235" ry="140" fill="#f4f7fb" stroke="#12355b" stroke-width="2"/><text x="270" y="58" text-anchor="middle" dominant-baseline="central" font-size="16" fill="#12355b">PSPACE (= NPSPACE)</text><ellipse cx="215" cy="185" rx="120" ry="85" fill="#eaf0f7" fill-opacity="0.5" stroke="#12355b" stroke-width="2"/><ellipse cx="325" cy="185" rx="120" ry="85" fill="#f0cdc9" fill-opacity="0.35" stroke="#c0392b" stroke-width="2"/><circle cx="270" cy="195" r="36" fill="#fff" stroke="#12355b" stroke-width="2"/><text x="150" y="185" text-anchor="middle" dominant-baseline="central" font-size="18" fill="#12355b">NP</text><text x="390" y="185" text-anchor="middle" dominant-baseline="central" font-size="17" fill="#12355b">co-NP</text><text x="270" y="195" text-anchor="middle" dominant-baseline="central" font-size="20" fill="#12355b" font-style="italic">P</text><text x="150" y="215" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5e6b78">SAT</text><text x="390" y="215" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5e6b78">TAUTOLOGY</text><text x="270" y="291" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#c0392b">QSAT, oyunlar, planlama (PSPACE-tam)</text></svg>
+    </div>
+    <aside class="notes">Şekildeki "PSPACE = NPSPACE" Savitch teoreminin sonucudur; planlama bölümündeki orta nokta özyinelemesi bu teoremin fikridir. Zaman hiyerarşisi teoremini ispatlamıyoruz.</aside>
+  </section>
+
+  <section class="sik">
+    <h2>İndirgemeler ve PSPACE-tamlık <span class="etiket katz">Katz, Ders 33</span></h2>
+    <ul>
+      <li>İndirgeme tanımı aynıdır: \(L' \le_{\mathrm{P}} L\) ⟺ polinom zamanlı \(f\) ile \(x \in L' \iff f(x) \in L\).</li>
+      <li class="fragment"><strong>Lemma:</strong> \(L' \le_{\mathrm{P}} L\) ve \(L \in \mathrm{PSPACE}\) ise \(L' \in \mathrm{PSPACE}\). <em>İspat:</em> \(f(x)\)'i hesapla (polinom zaman ⇒ \(|f(x)| = \mathrm{poly}(n)\) ve polinom alan), sonra \(L\)'nin algoritmasını \(f(x)\) üzerinde çalıştır: \(\mathrm{poly}(\mathrm{poly}(n))\) alan.</li>
+    </ul>
+    <div class="kutu tanim fragment"><span class="kutu-baslik">PSPACE-tamlık</span>
+      \(L\) <strong>PSPACE-tamdır</strong> ⟺ (1) \(L \in \mathrm{PSPACE}\) ve (2) her \(L' \in \mathrm{PSPACE}\) için \(L' \le_{\mathrm{P}} L\). (NPC tanımının birebir benzeri.)</div>
+    <table class="fragment" style="font-size:0.72em">
+      <tr><th></th><th>NP-tam</th><th>PSPACE-tam</th></tr>
+      <tr><td>P'de ise</td><td>\(\mathrm{P} = \mathrm{NP}\)</td><td>\(\mathrm{P} = \mathrm{PSPACE}\) (dolayısıyla \(\mathrm{P} = \mathrm{NP}\) de)</td></tr>
+      <tr><td>NP'de ise</td><td>—</td><td>\(\mathrm{NP} = \mathrm{PSPACE}\)</td></tr>
+      <tr><td>temel problem</td><td>CIRCUIT-SAT, SAT (Cook–Levin)</td><td>QSAT (Stockmeyer–Meyer, 1973)</td></tr>
+    </table>
+  </section>
+
+  <section class="sik">
+    <h2>QSAT: nicelenmiş sağlanabilirlik <span class="etiket katz">Katz, Ders 33–34</span></h2>
+    <div class="kutu tanim"><span class="kutu-baslik">Tanım</span>
+      \(\phi(x_1, \ldots, x_n)\) bir CNF formülü olsun. Soru: \[ \exists x_1\, \forall x_2\, \exists x_3 \cdots Q_n x_n\ \ \phi(x_1, \ldots, x_n) \] doğru mudur? (\(\exists\) “var”, \(\forall\) “her” <strong>niceleyicileri</strong> sırayla değişir.) \(\text{QSAT} = \{\langle\Phi\rangle : \Phi\) böyle doğru bir nicelenmiş formüldür\(\}\).</div>
+    <ul class="kucuk">
+      <li class="fragment"><strong>SAT bir özel durumdur:</strong> SAT, \(\exists x_1 \exists x_2 \cdots \exists x_n\ \phi\) sorusudur. Araya “boş” \(\forall\) değişkenleri (formülde geçmeyen) koyarak her SAT örneği bir QSAT örneğine dönüşür: SAT \(\le_{\mathrm{P}}\) QSAT.</li>
+      <li class="fragment">Yalnız \(\forall\) içeren sorular (“\(\phi\) her atamada doğru mu?”) co-NP'dedir (TAUTOLOGY). QSAT ikisini <em>iç içe</em> geçirir.</li>
+      <li class="fragment"><strong>QSAT'ın NP'de olduğuna inanılmaz:</strong> “doğru” olduğunu kısa bir sertifikayla nasıl kanıtlarsınız? \(\exists x_1\) için bir değer söylemek kolay, ama ardından \(x_2\)'nin <em>her iki</em> değeri için yanıt vermek gerekir: kanıt bir <strong>strateji ağacıdır</strong>, \(2^{n/2}\) yaprağı olabilir.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>QSAT bir ikili ağaçtır <span class="etiket katz">Katz, Ders 34</span> <span class="etiket">Animasyon</span></h2>
+    <div class="iki-sutun genis-sag">
+      <div class="kucuk">
+        \[ \Phi = \exists x_1\, \forall x_2\, \exists x_3\ (x_1 \lor x_2) \land (\lnot x_2 \lor x_3) \land (x_1 \lor \lnot x_3) \]
+        <ul>
+          <li>\(i - 1\) derinliğindeki düğümler \(x_i\)'ye karşılık gelir; kenarlar \(x_i\)'nin değeri; her yaprak bir atama.</li>
+          <li class="fragment">Yaprak = \(\phi\)'nin o atamadaki değeri.</li>
+          <li class="fragment">\(\exists\) düğümü: çocuklarından <strong>biri</strong> 1 ise 1 (VEYA).</li>
+          <li class="fragment">\(\forall\) düğümü: çocuklarının <strong>ikisi de</strong> 1 ise 1 (VE).</li>
+          <li class="fragment">\(\Phi\) doğru ⟺ kök 1. Burada kök 1: \(x_1 = 1\) seçilirse \(x_2\) ne olursa olsun uygun bir \(x_3\) vardır.</li>
+        </ul>
+      </div>
+      <svg class="sekil" viewBox="0 0 600 330" width="560"><line x1="300" y1="57" x2="160" y2="103" stroke="#5e6b78" stroke-width="1.8"/><text x="218" y="80" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5e6b78">0</text><line x1="300" y1="57" x2="440" y2="103" stroke="#5e6b78" stroke-width="1.8"/><text x="382" y="80" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5e6b78">1</text><line x1="160" y1="137" x2="90" y2="183" stroke="#5e6b78" stroke-width="1.8"/><text x="113" y="160" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5e6b78">0</text><line x1="160" y1="137" x2="230" y2="183" stroke="#5e6b78" stroke-width="1.8"/><text x="207" y="160" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5e6b78">1</text><line x1="440" y1="137" x2="370" y2="183" stroke="#5e6b78" stroke-width="1.8"/><text x="393" y="160" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5e6b78">0</text><line x1="440" y1="137" x2="510" y2="183" stroke="#5e6b78" stroke-width="1.8"/><text x="487" y="160" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5e6b78">1</text><line x1="90" y1="217" x2="55" y2="263" stroke="#5e6b78" stroke-width="1.8"/><text x="60.5" y="240" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5e6b78">0</text><line x1="90" y1="217" x2="125" y2="263" stroke="#5e6b78" stroke-width="1.8"/><text x="119.5" y="240" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5e6b78">1</text><line x1="230" y1="217" x2="195" y2="263" stroke="#5e6b78" stroke-width="1.8"/><text x="200.5" y="240" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5e6b78">0</text><line x1="230" y1="217" x2="265" y2="263" stroke="#5e6b78" stroke-width="1.8"/><text x="259.5" y="240" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5e6b78">1</text><line x1="370" y1="217" x2="335" y2="263" stroke="#5e6b78" stroke-width="1.8"/><text x="340.5" y="240" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5e6b78">0</text><line x1="370" y1="217" x2="405" y2="263" stroke="#5e6b78" stroke-width="1.8"/><text x="399.5" y="240" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5e6b78">1</text><line x1="510" y1="217" x2="475" y2="263" stroke="#5e6b78" stroke-width="1.8"/><text x="480.5" y="240" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5e6b78">0</text><line x1="510" y1="217" x2="545" y2="263" stroke="#5e6b78" stroke-width="1.8"/><text x="539.5" y="240" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5e6b78">1</text><circle cx="300" cy="40" r="17" fill="#fff" stroke="#12355b" stroke-width="2"/><text x="262" y="40" text-anchor="middle" dominant-baseline="central" font-size="14" fill="#12355b">∃x₁</text><circle cx="160" cy="120" r="17" fill="#fff" stroke="#12355b" stroke-width="2"/><text x="122" y="120" text-anchor="middle" dominant-baseline="central" font-size="14" fill="#12355b">∀x₂</text><circle cx="440" cy="120" r="17" fill="#fff" stroke="#12355b" stroke-width="2"/><text x="402" y="120" text-anchor="middle" dominant-baseline="central" font-size="14" fill="#12355b">∀x₂</text><circle cx="90" cy="200" r="17" fill="#fff" stroke="#12355b" stroke-width="2"/><text x="52" y="200" text-anchor="middle" dominant-baseline="central" font-size="14" fill="#12355b">∃x₃</text><circle cx="230" cy="200" r="17" fill="#fff" stroke="#12355b" stroke-width="2"/><text x="192" y="200" text-anchor="middle" dominant-baseline="central" font-size="14" fill="#12355b">∃x₃</text><circle cx="370" cy="200" r="17" fill="#fff" stroke="#12355b" stroke-width="2"/><text x="332" y="200" text-anchor="middle" dominant-baseline="central" font-size="14" fill="#12355b">∃x₃</text><circle cx="510" cy="200" r="17" fill="#fff" stroke="#12355b" stroke-width="2"/><text x="472" y="200" text-anchor="middle" dominant-baseline="central" font-size="14" fill="#12355b">∃x₃</text><circle cx="55" cy="280" r="17" fill="#fff" stroke="#12355b" stroke-width="2"/><circle cx="125" cy="280" r="17" fill="#fff" stroke="#12355b" stroke-width="2"/><circle cx="195" cy="280" r="17" fill="#fff" stroke="#12355b" stroke-width="2"/><circle cx="265" cy="280" r="17" fill="#fff" stroke="#12355b" stroke-width="2"/><circle cx="335" cy="280" r="17" fill="#fff" stroke="#12355b" stroke-width="2"/><circle cx="405" cy="280" r="17" fill="#fff" stroke="#12355b" stroke-width="2"/><circle cx="475" cy="280" r="17" fill="#fff" stroke="#12355b" stroke-width="2"/><circle cx="545" cy="280" r="17" fill="#fff" stroke="#12355b" stroke-width="2"/><g class="fragment"><circle cx="55" cy="280" r="17" fill="#eaf0f7" stroke="#12355b" stroke-width="2"/><text x="55" y="280" text-anchor="middle" dominant-baseline="central" font-size="16" fill="#12355b" font-weight="700">0</text><circle cx="125" cy="280" r="17" fill="#eaf0f7" stroke="#12355b" stroke-width="2"/><text x="125" y="280" text-anchor="middle" dominant-baseline="central" font-size="16" fill="#12355b" font-weight="700">0</text><circle cx="195" cy="280" r="17" fill="#eaf0f7" stroke="#12355b" stroke-width="2"/><text x="195" y="280" text-anchor="middle" dominant-baseline="central" font-size="16" fill="#12355b" font-weight="700">0</text><circle cx="265" cy="280" r="17" fill="#eaf0f7" stroke="#12355b" stroke-width="2"/><text x="265" y="280" text-anchor="middle" dominant-baseline="central" font-size="16" fill="#12355b" font-weight="700">0</text><circle cx="335" cy="280" r="17" fill="#f0cdc9" stroke="#c0392b" stroke-width="2"/><text x="335" y="280" text-anchor="middle" dominant-baseline="central" font-size="16" fill="#c0392b" font-weight="700">1</text><circle cx="405" cy="280" r="17" fill="#f0cdc9" stroke="#c0392b" stroke-width="2"/><text x="405" y="280" text-anchor="middle" dominant-baseline="central" font-size="16" fill="#c0392b" font-weight="700">1</text><circle cx="475" cy="280" r="17" fill="#eaf0f7" stroke="#12355b" stroke-width="2"/><text x="475" y="280" text-anchor="middle" dominant-baseline="central" font-size="16" fill="#12355b" font-weight="700">0</text><circle cx="545" cy="280" r="17" fill="#f0cdc9" stroke="#c0392b" stroke-width="2"/><text x="545" y="280" text-anchor="middle" dominant-baseline="central" font-size="16" fill="#c0392b" font-weight="700">1</text></g><g class="fragment"><circle cx="90" cy="200" r="17" fill="#eaf0f7" stroke="#12355b" stroke-width="2"/><text x="90" y="200" text-anchor="middle" dominant-baseline="central" font-size="16" fill="#12355b" font-weight="700">0</text><circle cx="230" cy="200" r="17" fill="#eaf0f7" stroke="#12355b" stroke-width="2"/><text x="230" y="200" text-anchor="middle" dominant-baseline="central" font-size="16" fill="#12355b" font-weight="700">0</text><circle cx="370" cy="200" r="17" fill="#f0cdc9" stroke="#c0392b" stroke-width="2"/><text x="370" y="200" text-anchor="middle" dominant-baseline="central" font-size="16" fill="#c0392b" font-weight="700">1</text><circle cx="510" cy="200" r="17" fill="#f0cdc9" stroke="#c0392b" stroke-width="2"/><text x="510" y="200" text-anchor="middle" dominant-baseline="central" font-size="16" fill="#c0392b" font-weight="700">1</text></g><g class="fragment"><circle cx="160" cy="120" r="17" fill="#eaf0f7" stroke="#12355b" stroke-width="2"/><text x="160" y="120" text-anchor="middle" dominant-baseline="central" font-size="16" fill="#12355b" font-weight="700">0</text><circle cx="440" cy="120" r="17" fill="#f0cdc9" stroke="#c0392b" stroke-width="2"/><text x="440" y="120" text-anchor="middle" dominant-baseline="central" font-size="16" fill="#c0392b" font-weight="700">1</text></g><g class="fragment"><circle cx="300" cy="40" r="17" fill="#f0cdc9" stroke="#c0392b" stroke-width="2"/><text x="300" y="40" text-anchor="middle" dominant-baseline="central" font-size="16" fill="#c0392b" font-weight="700">1</text></g><text x="300" y="318" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#5e6b78">yaprak: φ(x₁, x₂, x₃); ∃ düğümü = VEYA, ∀ düğümü = VE</text></svg>
+    </div>
+  </section>
+
+  <section class="sik">
+    <h2>Oyun yorumu <span class="etiket katz">Katz, Ders 34</span></h2>
+    <ul>
+      <li>İki oyuncu sırayla değişkenlere değer verir: 1. oyuncu \(\exists\) değişkenlerine (\(x_1, x_3, \ldots\)), 2. oyuncu \(\forall\) değişkenlerine (\(x_2, x_4, \ldots\)). Sonunda \(\phi\) doğruysa 1. oyuncu, yanlışsa 2. oyuncu kazanır.</li>
+      <li class="fragment">\(\Phi\) doğru ⟺ 1. oyuncunun bir <strong>kazanma stratejisi</strong> vardır: 2. oyuncu ne oynarsa oynasın kazanmayı garanti eden bir hamle kuralı.</li>
+      <li class="fragment">Önceki örnekte strateji: “\(x_1 = 1\) oyna; 2. oyuncu \(x_2 = b\) derse \(x_3 = b\) oyna”. Gerçekten \(x_1 = 1\) iken \(\phi \equiv \lnot x_2 \lor x_3\).</li>
+      <li class="fragment">Bu oyun, Hafta 11–12'deki arama ağacının <em>iki oyunculu</em> sürümüdür: geri izleme ağacı tüm aday çözümleri, oyun ağacı tüm oyun gidişatlarını sayar. Satranç programlarının minimax araması aynı ağacı dolaşır.</li>
+    </ul>
+  </section>
+
+  <section class="sik">
+    <h2><span class="yordam">QSAT-EVAL</span>: özyinelemeli değerlendirme <span class="etiket katz">Katz, Ders 33–34</span></h2>
+    <div class="iki-sutun">
+      <pre class="yalanci-kod"><code class="nohighlight">QSAT-EVAL(Φ, i, a)
+1  // Φ = Q_1 x_1 ... Q_n x_n φ;
+2  // a[1 : i − 1] sabitlenmiş değerler
+3  if i > n
+4      return φ(a[1], ..., a[n])
+5  a[i] = 0
+6  r_0 = QSAT-EVAL(Φ, i + 1, a)
+7  a[i] = 1
+8  r_1 = QSAT-EVAL(Φ, i + 1, a)
+9  if Q_i == ∃
+10     return r_0 or r_1
+11 else return r_0 and r_1</code></pre>
+      <div class="kucuk">
+        <p>İlk çağrı <span class="yordam">QSAT-EVAL</span>(Φ, 1, a). Ağacın derinlik öncelikli dolaşımıdır (Hafta 11–12'deki dizgi üretimi gibi).</p>
+        <p class="fragment"><strong>Doğruluk</strong> (\(n - i\) üzerinde tümevarım): çağrı, \(Q_i x_i \cdots Q_n x_n\ \phi\) formülünün \(a[1:i-1]\) altındaki değerini döndürür. Taban: \(i &gt; n\), \(\phi\)'nin değeri. Adım: \(r_0, r_1\) hipotez gereği alt formüllerin değerleri; \(\exists\) için “biri”, \(\forall\) için “ikisi de”.</p>
+        <p class="fragment">Satır 10–11'de kısa devre (\(r_0\) yeterliyse \(r_1\)'i hesaplamamak) pratikte hızlandırır ama en kötü durumu değiştirmez.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sik">
+    <h2>Zaman üstel, alan polinom <span class="etiket katz">Katz, Ders 34</span></h2>
+    <p class="kucuk">\(\phi\)'de \(n\) değişken, \(k\) cümle; yaprakta \(\phi\)'yi değerlendirmek \(O(n + k)\).</p>
+    <div class="iki-sutun">
+      <div class="kutu ornek"><span class="kutu-baslik">Zaman</span>
+        \[ T(n) \le 2T(n - 1) + O(n + k) \]
+        Açınca (Hafta 4, Hanoi yinelemesi): \(T(n) = O(2^n(n + k))\) — <strong>üstel</strong>. İki alt çağrı ayrı ayrı zaman harcar.</div>
+      <div class="kutu ornek fragment"><span class="kutu-baslik">Alan</span>
+        \[ S(n) \le S(n - 1) + O(n + k) \]
+        \(r_0\) hesaplandıktan sonra onun kullandığı alan <strong>serbest kalır</strong> ve \(r_1\)'in çağrısı aynı alanı yeniden kullanır: iki terim toplanmaz, en büyüğü alınır. \(S(n) = O(n(n + k))\) — <strong>polinom</strong>.</div>
+    </div>
+    <p class="fragment">Dolayısıyla <strong>QSAT \(\in\) PSPACE</strong>. Daha güçlüsü (ispatsız): <strong>QSAT PSPACE-tamdır</strong> (Stockmeyer–Meyer, 1973) — Cook–Levin teoreminin PSPACE karşılığı. Yeni problemlerin PSPACE-tamlığı QSAT'tan indirgemeyle kanıtlanır.</p>
+    <p class="kucuk fragment">Gerçekte yığında yalnızca \(i\) ve \(r_0\) gibi sabit boylu bir çerçeve ile tek bir \(a\) dizisi tutulursa \(O(n + k)\) bile yeter; Katz'ın \(O(n(n+k))\) sınırı her çerçevenin formülün bir kopyasını tuttuğunu varsayar.</p>
+  </section>
+
+  <section>
+    <h2>C ile <span class="yordam">QSAT-EVAL</span>: çağrı sayısı ve derinlik <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="qsat_eval.c" data-yukseklik="430">
+<script type="text/x-c">
+/* Kaynak: Katz, CMSC 451 (F21) ders 33–34 */
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <time.h>
+
+/* QSAT-EVAL: Q1 x1 Q2 x2 ... Qn xn phi; Q = E (var) / A (her), phi CNF.
+   Katz'in algoritmasi: iki alt agaci da degerlendir (kisa devre yok).
+   Zaman = cagri sayisi; alan = en buyuk ozyineleme derinligi x cerceve
+   + atama dizisi (n bit): tek bir yol boyunca bellek tutulur. */
+#define MAXN 24
+int32_t n, k, L[64][3], a[MAXN + 1];
+char Q[MAXN + 2];
+int64_t cagri; int32_t derin, en_derin;
+
+int32_t phi(void)                              /* O(n + k): yapraktaki is */
+{
+    for (int c = 0; c < k; c++) {
+        int32_t s = 0;
+        for (int j = 0; j < 3; j++) {
+            int32_t l = L[c][j];
+            if (l && a[abs(l)] == (l > 0)) s = 1;
+        }
+        if (!s) return 0;
+    }
+    return 1;
+}
+
+int32_t qsat_eval(int32_t i)                       /* x_i .. x_n niceleniyor */
+{
+    cagri++; derin++;
+    if (derin > en_derin) en_derin = derin;
+    int32_t r;
+    if (i > n) r = phi();
+    else {
+        a[i] = 0; int32_t r0 = qsat_eval(i + 1);
+        a[i] = 1; int32_t r1 = qsat_eval(i + 1);
+        r = Q[i] == 'E' ? (r0 | r1) : (r0 & r1);
+    }
+    derin--;
+    return r;
+}
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    if (scanf("%d %d %s", &n, &k, Q + 1) != 3 || n > MAXN || k > 64) return 1;
+    for (int c = 0; c < k; c++)
+        for (int j = 0; j < 3; j++)
+            if (scanf("%d", &L[c][j]) != 1) return 1;
+    double t0 = simdi_us();
+    printf("Örnek formül: %s\n", qsat_eval(1) ? "DOĞRU" : "YANLIŞ");
+    printf("%3s %10s %8s %16s\n", "n", "çağrı", "derinlik", "alan (bayt, ~)");
+    for (n = 4; n <= 20; n += 4) {           /* aile: (x_i v ~x_i+1 v x_i+2) */
+        k = n - 2;
+        for (int c = 0; c < k; c++) {
+            L[c][0] = c + 1; L[c][1] = -(c + 2); L[c][2] = c + 3;
+        }
+        for (int i = 1; i <= n; i++) Q[i] = i % 2 ? 'E' : 'A';
+        cagri = 0; en_derin = 0;
+        qsat_eval(1);
+        printf("%3d %10lld %8d %16lld\n", n, (long long)cagri, en_derin,
+               (long long)((int64_t)en_derin * 32 + n));     /* ~32 bayt/cerceve */
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">3 3 EAE
+1 2 0
+-2 3 0
+1 -3 0</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Tablo: \(n\) her 4 arttığında çağrı sayısı (zaman) 16 katına çıkar (\(2^{n+1} - 1\)), derinlik (alan) yalnızca 4 artar (\(n + 1\)). Girdi biçimi: \(n\ k\) niceleyici dizgisi (<code>E</code>/<code>A</code>), sonra her cümle için 3 literal (0 = yok). Niceleyicileri <code>AAE</code> yapın: sonuç değişir mi? (\(x_1 = 0\) dalı yanlış.)</div>
+  </section>
+
+  <section class="sik">
+    <h2>İki oyunculu oyunlar PSPACE'tedir <span class="etiket katz">Katz, Ders 34</span></h2>
+    <p>Şu özellikleri taşıyan oyunlar:</p>
+    <ul>
+      <li><strong>tam bilgi</strong>: iki oyuncu da oyunun tüm durumunu bilir, rastgelelik yok;</li>
+      <li>oyun <strong>polinom sayıda</strong> hamlede biter; her durumdaki hamleler polinom zamanda listelenir;</li>
+      <li>bitişte kazanan polinom zamanda belirlenir.</li>
+    </ul>
+    <p class="fragment">“1. oyuncunun kazanma stratejisi var mı?” sorusu PSPACE'tedir: oyun ağacını <span class="yordam">QSAT-EVAL</span> gibi derinlik öncelikli dolaş; 1. oyuncunun hamleleri \(\exists\) (VEYA), 2.'ninkiler \(\forall\) (VE). Derinlik = hamle sayısı (polinom), her düzeyde polinom bilgi.</p>
+    <p class="kucuk fragment">Sorunun PSPACE-tam olup olmadığı oyunun kurallarına bağlıdır. Genelleştirilmiş coğrafya, \(n \times n\) Hex ve (polinom hamle sınırlı) bazı tahta oyunları PSPACE-tamdır; Nim gibi oyunlar ise kapalı bir formülle P'de çözülür.</p>
+  </section>
+
+  <section class="sik">
+    <h2>Rekabetçi tesis yerleşimi <span class="etiket katz">Katz, Ders 34</span> <span class="etiket">K–T 9.4</span></h2>
+    <div class="kutu tanim"><span class="kutu-baslik">Oyun</span>
+      Bir \(G = (V, E)\) çizgesi, her \(v\) için bir değer \(b_v \ge 0\) ve bir eşik \(B\). İki şirket sırayla birer düğüm (mağaza yeri) seçer ve değerini kazanır. Seçilen düğümler her an bir <strong>bağımsız küme</strong> olmalıdır (komşu bölgelere iki mağaza açılamaz). Hamle kalmayınca oyun biter. 2. oyuncu toplam \(\ge B\) kazanırsa o, aksi halde 1. oyuncu kazanır.
+      <p>Soru: 1. oyuncunun kazanma stratejisi var mı?</p></div>
+    <ul class="kucuk">
+      <li class="fragment">PSPACE'te: her oyun en çok \(|V|\) hamle sürer; oyun ağacının derinlik öncelikli dolaşımı \(O(V)\) derinlikte, durum = seçilen düğüm kümesi (\(|V|\) bit).</li>
+      <li class="fragment">Örnek (yol \(0\!-\!1\!-\!2\!-\!3\!-\!4\!-\!5\), değerler \(10, 1, 5, 1, 1, 15\), \(B = 12\)): en değerli düğüm 5'i almak 1. oyuncuya kazandırır; açgözlü olmayan 4'ü almak da kazandırır, ama 0'ı almak kaybettirir — programda.</li>
+    </ul>
+  </section>
+
+  <section class="sik">
+    <h2>QSAT \(\le_{\mathrm{P}}\) tesis yerleşimi (fikir) <span class="etiket katz">Katz, Ders 34</span></h2>
+    <p class="kucuk">\(\Phi = \exists x_1 \forall x_2 \cdots \exists x_n\ \phi\), \(n\) tek (gerekirse boş değişken eklenir), \(\phi\)'de \(k\) cümle. Fikir: hamleler değişkenlere değer vermek olsun; 2. oyuncu, sonunda sağlanmayan bir cümle varsa kazansın.</p>
+    <ul class="kucuk">
+      <li><strong>Değişken düğümleri:</strong> her \(x_i\) için birbirine bağlı iki düğüm \(x_i\), \(\lnot x_i\) (yalnız biri seçilebilir = bir değer). Değerleri \(c^{\,n+1-i}\), \(c = k + 2\): erken değişkenler çok daha değerli.</li>
+      <li class="fragment"><strong>Sırayı zorlamak:</strong> \(B = c^{\,n-1} + c^{\,n-3} + \cdots + c^2 + 1\). Sıradaki değişken çiftini bırakıp başka düğüm alan oyuncu, rakibine o büyük değeri kaptırır ve sayılar öyle seçilmiştir ki sırayı bozan kaybeder. Sırayla oynanırsa 2. oyuncu tam \(B - 1\) toplar.</li>
+      <li class="fragment"><strong>Cümle düğümleri:</strong> her cümle için değeri 1 olan bir düğüm, cümledeki literal düğümlerine bağlı. Sonda bu düğüm ancak cümlenin <em>hiçbir</em> literali seçilmemişse (cümle yanlışsa) seçilebilir ve 2. oyuncuya eksik 1 puanı verir.</li>
+      <li class="fragment">Sonuç: \(\Phi\) doğru ⟺ 1. oyuncu kazanır. Değerler \(O(n\lg k)\) bitle yazılır: polinom boy. <strong>Rekabetçi tesis yerleşimi PSPACE-tamdır.</strong> (Ayrıntılar: K–T 9.4.)</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>C ile oyun ağacı: tesis yerleşimi <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="tesis_yerlesimi.c" data-yukseklik="440">
+<script type="text/x-c">
+/* Kaynak: Katz, CMSC 451 (F21) ders 34 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Rekabetci tesis yerlesimi (Katz, Ders 34; K-T 9.4): oyuncular sirayla
+   bir dugum secer; secilenler bagimsiz kume olmali. Hamle kalmayinca
+   biter; 2. oyuncu >= B puan toplarsa kazanir. Oyun agaci, QSAT-EVAL
+   gibi derinlik oncelikli dolasilir: 1. oyuncu hamlesi "var mi" (E),
+   2. oyuncununki "her" (A). Alan = derinlik (<= |V|), zaman ustel. */
+#define MAXV 12
+int32_t n, B, deger[MAXV], kom[MAXV];        /* kom[v]: komsu bit maskesi */
+int64_t dugum;
+
+/* sira: 0 = 1. oyuncu; yasak: secilemeyen dugumler; p2: 2.nin puani */
+int32_t p1_kazanir(int32_t sira, int32_t yasak, int32_t p2)
+{
+    dugum++;
+    int32_t hamle_var = 0;
+    for (int v = 0; v < n; v++) {
+        if (yasak >> v & 1) continue;
+        hamle_var = 1;
+        int32_t y = yasak | 1 << v | kom[v];
+        int32_t k = p1_kazanir(!sira, y, p2 + (sira ? deger[v] : 0));
+        if (sira == 0 && k) return 1;    /* E: bir kazandiran hamle yeter */
+        if (sira == 1 && !k) return 0;   /* A: her hamle kazandirmali */
+    }
+    if (!hamle_var) return p2 < B;       /* oyun bitti */
+    return sira == 1;
+}
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    int32_t m, u, v;
+    if (scanf("%d %d %d", &n, &m, &B) != 3 || n > MAXV) return 1;
+    for (int i = 0; i < n; i++) if (scanf("%d", &deger[i]) != 1) return 1;
+    for (int i = 0; i < m; i++) {
+        if (scanf("%d %d", &u, &v) != 2) return 1;
+        kom[u] |= 1 << v; kom[v] |= 1 << u;
+    }
+    double t0 = simdi_us();
+    for (int b = B - 2; b <= B + 2; b++) {
+        int32_t eski = B; B = b; dugum = 0;
+        int32_t s = p1_kazanir(0, 0, 0);
+        printf("B = %2d: %s kazanır  (%lld oyun ağacı düğümü)\n", B,
+               s ? "1. oyuncu" : "2. oyuncu", (long long)dugum);
+        B = eski;
+    }
+    printf("İlk hamle analizi (B = %d):\n", B);
+    for (int x = 0; x < n; x++) {
+        dugum = 0;
+        int32_t k = p1_kazanir(1, 1 << x | kom[x], 0);
+        printf("  1. oyuncu %d numaralı düğümü (değer %d) seçerse: %s\n",
+               x, deger[x],
+               k ? "kazanır" : "kaybeder");
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">6 5 12
+10 1 5 1 1 15
+0 1
+1 2
+2 3
+3 4
+4 5</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span><code>p1_kazanir</code> tam olarak \(\exists/\forall\) değerlendirmesidir (kısa devreli). Girdi: \(|V|\ |E|\ B\), değerler, kenarlar. Yola \(5\!-\!0\) kenarını ekleyip çevrim yapın (\(|E| = 6\)): kazanan değişir mi? 12 düğümlü bir çizgede oyun ağacı kaç düğüm olur?</div>
+  </section>
+
+  <section class="sik">
+    <h2>Planlama problemleri <span class="etiket katz">Katz, Ders 34</span></h2>
+    <ul>
+      <li>Yapay zekâ ve robotikte: dünyanın durumu \(n\) Boole koşuluyla (bir \(n\) bitlik dizgi) verilir. \(k\) <strong>işlemci</strong> (operator) her biri: hangi koşullarda uygulanabilir, uygulanınca hangi bitler değişir. Başlangıç durumundan hedef duruma ulaşılabilir mi?</li>
+      <li class="fragment">Örnekler: 15-bulmacası (\(4 \times 4\) kayan taşlar; durum = taşların yerleşimi), Çin halkaları bulmacası, robot hareket planlama.</li>
+      <li class="fragment"><strong>Çizge görünümü:</strong> düğümler \(2^n\) durum; \(s_1 \to s_2\) kenarı ⟺ bir işlemci \(s_1\)'i \(s_2\)'ye götürür. Bir düğümün komşuları \(\mathrm{poly}(n, k)\) zamanda <em>hesaplanır</em>, ama çizge saklanamaz (üstel). Soru: başlangıçtan hedefe yol var mı?</li>
+      <li class="fragment">BFS/DFS (Hafta 11–12) \(2^n\) bitlik “ziyaret edildi” dizisi ister: üstel alan. Üstelik en kısa çözüm bile üstel uzun olabilir: Çin halkalarında \(n\) halka için \(\approx 2^{n+1}/3\) hamle. Ama hiçbir basit yol \(2^n\)'den uzun değildir.</li>
+    </ul>
+  </section>
+
+  <section class="sik">
+    <h2>Orta nokta özyinelemesi: planlama \(\in\) PSPACE <span class="etiket katz">Katz, Ders 34</span></h2>
+    <div class="iki-sutun">
+      <pre class="yalanci-kod"><code class="nohighlight">PATH(s, t, L)
+1  // s'den t'ye en çok L adımlık yol?
+2  if L ≤ 1
+3      return s == t or s → t bir hamle
+4  for each durum v      // 2^n aday
+5      if PATH(s, v, ⌊L/2⌋) and
+6             PATH(v, t, ⌈L/2⌉)
+7          return TRUE
+8  return FALSE</code></pre>
+      <div class="kucuk">
+        <p>Böl ve fethet: \(L\) uzunluklu bir yolun bir <strong>orta noktası</strong> \(v\) vardır. Her \(v\)'yi dene. Soru: <span class="yordam">PATH</span>(\(s\), \(t\), \(2^n\)).</p>
+        <p class="fragment"><strong>Alan:</strong> iki alt çağrı aynı alanı sırayla kullanır: \(S(L) = S(L/2) + \mathrm{poly}(n, k)\) ⇒ \(S = \mathrm{poly}(n, k)\cdot\lg L\). \(L = 2^n\): \(\mathrm{poly}(n, k)\) — <strong>polinom alan</strong>.</p>
+        <p class="fragment"><strong>Zaman:</strong> \(T(L) = 2\cdot 2^n\, T(L/2) + \ldots\) ⇒ \(2^{O(n^2)}\): çok kötü. Alan için zamanı feda ettik.</p>
+        <p class="fragment">Bu, <strong>Savitch teoreminin</strong> fikridir (\(\mathrm{NPSPACE} = \mathrm{PSPACE}\)). Planlama problemi genel olarak PSPACE-tamdır.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>C ile orta nokta özyinelemesi <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="orta_nokta.c" data-yukseklik="430">
+<script type="text/x-c">
+/* Kaynak: Katz, CMSC 451 (F21) ders 34 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Planlama, ortuk durum cizgesi (Katz, Ders 34; Savitch fikri).
+   Durum: n bitlik dizgi. "Cin halkalari" bulmacasi: bit 0 her zaman
+   degisebilir; bit i (i >= 1) yalnizca bit i-1 = 1 ve daha alttaki
+   bitler 0 iken degisebilir. Cizge hic saklanmaz; komsular hesaplanir.
+   PATH(s, t, L): s'den t'ye en cok L adimlik yol var mi? Orta nokta
+   ozyinelemesi: derinlik lg L, alan O(n lg L); zaman cok buyuk. */
+int32_t n;
+int64_t cagri; int32_t derin, en_derin;
+
+int32_t adim(int32_t s, int32_t t)                 /* s -> t tek hamle mi? */
+{
+    int32_t x = s ^ t;
+    if (x == 0 || (x & (x - 1))) return 0;     /* tam bir bit degismeli */
+    if (x == 1) return 1;
+    int32_t alt = x >> 1;                          /* bit i-1 */
+    return (s & alt) && (s & (alt - 1)) == 0;
+}
+
+int32_t path(int32_t s, int32_t t, int64_t L)
+{
+    cagri++; derin++;
+    if (derin > en_derin) en_derin = derin;
+    int32_t r = 0;
+    if (L <= 1) r = (s == t) || adim(s, t);
+    else
+        for (int v = 0; v < (1 << n) && !r; v++)
+            r = path(s, v, L / 2) && path(v, t, (L + 1) / 2);
+    derin--;
+    return r;
+}
+
+int32_t bfs_uzaklik(int32_t s, int32_t t)          /* karsilastirma icin: O(2^n) alan */
+{
+    int32_t d[1 << 6], q[1 << 6], bas = 0, son = 0;
+    for (int v = 0; v < (1 << n); v++) d[v] = -1;
+    d[s] = 0; q[son++] = s;
+    while (bas < son) {
+        int32_t u = q[bas++];
+        for (int i = 0; i < n; i++) {
+            int32_t v = u ^ (1 << i);
+            if (d[v] < 0 && adim(u, v)) { d[v] = d[u] + 1; q[son++] = v; }
+        }
+    }
+    return d[t];
+}
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    for (n = 2; n <= 5; n++) {
+        int32_t t = (1 << n) - 1, D = bfs_uzaklik(0, t);
+        printf("n=%d: BFS uzaklığı 0...0 -> 1...1 = %d\n", n, D);
+        for (int64_t L = D - 1; L <= D; L++) {
+            cagri = 0; en_derin = 0;
+            int32_t r = path(0, t, L);
+            printf("   PATH(L=%2lld) = %d  çağrı %9lld, en büyük derinlik %d\n",
+                   (long long)L, r, (long long)cagri, en_derin);
+        }
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Çin halkaları: BFS uzaklıkları \(2, 5, 10, 21\) (\(\approx 2^{n+1}/3\)). <span class="yordam">PATH</span>, \(L = d - 1\)'de yolu bulamaz, \(L = d\)'de bulur. En büyük derinlik \(\lceil\lg L\rceil + 1\) — alan yalnızca \(\lg L\) çerçeve; ama çağrı sayısı \(n = 5\)'te milyonları bulur. Kuralı “her bit her zaman değişebilir” yapın: uzaklık \(n\) olur.</div>
+  </section>
+
+  <section class="sik">
+    <h2>PSPACE: özet <span class="etiket katz">Katz, Ders 33–34</span></h2>
+    <table style="font-size:0.72em">
+      <tr><th>Kavram</th><th>Özü</th></tr>
+      <tr><td>PSPACE</td><td>polinom alanda karar verilenler; alan yeniden kullanılır, zaman kullanılamaz</td></tr>
+      <tr><td>zincir</td><td>\(\mathrm{P} \subseteq \mathrm{NP}, \text{co-NP} \subseteq \mathrm{PSPACE} \subseteq \mathrm{EXPTIME}\); yalnız \(\mathrm{P} \ne \mathrm{EXPTIME}\) bilinir</td></tr>
+      <tr><td>PSPACE-tam</td><td>PSPACE'te ve her PSPACE dili \(\le_{\mathrm{P}}\) ile ona indirgenir; P'de ise \(\mathrm{P} = \mathrm{PSPACE}\)</td></tr>
+      <tr><td>QSAT</td><td>\(\exists x_1 \forall x_2 \cdots \phi\); ağaç / oyun; <span class="yordam">QSAT-EVAL</span>: zaman \(O(2^n(n+k))\), alan \(O(n(n+k))\); PSPACE-tam</td></tr>
+      <tr><td>oyunlar</td><td>tam bilgi + polinom uzunluk ⇒ PSPACE; tesis yerleşimi PSPACE-tam</td></tr>
+      <tr><td>planlama</td><td>örtük \(2^n\) düğümlü çizgede erişilebilirlik; orta nokta: alan \(\mathrm{poly}\cdot\lg L\)</td></tr>
+    </table>
+    <p class="kucuk">DP: alan harca, zaman kazan. PSPACE algoritmaları: zaman harca, alan kazan.</p>
+  </section>
+
+  <section class="sik">
+    <h2>PSPACE alıştırmaları (1) <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">Bu çözümler ders için hazırlanmıştır.</p>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma P1</span>\(\Psi = \forall x_1 \exists x_2 \forall x_3 \cdots\ \phi\) biçimindeki (\(\forall\) ile başlayan) bir formülün <strong>yanlış</strong> olup olmadığına karar verme problemi (“QSAT'ın tümleyeni”) PSPACE'te midir? QSAT'a indirgenebilir mi?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p>De Morgan ve niceleyici kuralı: \(\lnot\forall x\, \alpha \equiv \exists x\, \lnot\alpha\), \(\lnot\exists x\, \alpha \equiv \forall x\, \lnot\alpha\). Dolayısıyla \(\lnot\Psi \equiv \exists x_1 \forall x_2 \exists x_3 \cdots \lnot\phi\): niceleyiciler yer değiştirir, gövde olumsuzlanır.</p>
+      <p><strong>PSPACE'te:</strong> <span class="yordam">QSAT-EVAL</span>'i \(\Psi\)'ye uygula ve yanıtı ters çevir (aynı alan). <strong>İndirgeme:</strong> \(\lnot\phi\) DNF'dir, CNF değil; ama Tseitin dönüşümüyle (Katz Ders 27'deki kapı cümleleri) \(\lnot\phi\) için yardımcı değişkenleri en <em>içte</em> \(\exists\) ile niceleyen bir CNF \(\phi'\) kurulur: \(\lnot\phi(x) \iff \exists z\ \phi'(x, z)\). Sonuç doğru biçimde bir QSAT örneğidir ve doğruluğu korur. Yani PSPACE tümleme altında kapalıdır ve QSAT'ın tümleyeni de PSPACE-tamdır.</p></div>
+  </section>
+
+  <section class="sik">
+    <h2>PSPACE alıştırmaları (2) <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırma P2</span>(a) \(\mathrm{NP} \cup \text{co-NP} \subseteq \mathrm{PSPACE}\) olduğunu, SAT ve TAUTOLOGY'yi QSAT'a indirgeyerek gösterin. (b) Bir PSPACE-tam dil NP'deyse \(\mathrm{NP} = \text{co-NP} = \mathrm{PSPACE}\) olduğunu gösterin.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p>(a) SAT: \(\phi(x_1, \ldots, x_n) \mapsto \exists x_1 \forall y_1 \exists x_2 \forall y_2 \cdots \exists x_n\ \phi\) (\(y_i\)'ler \(\phi\)'de geçmez, “boş” niceleyiciler). Doğruluk korunur, boy doğrusal. Her \(L \in \mathrm{NP}\) için \(L \le_{\mathrm{P}}\) SAT \(\le_{\mathrm{P}}\) QSAT ve QSAT \(\in\) PSPACE; lemmaya göre \(L \in \mathrm{PSPACE}\). TAUTOLOGY: \(\phi \mapsto \forall x_1 \cdots\ \phi\), yani \(\exists y_0 \forall x_1 \exists y_1 \forall x_2 \cdots\ \phi\); gövde CNF değilse Alıştırma P1'deki gibi en içte \(\exists\) yardımcılarla. co-NP \(\subseteq\) PSPACE.</p>
+      <p>(b) \(L\) PSPACE-tam ve \(L \in \mathrm{NP}\) olsun. Her \(L' \in \mathrm{PSPACE}\) için \(L' \le_{\mathrm{P}} L \in \mathrm{NP}\) ⇒ \(L' \in \mathrm{NP}\) (NP indirgeme altında kapalı). Yani \(\mathrm{PSPACE} \subseteq \mathrm{NP} \subseteq \mathrm{PSPACE}\). PSPACE tümleme altında kapalı olduğundan \(\text{co-NP} = \text{co-PSPACE} = \mathrm{PSPACE}\) de. Bu yüzden QSAT için kısa sertifika beklenmez.</p></div>
+  </section>
+
+
+</div></div>
+<script src="assets/vendor/reveal/reveal.js"></script>
+<script src="assets/vendor/reveal/plugin/notes.js"></script>
+<script src="assets/vendor/reveal/plugin/search.js"></script>
+<script src="assets/vendor/reveal/plugin/zoom.js"></script>
+<script src="assets/vendor/reveal/plugin/highlight.js"></script>
+<script src="assets/vendor/katex/katex.min.js"></script>
+<script src="assets/vendor/katex/auto-render.min.js"></script>
+<script src="assets/vendor/codemirror6.min.js"></script>
+<script src="assets/js/ders.js"></script>
+</body>
+</html>

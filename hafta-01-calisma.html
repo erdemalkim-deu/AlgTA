@@ -1,0 +1,2848 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="sunum" content="hafta-01.html">
+<title>Hafta 1 — Çalışma Soruları ve Örnekleri | Algoritma Analizi ve Tasarımı</title>
+<link rel="stylesheet" href="assets/vendor/reveal/reset.css">
+<link rel="stylesheet" href="assets/vendor/reveal/reveal.css">
+<link rel="stylesheet" href="assets/vendor/reveal/theme/white.css">
+<link rel="stylesheet" href="assets/vendor/reveal/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/css/ders.css">
+<meta name="yayin" content="2026-11-30T08:12:12">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">⌂ Ders ana sayfası</a></div>
+<div class="reveal"><div class="slides">
+
+<section class="baslik-slayt">
+  <h1>Çalışma Soruları ve Örnekleri</h1>
+  <h3>Giriş ve Matematiksel Tümevarım</h3>
+  <p class="orta">Algoritma Analizi ve Tasarımı — <strong>Hafta 1</strong></p>
+  <p class="orta kucuk">Bu deste haftanın sunumunu tamamlar: çözümlü örnekler (POA), CLRS ve Gasarch alıştırmaları,
+  ek ispatlar ve derleyip çalıştırabileceğiniz C programları. Önce kendiniz çözmeye çalışın, sonra çözüme bakın.</p>
+  <aside class="notes">Sunumda anlatılmayan ama haftanın parçası olan malzeme. Derste seçilen birkaç örnek gösterilebilir; geri kalanı öğrencinin kendi çalışması içindir.</aside>
+</section>
+
+  <section>
+    <h2>Yatırımcı tablosu — C ile <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Zaman Yolcusu Yatırımcı (The Time Travelling Investor)” slaytının devamı</p>
+    <div class="c-editor" data-ad="yatirimci.c" data-yukseklik="440">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Introduction (zaman yolcusu yatırımcı) */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    double ana = 1000.0, faiz = 0.08;
+    int32_t yillar[] = {100, 200, 300, 400, 500, 1000};
+    double para = ana;
+    int32_t y = 0;
+    printf(" Yil   Miktar ($)\n");
+    for (size_t k = 0; k < 6; k++) {
+        while (y < yillar[k]) {   /* her yıl %8 bileşik faiz */
+            para *= 1.0 + faiz;
+            y++;
+        }
+        printf("%4d   %.2e\n", y, para);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Faizi %4'e indirin. 1000 yıl sonra miktar kaç basamak azalır? (\(\log_{10}(1.08/1.04)\times 1000 \approx 16\))</div>
+  </section>
+
+  <section>
+    <h2>Arama tablosu hesapları — C ile <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Rakamları Genişletmek (Extrapolating)” slaytının devamı</p>
+    <div class="c-editor" data-ad="arama_tablosu.c" data-yukseklik="400" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Introduction (Çin odası, arama tablosu) */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    int32_t isim, k;
+    if (scanf("%d %d", &isim, &k) != 2) return 1;
+    double t0 = simdi_us();
+    double sorgu = 1.0;               /* isim*(isim-1)*...: sıralı seçim */
+    for (int i = 0; i < k; i++) sorgu *= isim - i;
+    double bayt = sorgu * 100;        /* sorgu başına 100 karakter */
+    double inc = bayt / (215.0 * 275 * 1000);   /* SCI kağıt yoğunluğu */
+    double mil = inc / 63360;         /* 1 mil = 63360 inç */
+    double isik_yili = inc * 0.0254 / 9.46e15;
+    double disk = bayt / 100e9;       /* disk başına 100 GB */
+    double kenar = cbrt(disk * 100) / 12;  /* disk hacmi 100 inç^3 */
+    printf("Sorgu sayısı : %.2e\n", sorgu);
+    printf("Bayt         : %.2e\n", bayt);
+    printf("Kağıt (inç)  : %.2e  = %.2e mil = %.2e ışık yılı\n",
+           inc, mil, isik_yili);
+    printf("Disk sayısı  : %.2e  (küp kenarı %.1f ft)\n", disk, kenar);
+    printf("Maliyet ($)  : %.2e\n", disk * 100);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">100 7</script>
+    </div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Girdiyi <code>1400 9</code> yapın (yaklaşık: tekrarsız seçim \(1400^9\)'a çok yakın). Sonra <code>1400 10</code>: tek bir isim eklemek maliyeti kaç katına çıkarıyor?</div>
+  </section>
+
+  <section>
+    <h2>Büyüme tablosu — C ile <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Büyüme Eğrileri” slaytının devamı</p>
+    <div class="c-editor" data-ad="buyume_tablosu.c" data-yukseklik="390" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Introduction (büyüme eğrileri) */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* Saniyede 1e9 işlem yapan bir makinede f(n) işlem kaç saniye sürer? */
+int main(void)
+{
+    double t0 = simdi_us();
+    int32_t ns[] = {10, 20, 30, 40, 50, 60, 100};
+    printf("%4s %9s %9s %9s %9s %9s %9s\n",
+           "n", "lg n", "n", "n^2", "n^3", "2^n", "n!");
+    for (size_t k = 0; k < 7; k++) {
+        double n = ns[k];
+        double f[6] = { log2(n), n, n * n, n * n * n,
+                        pow(2, n), tgamma(n + 1) };
+        printf("%4d", ns[k]);
+        for (size_t j = 0; j < 6; j++)
+            printf(" %9.1e", f[j] / 1e9);     /* saniye */
+        printf("\n");
+    }
+    printf("\n1 yıl ~ %.1e saniye\n", 365.25 * 24 * 3600);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>\(n=60\) için \(2^n\) kaç yıl sürer? Bilgisayarı 1000 kat hızlandırırsanız \(2^n\) algoritmasıyla aynı sürede çözülebilen \(n\) ne kadar artar? (Yalnızca \(\approx 10\)!)</div>
+  </section>
+
+  <section>
+    <h2>Verimlilik — C ile <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Verimlilik: Bilgisayar A ve Bilgisayar B” slaytının devamı</p>
+    <div class="c-editor" data-ad="verimlilik.c" data-yukseklik="470" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: CLRS 4. bs. §1.2 (3. bs. §1.2), Bilgisayar A ve B */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* Bilgisayar A: 2e10 komut/sn, INSERTION-SORT yaklaşık 4 n^2 komut.
+   Bilgisayar B: 5e7 komut/sn, MERGE-SORT yaklaşık 80 n lg n komut. */
+static void sure_yaz(double sn)
+{
+    if (sn < 60)            printf("%9.3g sn ", sn);
+    else if (sn < 3600)     printf("%9.3g dk ", sn / 60);
+    else if (sn < 86400)    printf("%9.3g sa ", sn / 3600);
+    else                    printf("%9.3g gn ", sn / 86400);
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    const double hiz_a = 2e10, hiz_b = 5e7;
+    printf("%8s %13s %13s\n", "n", "A: ekleme", "B: birlestir");
+    for (int k = 3; k <= 9; k++) {
+        double n = pow(10, k);
+        printf("%8.0e ", n);
+        sure_yaz(4 * n * n / hiz_a);
+        sure_yaz(80 * n * log2(n) / hiz_b);
+        printf("\n");
+    }
+    /* B'nin A'yı geçtiği en küçük n: 4n^2/hiz_a > 80 n lg n/hiz_b */
+    int64_t n = 2;
+    while (4.0 * n * n / hiz_a <= 80.0 * n * log2((double)n) / hiz_b)
+        n++;
+    printf("\nn >= %lld icin yavas B, hizli A'dan once bitirir.\n", (long long)n);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>A'yı 100 kat daha hızlandırın (<code>hiz_a = 2e12</code>). Kesişme noktası kaç kat büyür? \(n\lg n\) ile \(n^2\) yarışında donanım yalnızca eşiği kaydırır.</div>
+  </section>
+
+  <section>
+    <h2>Alıştırma: CLRS Problem 1-1 <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Doğruluk ve çalışma süresi: ilk bakış” slaytının devamı</p>
+    <div class="kutu soru"><span class="kutu-baslik">Çalışma sürelerinin karşılaştırılması</span>Bir problemi çözen algoritma \(f(n)\) <strong>mikrosaniye</strong> sürüyor. \(f(n) \in \{\lg n, \sqrt n, n, n\lg n, n^2, n^3, 2^n, n!\}\) ve \(t \in \{\)1 saniye, 1 dakika, 1 saat, 1 gün, 1 ay, 1 yıl, 1 yüzyıl\(\}\) için \(t\) sürede çözülebilen en büyük \(n\)'yi bulun.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm yöntemi</span>
+      \(T = t\cdot 10^6\) (mikrosaniye) olsun; \(f(n) \le T\) olan en büyük \(n\) aranır.
+      <ul>
+        <li>Ters çevrilebilenler: \(\lg n \le T \Rightarrow n = 2^{T}\); \(\sqrt n \le T \Rightarrow n = T^2\); \(n = T\); \(n^2\): \(\lfloor\sqrt T\rfloor\); \(n^3\): \(\lfloor\sqrt[3]{T}\rfloor\); \(2^n\): \(\lfloor\lg T\rfloor\).</li>
+        <li>\(n\lg n\) ve \(n!\) kapalı biçimde ters çevrilmez: \(f\) artan olduğundan <strong>ikili arama</strong> ya da sayarak bulunur (sonraki program).</li>
+        <li>Örnek: 1 saniyede \(n! \le 10^6\): \(9! = 362\,880\), \(10! = 3\,628\,800\) ⇒ \(n = 9\). Bir yüzyılda bile yalnızca \(n = 17\)!</li>
+      </ul></div>
+    <p class="kucuk">Ay = 30 gün, yıl = 365 gün, yüzyıl = 100 yıl alınmıştır. Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>Problem 1-1 — tablo <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="problem_1_1.c" data-yukseklik="520" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: CLRS 4. bs. Problem 1-1 (3. bs. Problem 1-1) */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* CLRS Problem 1-1: f(n) mikrosaniye süren algoritmanın t sürede
+   çözebileceği en büyük n. Sütunlar: sn, dk, sa, gün, ay, yıl, yüzyıl */
+static double f(int32_t tur, double n)
+{
+    switch (tur) {
+    case 0: return n * log2(n);
+    case 1: return n * n;
+    case 2: return n * n * n;
+    case 3: return pow(2, n);
+    default: return tgamma(n + 1);      /* n! */
+    }
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    const double t[7] = {1, 60, 3600, 86400, 2592000, 31536000,
+                         3153600000.0};
+    const char *ad[5] = {"n lg n", "n^2", "n^3", "2^n", "n!"};
+    printf("%-7s %9s %9s %9s %9s %9s %9s %9s\n", "f(n)", "1 sn", "1 dk",
+           "1 sa", "1 gun", "1 ay", "1 yil", "1 yuzyil");
+    printf("%-7s", "lg n");                 /* n = 2^(t*1e6) */
+    for (size_t k = 0; k < 7; k++) {
+        char b[16];
+        snprintf(b, sizeof b, "2^%.0e", t[k] * 1e6);
+        printf(" %9s", b);
+    }
+    printf("\n%-7s", "sqrt n");             /* n = (t*1e6)^2 */
+    for (size_t k = 0; k < 7; k++) printf(" %9.2e", pow(t[k] * 1e6, 2));
+    printf("\n%-7s", "n");
+    for (size_t k = 0; k < 7; k++) printf(" %9.2e", t[k] * 1e6);
+    for (int tur = 0; tur < 5; tur++) {
+        printf("\n%-7s", ad[tur]);
+        for (size_t k = 0; k < 7; k++) {       /* ikili arama */
+            double alt = 1, ust = t[k] * 1e6 + 2;
+            while (ust - alt > 1) {
+                double orta = floor((alt + ust) / 2);
+                if (f(tur, orta) <= t[k] * 1e6) alt = orta;
+                else ust = orta;
+            }
+            printf(" %9.3g", alt);
+        }
+    }
+    printf("\n");
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+  </section>
+
+  <section>
+    <h2>Alıştırma: CLRS 1.2-2 <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">CLRS 1.2-2</span>Aynı makinede ekleme sıralaması \(8n^2\), birleştirme sıralaması \(64\,n\lg n\) adım sürsün. Hangi \(n\) değerleri için ekleme sıralaması daha hızlıdır?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>\(8n^2 &lt; 64\,n\lg n \iff n &lt; 8\lg n\) (\(n \ge 1\) ile bölerek). \(n = 43\): \(8\lg 43 \approx 43{,}41 &gt; 43\) ✓; \(n = 44\): \(8\lg 44 \approx 43{,}67 &lt; 44\) ✗. \(g(n) = n - 8\lg n\) için \(g'(n) = 1 - 8/(n\ln 2) &gt; 0\) (\(n \ge 12\)), yani 44'ten sonra hep pozitif kalır. Cevap: \(2 \le n \le 43\).</div>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>Alıştırma: CLRS 1.2-3 <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">CLRS 1.2-3</span>\(100n^2\) adımlık bir algoritmanın aynı makinede \(2^n\) adımlık bir algoritmadan daha hızlı olduğu en küçük \(n\) nedir?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>\(n = 14\): \(100\cdot 196 = 19\,600 &gt; 16\,384 = 2^{14}\); \(n = 15\): \(22\,500 &lt; 32\,768\) ✓. \(n \ge 15\) için oran \(2^n/(100n^2)\) her adımda \(2n^2/(n+1)^2 &gt; 1\) katına çıkar (tümevarım!), yani eşitsizlik korunur. Cevap: \(n = 15\).</div>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>1.2-2 ve 1.2-3 — sayısal kontrol <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="esik_karsilastir.c" data-yukseklik="430" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: CLRS 4. bs. Alıştırma 1.2-2, 1.2-3 (3. bs. 1.2-2, 1.2-3) */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* 1.2-2: 8n^2 ile 64 n lg n;  1.2-3: 100 n^2 ile 2^n */
+int main(void)
+{
+    double t0 = simdi_us();
+    printf("8n^2 < 64 n lg n olan n'ler: ");
+    int32_t ilk = 0, son = 0;
+    for (int n = 2; n <= 1000; n++)
+        if (8.0 * n * n < 64.0 * n * log2(n)) {
+            if (!ilk) ilk = n;
+            son = n;
+        }
+    printf("%d..%d\n", ilk, son);
+    for (int n = 1; n <= 20; n++)
+        if (100.0 * n * n < pow(2, n)) {
+            printf("100n^2 < 2^n olan en kucuk n: %d", n);
+            printf("  (%.0f < %.0f)\n", 100.0 * n * n, pow(2, n));
+            break;
+        }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Sabitleri değiştirin: \(8n^2\) yerine \(2n^2\) olursa eşik ne olur? Sabitler eşiği kaydırır, ama büyük \(n\)'de kazananı değiştirmez.</div>
+  </section>
+
+  <section>
+    <h2>Alıştırma: azalan sırada sıralama <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">CLRS Böl. 2.1 alıştırmalarından uyarlanmıştır</span><span class="yordam">INSERTION-SORT</span>'u, diziyi azalmayan değil <strong>artmayan</strong> (monotonically decreasing) sırada sıralayacak biçimde yeniden yazın.</div>
+    <div class="iki-sutun genis-sag">
+      <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>Yalnızca 5. satırdaki karşılaştırmanın yönü değişir: <code>key</code>'den <em>küçük</em> elemanlar sağa kaydırılır. Değişmez: "\(A[1:i-1]\) artmayan sıradadır". <code>&lt;</code> yerine <code>≤</code> yazmak da sıralar, ama eşit elemanların göreli sırasını bozar (kararlılık, Hafta 5).</div>
+      <pre class="yalanci-kod fragment"><code class="nohighlight">INSERTION-SORT-DECREASING(A, n)
+1  for i = 2 to n
+2      key = A[i]
+3      // A[i]'yi A[1 : i − 1]'e yerleştir.
+4      j = i − 1
+5      while j &gt; 0 and A[j] &lt; key
+6          A[j + 1] = A[j]
+7          j = j − 1
+8      A[j + 1] = key</code></pre>
+    </div>
+    <p class="kucuk">C'de denemek için <code>insertion_sort.c</code>'deki <code>return x &gt; y;</code> satırını <code>return x &lt; y;</code> yapın. Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>Alıştırma: iki ikili sayıyı toplama <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">CLRS Böl. 2.1 alıştırmalarından uyarlanmıştır</span>\(n\) bitlik \(a\) ve \(b\) tamsayıları \(A[0:n-1]\) ve \(B[0:n-1]\) dizilerinde \(a = \sum_{i=0}^{n-1} A[i]\,2^i\) biçiminde saklanıyor. \(c = a + b\)'yi \(C[0:n]\) dizisinde döndüren <span class="yordam">ADD-BINARY-INTEGERS</span>\((A, B, n)\) yordamını yazın.</div>
+    <div class="iki-sutun genis-sag">
+      <pre class="yalanci-kod"><code class="nohighlight">ADD-BINARY-INTEGERS(A, B, n)
+1  C[0 : n] yeni bir dizi olsun
+2  carry = 0
+3  for i = 0 to n − 1
+4      sum = A[i] + B[i] + carry
+5      C[i] = sum mod 2
+6      carry = ⌊sum / 2⌋
+7  C[n] = carry
+8  return C</code></pre>
+      <p class="kucuk">Örnek: \(a = 10110_2 = 22\), \(b = 01111_2 = 15\) ⇒ \(C = 100101_2 = 37\). Her turda sabit iş: toplam \(\Theta(n)\).</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="yordam">ADD-BINARY-INTEGERS</span>: doğruluk <span class="etiket ek">Ek çözüm</span></h2>
+    <div>
+      <div class="kutu ispat"><span class="kutu-baslik">Değişmez ve doğruluk</span>3. satırdaki her turun başında
+        \[ \sum_{k=0}^{i-1} C[k]\,2^k + carry\cdot 2^i = \sum_{k=0}^{i-1} (A[k] + B[k])\,2^k. \]
+        Tümevarımla: \(i=0\)'da iki taraf 0. Bir tur, sola \(C[i]2^i + carry'\cdot 2^{i+1} = (A[i]+B[i]+carry)2^i\) ekler. Döngü \(i = n\)'de biter; 7. satırla \(C\) tam olarak \(a + b\)'dir. \(\Theta(n)\) zaman.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="yordam">ADD-BINARY-INTEGERS</span> — C ile <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="add_binary.c" data-yukseklik="500">
+<script type="text/x-c">
+/* Kaynak: CLRS 4. bs. §2.1 alıştırmaları (3. bs. §2.1), ADD-BINARY-INTEGERS */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* ADD-BINARY-INTEGERS(A, B, n): A[0:n-1], B[0:n-1] en anlamsız bit
+   başta olmak üzere iki n bitlik sayı; C[0:n] toplamları. */
+void add_binary_integers(const int32_t A[], const int32_t B[], int32_t C[], int32_t n)
+{
+    int32_t elde = 0;
+    for (int i = 0; i < n; i++) {
+        int32_t toplam = A[i] + B[i] + elde;
+        C[i] = toplam % 2;
+        elde = toplam / 2;               /* taban(toplam / 2) */
+    }
+    C[n] = elde;
+}
+
+static int64_t deger(const int32_t X[], int32_t m)  /* sum X[i] 2^i */
+{
+    int64_t v = 0;
+    for (int i = m - 1; i >= 0; i--) v = 2 * v + X[i];
+    return v;
+}
+
+int main(void)
+{
+    int32_t n, A[64], B[64], C[65];
+    if (scanf("%d", &n) != 1 || n < 1 || n > 62) return 1;
+    for (int i = n - 1; i >= 0; i--)          /* soldan sağa okunur */
+        if (scanf("%1d", &A[i]) != 1) return 1;
+    for (int i = n - 1; i >= 0; i--)
+        if (scanf("%1d", &B[i]) != 1) return 1;
+    double t0 = simdi_us();
+    add_binary_integers(A, B, C, n);
+    printf("C = ");
+    for (int i = n; i >= 0; i--) printf("%d", C[i]);
+    printf("\n%lld + %lld = %lld\n", (long long)deger(A, n), (long long)deger(B, n),
+           (long long)deger(C, n + 1));
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">5
+10110
+01111</script>
+    </div>
+    <p class="kucuk">Girdi: bit sayısı, sonra iki sayı (en anlamlı bit solda). Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>Kaba kuvvet ve akıllı kural — aralıklar <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “4. Bağımsız küme (independent set)” slaytının devamı</p>
+    <div class="c-editor" data-ad="aralik_kaba_kuvvet.c" data-yukseklik="540">
+<script type="text/x-c">
+/* Kaynak: Katz, CMSC 451 (F21) ders 1 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* Aralık çizelgeleme: a_i = [s_i, f_i). Uyumlu en büyük alt küme.
+   (1) kaba kuvvet: 2^n alt kümenin hepsi; (2) en erken biten önce. */
+int32_t n, s[20], f[20];
+
+static int32_t uyumlu(int32_t i, int32_t j)       /* yarı açık aralıklar */
+{
+    return f[i] <= s[j] || f[j] <= s[i];
+}
+
+int main(void)
+{
+    if (scanf("%d", &n) != 1 || n < 1 || n > 20) return 1;
+    for (int i = 0; i < n; i++)
+        if (scanf("%d %d", &s[i], &f[i]) != 2) return 1;
+    double t0 = simdi_us();
+    int32_t en_iyi = 0, en_iyi_kume = 0;
+    int64_t denenen = 0;
+    for (int K = 0; K < (1 << n); K++) {    /* K: alt kümenin bitleri */
+        int32_t iyi = 1, boy = 0;
+        denenen++;
+        for (int i = 0; i < n && iyi; i++)
+            if (K >> i & 1) {
+                boy++;
+                for (int j = i + 1; j < n; j++)
+                    if ((K >> j & 1) && !uyumlu(i, j)) iyi = 0;
+            }
+        if (iyi && boy > en_iyi) { en_iyi = boy; en_iyi_kume = K; }
+    }
+    printf("kaba kuvvet: %lld alt kume, en iyi %d:", (long long)denenen, en_iyi);
+    for (int i = 0; i < n; i++)
+        if (en_iyi_kume >> i & 1) printf(" a%d", i + 1);
+    int32_t secilen[20], k = 0, son = -1000000;   /* açgözlü (Hafta 9) */
+    for (int adim = 0; adim < n; adim++) {
+        int32_t b = -1;          /* son'dan sonra başlayan, en erken biten */
+        for (int i = 0; i < n; i++)
+            if (s[i] >= son && (b < 0 || f[i] < f[b])) b = i;
+        if (b < 0) break;
+        secilen[k++] = b;
+        son = f[b];
+    }
+    printf("\nen erken biten once: %d:", k);
+    for (int i = 0; i < k; i++) printf(" a%d", secilen[i] + 1);
+    printf("\n");
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">10
+0 3
+1 5
+2 4
+4 7
+3 8
+6 9
+8 10
+7 12
+9 13
+11 14</script>
+    </div>
+  </section>
+
+  <section>
+    <h2>İki yaklaşımın doğruluğu ve maliyeti <span class="etiket ek">Ek</span></h2>
+    <div class="iki-sutun">
+      <div class="kutu ispat"><span class="kutu-baslik">Kaba kuvvet (bağımsız küme)</span>
+        <p><strong>Doğruluk:</strong> \(2^n\) alt kümenin her biri denenir; uyumlu olanların en büyüğü tutulur. En iyi çözüm de bu alt kümelerden biri olduğundan bulunur.</p>
+        <p><strong>Maliyet:</strong> her alt küme için en çok \(\binom n2\) çift sınanır: \(O(n^2 2^n)\). \(n = 40\) için \(\approx 10^{15}\) işlem. Üstel!</p></div>
+      <div class="kutu ispat"><span class="kutu-baslik">En erken biten önce (açgözlü)</span>
+        <p>Her adımda, seçilenlerle uyumlu olup <em>en erken biten</em> etkinliği seç. Programdaki hâli \(O(n^2)\); sıralamayla \(O(n\lg n)\).</p>
+        <p><strong>Doğruluk:</strong> her girdide en iyi sonucu verdiği "önde kalma" ve "değiş-tokuş" ispatlarıyla Hafta 9'da gösterilecek. Şimdilik yalnızca bu girdide kaba kuvvetle aynı sonucu verdiğini <em>gözlemliyoruz</em>.</p></div>
+    </div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Kuralı "en erken başlayan önce" yapın (<code>f[i] &lt; f[b]</code> yerine <code>s[i] &lt; s[b]</code>), sonra girdinin başına <code>0 14</code> etkinliğini ekleyip ilk sayıyı 11 yapın. Kaba kuvvet yine 4 bulur; yeni kural kaç bulur?</div>
+  </section>
+
+  <section>
+    <h2>Eşleşmeden bağımsız kümeye — C ile <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="eslesme_bagimsiz.c" data-yukseklik="520">
+<script type="text/x-c">
+/* Kaynak: Katz, CMSC 451 (F21) ders 1 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* İki parçalı eşleşme -> bağımsız küme indirgemesi.
+   Her kenar yeni çizgede bir düğüm; ortak uçlu kenarlar çakışır.
+   Çakışmasız en büyük kenar kümesi = en büyük eşleşme. */
+int32_t m, u[16], v[16];
+const char *ogr[] = {"Ali", "Bora", "Cem", "Deniz", "Eda"};
+
+static int32_t cakisir(int32_t e, int32_t g)
+{
+    return u[e] == u[g] || v[e] == v[g];
+}
+
+int main(void)
+{
+    if (scanf("%d", &m) != 1 || m < 1 || m > 16) return 1;
+    for (int e = 0; e < m; e++)
+        if (scanf("%d %d", &u[e], &v[e]) != 2 || u[e] < 0 || u[e] > 4)
+            return 1;
+    double t0 = simdi_us();
+    int32_t en_iyi = 0, kume = 0;
+    for (int K = 0; K < (1 << m); K++) {  /* bağımsız küme: kaba kuvvet */
+        int32_t iyi = 1, boy = 0;
+        for (int e = 0; e < m; e++)
+            if (K >> e & 1) {
+                boy++;
+                for (int g = e + 1; g < m; g++)
+                    if ((K >> g & 1) && cakisir(e, g)) iyi = 0;
+            }
+        if (iyi && boy > en_iyi) { en_iyi = boy; kume = K; }
+    }
+    printf("%d kenar, %d alt kume denendi\n", m, 1 << m);
+    printf("en buyuk eslesme (%d cift):\n", en_iyi);
+    for (int e = 0; e < m; e++)
+        if (kume >> e & 1) printf("  %-5s - P%d\n", ogr[u[e]], v[e]);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">8
+0 1
+0 2
+1 1
+2 2
+2 3
+3 3
+3 4
+4 1</script>
+    </div>
+    <p class="kucuk">Girdi: kenar sayısı \(m\), sonra her kenar için öğrenci no (0–4) ve proje no. Doğruluk: indirgeme eşleşmeleri çakışmasız kenar kümelerine birebir eşler; kaba kuvvet en büyüğünü bulur. Maliyet \(O(m^2 2^m)\); eşleşme aslında polinom zamanda çözülür.</p>
+  </section>
+
+  <section>
+    <h2>\(T_A(n)\)'yi deneyle görmek <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Hesaplama modeli ve \(T_A(n)\)” slaytının devamı</p>
+    <div class="c-editor" data-ad="ekleme_permutasyon.c" data-yukseklik="540">
+<script type="text/x-c">
+/* Kaynak: Katz, CMSC 451 (F21) ders 2; CLRS 4. bs. §2.1-2.2, INSERTION-SORT */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* INSERTION-SORT'un karşılaştırma sayısı: uzunluğu n olan TÜM
+   girdiler (permütasyonlar) üzerinde en iyi, en kötü, ortalama. */
+static int64_t sayi, toplam;
+static int32_t enk, enb;
+
+static void kaydet(const int32_t p[], int32_t n)
+{
+    int32_t a[10], say = 0;
+    for (int k = 0; k < n; k++) a[k] = p[k];
+    for (int i = 1; i < n; i++) {
+        int32_t key = a[i], j = i - 1;
+        while (j >= 0 && (++say, a[j] > key)) {   /* A[j] > key sayılır */
+            a[j + 1] = a[j];
+            j--;
+        }
+        a[j + 1] = key;
+    }
+    sayi++; toplam += say;
+    if (say < enk) enk = say;
+    if (say > enb) enb = say;
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    printf(" n    perm  en iyi  en kotu   ortalama  formul\n");
+    for (int n = 1; n <= 9; n++) {
+        int32_t p[10], c[10] = {0}, i = 0;
+        sayi = toplam = 0; enk = 1 << 30; enb = 0;
+        for (int k = 0; k < n; k++) p[k] = k;
+        kaydet(p, n);
+        while (i < n) {                 /* Heap yöntemiyle permütasyonlar */
+            if (c[i] < i) {
+                int32_t x = i % 2 ? c[i] : 0, t = p[x];
+                p[x] = p[i]; p[i] = t;
+                kaydet(p, n);
+                c[i]++; i = 0;
+            } else { c[i] = 0; i++; }
+        }
+        double H = 0;                   /* H_n: harmonik sayı */
+        for (int k = 1; k <= n; k++) H += 1.0 / k;
+        printf("%2d %7lld %7d %8d %10.4f %7.4f\n", n, (long long)sayi, enk, enb,
+               (double)toplam / sayi, n * (n - 1) / 4.0 + n - H);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+  </section>
+
+  <section class="sik">
+    <h2>Deneyin yorumu: en iyi, en kötü, ortalama <span class="etiket ek">Ek</span></h2>
+    <ul>
+      <li>Program, boyutu \(n\) olan <strong>tüm</strong> \(n!\) girdiyi dener: "en kötü" sütunu tam olarak \(T_A(n)\)'dir (karşılaştırma sayısı ölçüsüyle) ve \(n(n-1)/2\)'ye eşittir. "En iyi" sütunu \(n-1\).</li>
+      <li class="fragment"><strong>Ortalama</strong> (her permütasyon eşit olasılıklı): \(i\). turdaki karşılaştırma sayısı, önündeki daha büyük eleman sayısı artı 1'dir; ancak <code>key</code> ilk \(i\) elemanın en küçüğüyse (\(1/i\) olasılık) bu "+1" olmaz. Ters çevrik çiftlerin beklenen sayısı \(\binom n2/2\) olduğundan
+        \[ \frac{n(n-1)}{4} + \sum_{i=2}^{n}\Big(1 - \frac1i\Big) = \frac{n(n-1)}{4} + n - H_n, \]
+        programdaki "formül" sütunu. \(H_n = \sum_{k=1}^n 1/k\) harmonik sayıdır (CLRS Ek A, bu haftanın ilerisinde).</li>
+      <li class="fragment">Ortalama da en kötü durum da \(\approx n^2\) ile büyür; yalnızca sabit çarpan farklıdır (\(1/4\) ile \(1/2\)).</li>
+    </ul>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Programda \(n\) sınırını 10'a çıkarın (\(10! \approx 3{,}6\) milyon girdi). Süre ne kadar artar? Bu kez "tüm girdileri denemek" yönteminin kendisi üsteldir!</div>
+  </section>
+
+  <section>
+    <h2>Örnek: yalancı kod (CLRS) → C <span class="etiket ek">Ek</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Alt Programlar ve Parametreler” slaytının devamı</p>
+    <div class="iki-sutun genis-sag">
+      <div>
+        <pre class="yalanci-kod"><code class="nohighlight">SUM(A, n)
+1  // A[1 : n]'nin elemanlarının toplamı
+2  s = 0
+3  for i = 1 to n
+4      s = s + A[i]
+5  return s
+
+SWAP(x, y)  // x, y: POA'da değişken parametre
+1  t = x
+2  x = y
+3  y = t
+
+REVERSE(A, n)
+1  for i = 1 to ⌊n/2⌋
+2      SWAP(A[i], A[n − i + 1])</code></pre>
+        <p class="kucuk">CLRS'de parametreler değerle geçtiğinden bu <span class="yordam">SWAP</span> çağıranı etkilemezdi; CLRS <span class="yordam">REVERSE</span>'ün 2. satırını "exchange \(A[i]\) with \(A[n-i+1]\)" diye yazar. C'de işaretçiler kullanılır. (Gösterim CLRS'ye uyarlanmıştır.)</p>
+      </div>
+      <div class="c-editor" data-ad="poa_kod.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Ek örnek (kitapta yok) */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* A[1 : n]: 1-tabanlı; A[0] kullanılmıyor */
+int32_t sum(const int32_t A[], int32_t n)
+{
+    int32_t s = 0;
+    for (int i = 1; i <= n; i++)
+        s = s + A[i];
+    return s;
+}
+
+/* değişken parametreler -> işaretçiler */
+void swap(int32_t *x, int32_t *y)
+{
+    int32_t t = *x; *x = *y; *y = t;
+}
+
+void reverse(int32_t A[], int32_t n)
+{
+    for (int i = 1; i <= n / 2; i++)   /* taban(n/2) */
+        swap(&A[i], &A[n - i + 1]);
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    int32_t A[] = {0, 3, 1, 4, 1, 5, 9};   /* A[1 : 6] */
+    int32_t n = 6;
+    printf("toplam = %d\n", sum(A, n));
+    reverse(A, n);
+    for (int i = 1; i <= n; i++) printf("%d ", A[i]);
+    printf("\n");
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>repeat-until örneği → C <span class="etiket ek">Ek</span></h2>
+    <div class="iki-sutun genis-sag">
+      <div>
+        <pre class="yalanci-kod"><code class="nohighlight">DIGITS(n)
+1  // n ≥ 0 için ondalık
+2  //   basamak sayısı
+3  d = 0
+4  repeat
+5      d = d + 1
+6      n = ⌊n/10⌋
+7  until n == 0
+8  return d</code></pre>
+        <p class="kucuk">Neden <code>while</code> değil de <code>repeat</code>? \(n=0\) için de cevap 1 olmalı: gövde en az bir kez çalışmalı.</p>
+      </div>
+      <div class="c-editor" data-ad="basamak.c" data-yukseklik="420">
+<script type="text/x-c">
+/* Ek örnek (kitapta yok) */
+#include <stdio.h>
+#include <stdint.h>
+#include <inttypes.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int32_t digits(int64_t n)
+{
+    int32_t d = 0;
+    do {                 /* repeat */
+        d = d + 1;
+        n = n / 10;      /* taban(n/10): tamsayı bölme */
+    } while (!(n == 0)); /* until n == 0 */
+    return d;
+}
+
+int main(void)
+{
+    int64_t n;
+    double t0 = simdi_us();
+    while (scanf("%" SCNd64, &n) == 1)
+        printf("%lld -> %d basamak\n", (long long)n, digits(n));
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">0 7 10 99 100 123456789</script>
+      </div>
+    </div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span><code>do-while</code>'ı <code>while (n != 0)</code> döngüsüne çevirin. Hangi girdi yanlış sonuç verir?</div>
+  </section>
+
+  <section>
+    <h2>Bernoulli: \(1+x &gt; 0\) nerede kullanıldı? <span class="etiket ek">Ek</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “İkinci Örnek: Bernoulli Eşitsizliği” slaytının devamı</p>
+    <ul>
+      <li>İkinci satırda eşitsizliğin iki tarafını \((1+x)\) ile çarptık. Bir eşitsizliği çarparken yön ancak çarpan <strong>pozitifse</strong> korunur. İşte \(1 + x &gt; 0\) koşulu burada gereklidir.</li>
+      <li>Koşul olmadan iddia yanlış olabilir mi? \(x = -3,\ n = 3\): \((1-3)^3 = -8\), \(1 + 3(-3) = -8\) — eşit. \(x = -4, n = 3\): \((-3)^3 = -27 &lt; 1 - 12 = -11\). <span class="vurgu">Yanlış!</span></li>
+      <li>Not: aslında iddia \(x \ge -2\) için de doğrudur, ama tümevarım ispatı bu hâliyle \(x &gt; -1\) gerektirir.</li>
+    </ul>
+    <div class="kutu soru"><span class="kutu-baslik">Soru</span>\(x = 0.01\), \(n = 100\) için \((1.01)^{100} \ge 2\). Bu, faiz örneğiyle nasıl ilişkili? (\(1.08^{n} \ge 1 + 0.08n\): bileşik faiz en az basit faiz kadardır.)</div>
+  </section>
+
+  <section>
+    <h2>Bernoulli — sayısal deney <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="bernoulli.c" data-yukseklik="430" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Mathematical Induction (Bernoulli eşitsizliği) */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* (1+x)^n >= 1+nx eşitsizliğini farklı x değerleri için sınar */
+int main(void)
+{
+    double t0 = simdi_us();
+    double xs[] = {-0.9, -0.5, 0.01, 0.08, 1.0, -2.0, -3.0, -4.0};
+    for (size_t k = 0; k < 8; k++) {
+        double x = xs[k];
+        int32_t ihlal = 0;
+        for (int n = 1; n <= 20; n++) {
+            double sol = pow(1 + x, n), sag = 1 + n * x;
+            if (sol < sag - 1e-9) {
+                printf("x=%5.2f n=%2d: %.4g < %.4g  IHLAL\n",
+                       x, n, sol, sag);
+                ihlal = 1;
+                break;
+            }
+        }
+        if (!ihlal) printf("x=%5.2f: n<=20 icin saglaniyor\n", x);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <p class="kucuk">\(x=-3\): \(n=3\)'te eşitlik, \(n=5\)'te ihlal; çift \(n\) için sol taraf pozitif olduğundan ihlal yoktur. \(x=-2\): sol taraf \(\pm 1\), sağ taraf \(1-2n\) — hep sağlanır.</p>
+  </section>
+
+  <section>
+    <h2>Katsayıları bilgisayarla bulmak <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Katsayı Tahmini — Çözüm” slaytının devamı</p>
+    <div class="c-editor" data-ad="katsayi.c" data-yukseklik="450">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Mathematical Induction (katsayı tahmini) */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* S(n) = sum_{i=1}^n (5i+3).  S(n) = a n^2 + b n + c varsayımıyla
+   S(1), S(2), S(3) değerlerinden a, b, c bulunur (sonlu farklar). */
+int64_t S(int32_t n)
+{
+    int64_t s = 0;
+    for (int i = 1; i <= n; i++) s += 5 * i + 3;
+    return s;
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    double s1 = S(1), s2 = S(2), s3 = S(3);
+    double a = (s3 - 2 * s2 + s1) / 2;   /* ikinci fark = 2a */
+    double b = (s2 - s1) - 3 * a;        /* S(2)-S(1) = 3a + b */
+    double c = s1 - a - b;
+    printf("a = %.2f, b = %.2f, c = %.2f\n", a, b, c);
+    for (int n = 1; n <= 10; n++)        /* tahmini sına */
+        printf("n=%2d  S(n)=%4lld  n(5n+11)/2=%4d\n",
+               n, (long long)S(n), n * (5 * n + 11) / 2);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <p class="kucuk"><span class="etiket ek">Ek</span> Üç nokta bir ikinci derece polinomu belirler; ama formülün <em>her</em> \(n\) için doğru olduğunu yine tümevarım garanti eder.</p>
+  </section>
+
+  <section>
+    <h2>Güçlendirme ile alternatif ispat <span class="etiket ek">Ek</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “\(\sum 1/2^i &lt; 1\) — Tümevarım Adımı” slaytının devamı</p>
+    <p>Bazen <strong>daha güçlü</strong> bir iddiayı ispatlamak daha kolaydır:</p>
+    <div class="kutu teorem"><span class="kutu-baslik">Güçlendirilmiş iddia</span>\(\displaystyle\sum_{i=1}^{n} 1/2^i = 1 - 1/2^n.\)</div>
+    <div class="kutu ispat"><span class="kutu-baslik">İspat</span>
+      Taban: \(1/2 = 1 - 1/2\). Adım: \(\sum_{i=1}^{n+1} 1/2^i = (1 - 1/2^n) + 1/2^{n+1} = 1 - 2/2^{n+1} + 1/2^{n+1} = 1 - 1/2^{n+1}\).</div>
+    <p>Bundan sonra \(1 - 1/2^n &lt; 1\) apaçıktır. Burada artık terimi <em>sona</em> eklemek sorun değil, çünkü hipotez <em>eşitlik</em> verir.</p>
+  </section>
+
+  <section>
+    <h2>Güçlendirme ile alternatif ispat (devam) <span class="etiket ek">Ek</span></h2>
+    <div class="kutu ornek"><span class="kutu-baslik">Ders</span>"Tümevarımın paradoksu": ispatlanacak şeyi güçlendirmek, hipotezi de güçlendirir. Algoritma doğruluk ispatlarında (döngü değişmezleri) bu çok sık işe yarar.</div>
+  </section>
+
+  <section>
+    <h2>İspattan algoritmaya: renk = eşlik (parity) <span class="etiket ek">Ek</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Geometrik Örnek — İspat” slaytının devamı</p>
+    <div class="iki-sutun genis-sag">
+      <div>
+        <p>İspatı açarsak: her doğru eklendiğinde bir tarafın rengi ters çevrilir. Sonuç olarak bir \(p\) noktasının rengi:</p>
+        \[ \text{renk}(p) = \#\{\,j : a_j x + b_j y &gt; c_j\,\} \bmod 2 \]
+        <p class="kucuk">Bir doğruyu geçince bu sayı tam 1 değişir ⇒ komşu bölgeler farklı renk.</p>
+        <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Girdiye yeni bir doğru ekleyin (ilk sayı doğru sayısı; her satır \(a\ b\ c\)).</div>
+      </div>
+      <div class="c-editor" data-ad="dogrular.c" data-yukseklik="450">
+<script type="text/x-c">
+/* Ek örnek (kitapta yok) */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* n doğru (a x + b y = c) ile oluşan bölgeleri 2 renkle boyar.
+   Renk = noktanın "pozitif" tarafında kaldığı doğru sayısının
+   eşliği. Ekrana # ve . karakterleriyle çizer. */
+int main(void)
+{
+    int32_t n;
+    double a[20], b[20], c[20];
+    if (scanf("%d", &n) != 1 || n < 0 || n > 20) return 1;
+    for (int j = 0; j < n; j++)
+        if (scanf("%lf %lf %lf", &a[j], &b[j], &c[j]) != 3) return 1;
+    double t0 = simdi_us();
+    for (int y = 15; y >= 0; y--) {
+        for (int x = 0; x < 40; x++) {
+            int32_t say = 0;
+            for (int j = 0; j < n; j++)
+                if (a[j] * x + b[j] * 2 * y > c[j]) say++;
+            putchar(say % 2 ? '#' : '.');
+        }
+        putchar('\n');
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">4
+1 0.3 12
+1 -1 5
+0.2 1 20
+-1 0.6 -25</script>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Gray kodunun kapalı biçimi ve uygulamalar <span class="etiket ek">Ek</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Gray kodu üreteci” slaytının devamı</p>
+    <ul>
+      <li>Programın gösterdiği gibi: \(i\)'inci yansıtılmış Gray kodu sözcüğü \(g(i) = i \oplus \lfloor i/2 \rfloor\) (bit düzeyinde XOR).</li>
+      <li>Bu da tümevarımla ispatlanabilir: \(i &lt; 2^n\) ise \(g(i)\)'nin ilk biti 0'dır; \(i \ge 2^n\) ise \(g(i) = 2^n + g(2^{n+1}-1-i)\) (yansıtma). </li>
+      <li><strong>Kullanım alanları:</strong> döner kodlayıcılar (encoder: geçişte yalnızca bir bit değiştiğinden ara okuma hatası olmaz), Karnaugh haritaları, alt kümeleri "bir eleman ekle/çıkar" adımıyla dolaşmak (Bölüm 10, kapsamlı arama).</li>
+    </ul>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Programda kopyayı ters değil düz sırayla yapın: <code>G[m - 1 - i]</code> yerine <code>G[i]</code>. Program "HATA" der; hangi geçişte (yarıların sınırında mı?) özellik bozulur?</div>
+  </section>
+
+  <section>
+    <h2>Harmonik sayılar ve \(\sum 3^k\) — C ile <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “İntegrallerle yaklaşıklama” slaytının devamı</p>
+    <div class="c-editor" data-ad="harmonik.c" data-yukseklik="500" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: CLRS 4. bs. Ek A.1-A.2 (3. bs. Ek A.1-A.2) */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* H_n = sum_{k=1}^n 1/k ile ln n karşılaştırması ve integral sınırları:
+   ln(n+1) <= H_n <= ln n + 1;  ayrıca bölme ile H_n <= lg n + 1. */
+int main(void)
+{
+    double t0 = simdi_us();
+    double H = 0;
+    int64_t n = 1;
+    printf("%9s %10s %10s %10s %10s %10s\n",
+           "n", "ln(n+1)", "H_n", "ln n + 1", "lg n + 1", "H_n-ln n");
+    for (int64_t k = 1; k <= 10000000; k++) {
+        H += 1.0 / k;
+        if (k == n) {
+            printf("%9lld %10.5f %10.5f %10.5f %10.5f %10.6f\n", (long long)n,
+                   log(n + 1.0), H, log((double)n) + 1,
+                   log2((double)n) + 1, H - log((double)n));
+            n *= 10;
+        }
+    }
+    /* A.2: sum_{k=0}^n 3^k <= (3/2) 3^n; oran 3/2'ye yaklaşır */
+    double s = 0, p = 1;
+    for (int k = 0; k <= 20; k++, p *= 3) {
+        s += p;
+        if (k % 5 == 0)
+            printf("n=%2d: sum 3^k / 3^n = %.8f\n", k, s / p);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <p class="kucuk">Son sütun \(H_n - \ln n \to \gamma \approx 0{,}5772\) (Euler–Mascheroni sabiti). \(\lg n + 1\) bölme sınırı integral sınırından gevşektir ama ikisi de \(\Theta(\lg n)\)'dir.</p>
+  </section>
+
+  <section>
+    <h2>Alıştırmalar: CLRS Ek A <span class="etiket ek">Ek çözüm</span></h2>
+    <p class="kucuk">CLRS Ek A.1–A.2 alıştırmalarından uyarlanmıştır. Bu çözümler kitapta yoktur, ders için hazırlanmıştır.</p>
+    <div class="kutu soru"><span class="kutu-baslik">Alıştırmalar</span>
+      <ol type="a">
+        <li>\(\sum_{k=1}^{n}(2k-1)\) için basit bir formül bulun.</li>
+        <li>\(\sum_{k=1}^{n}\frac{1}{2k-1} = \ln(\sqrt n) + O(1)\) olduğunu gösterin.</li>
+        <li>\(|x| &lt; 1\) için \(\sum_{k=0}^{\infty} k^2x^k = \frac{x(1+x)}{(1-x)^3}\) olduğunu gösterin.</li>
+        <li>\(\sum_{k=1}^{n} 1/k^2\)'nin bir sabitle sınırlı olduğunu gösterin.</li>
+        <li>\(\sum_{k=0}^{\lfloor\lg n\rfloor} \lceil n/2^k\rceil = O(n)\) olduğunu gösterin.</li>
+        <li>\(\prod_{k=2}^{n}(1 - 1/k^2)\)'yi hesaplayın.</li>
+      </ol></div>
+  </section>
+
+  <section class="sik">
+    <h2>Ek A alıştırmaları — çözümler (a)–(c) <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">(a)</span>Doğrusallıkla \(\sum_{k=1}^{n}(2k-1) = 2\cdot\frac{n(n+1)}{2} - n = n^2\). (Tümevarımla: \(n^2 + (2(n+1)-1) = (n+1)^2\).) İlk \(n\) tek sayının toplamı \(n^2\)'dir.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">(b)</span>Tek paydalı terimler, \(H_{2n}\)'den çift paydalıları çıkarınca kalır:
+      \[ \sum_{k=1}^{n}\frac1{2k-1} = H_{2n} - \sum_{k=1}^{n}\frac{1}{2k} = H_{2n} - \tfrac12 H_n = \ln(2n) - \tfrac12\ln n + O(1) = \ln\sqrt n + O(1), \]
+      çünkü \(H_m = \ln m + O(1)\) ve \(\ln 2\) bir sabittir.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">(c)</span>\(\sum_{k\ge0} kx^k = x/(1-x)^2\)'nin türevini alın: \(\sum_{k\ge0} k^2x^{k-1} = \frac{(1-x)^2 + 2x(1-x)}{(1-x)^4} = \frac{1+x}{(1-x)^3}\). İki yanı \(x\) ile çarpın. (Kuvvet serileri yakınsaklık aralığının içinde terim terim türetilebilir.)</div>
+  </section>
+
+  <section>
+    <h2>Ek A alıştırmaları — çözümler (d)–(e) <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">(d)</span>\(f(x) = 1/x^2\) azalan; ilk terimi ayırıp integral üst sınırını uygulayın:
+      \(\;\sum_{k=1}^{n}\frac1{k^2} \le 1 + \int_1^{n}\frac{dx}{x^2} = 2 - \frac1n &lt; 2.\;\) (POA Problem 22 ile aynı sınır, bu kez tümevarımsız.)</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">(e)</span>\(\lceil y\rceil &lt; y + 1\) ile
+      \[ \sum_{k=0}^{\lfloor\lg n\rfloor}\Big\lceil\frac{n}{2^k}\Big\rceil &lt; \sum_{k=0}^{\lfloor\lg n\rfloor}\Big(\frac{n}{2^k} + 1\Big) &lt; n\sum_{k=0}^{\infty}\frac1{2^k} + \lg n + 1 = 2n + \lg n + 1 = O(n). \]</div>
+  </section>
+
+  <section>
+    <h2>Ek A alıştırmaları — çözüm (f) <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">(f)</span>\(1 - \frac1{k^2} = \frac{k-1}{k}\cdot\frac{k+1}{k}\). İki teleskopik çarpım:
+      \[ \prod_{k=2}^{n}\frac{k-1}{k} = \frac1n, \qquad \prod_{k=2}^{n}\frac{k+1}{k} = \frac{n+1}{2} \quad\Longrightarrow\quad \prod_{k=2}^{n}\Big(1-\frac1{k^2}\Big) = \frac{n+1}{2n}. \]</div>
+  </section>
+
+  <section>
+    <h2>Ek A alıştırmaları — sayısal kontrol <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="ek_a_alistirma.c" data-yukseklik="530" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: CLRS 4. bs. Ek A alıştırmaları (3. bs. Ek A) */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* CLRS Ek A alıştırmalarının sayısal kontrolü */
+int main(void)
+{
+    double t0 = simdi_us();
+    double tek = 0, kare = 0, carpim = 1;
+    printf("%7s %9s %8s %8s %9s\n", "n", "(b) fark", "(d) kare",
+           "2-1/n", "(f) carp");
+    for (int64_t k = 1, n = 10; k <= 1000000; k++) {
+        tek += 1.0 / (2 * k - 1);               /* sum 1/(2k-1) */
+        kare += 1.0 / ((double)k * k);           /* sum 1/k^2 */
+        if (k >= 2) carpim *= 1 - 1.0 / ((double)k * k);
+        if (k == n) {
+            printf("%7lld %9.5f %8.5f %8.5f %9.7f\n", (long long)n,
+                   tek - log(sqrt((double)n)), kare, 2 - 1.0 / n,
+                   carpim);
+            n *= 10;
+        }
+    }
+    printf("(b) sabit: ln 2 + gamma/2 = %.5f\n", log(2) + 0.5772157 / 2);
+    printf("(f) (n+1)/(2n) -> 0.5\n");
+    double x = 0.5, s = 0, xk = 1;              /* sum k^2 x^k */
+    for (int k = 0; k <= 200; k++, xk *= x) s += (double)k * k * xk;
+    printf("(c) x=0.5: sum k^2 x^k = %.6f, x(1+x)/(1-x)^3 = %.6f\n",
+           s, x * (1 + x) / pow(1 - x, 3));
+    for (int64_t n = 1; n <= 100000000; n *= 100) { /* sum tavan(n/2^k) */
+        int64_t t = 0;
+        for (int64_t k = 0; (INT64_C(1) << k) <= n; k++)
+            t += (n + (INT64_C(1) << k) - 1) >> k;
+        printf("(e) n=%9lld: toplam/n = %.4f\n", (long long)n, (double)t / n);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+  </section>
+
+
+
+  <section>
+    <h2>Çözümlü Örnekler <span class="etiket poa">POA Bölüm 2</span></h2>
+    <p>İlk bakışta bu bölüm yersiz görünebilir, çünkü algoritmalarla pek ilgisi yokmuş gibidir. Problemler büyük ölçüde matematikseldir; ancak algoritma <strong>tasarımı, doğrulaması ve analizi</strong> için temel bir teknikte iyi bir alıştırmadır.</p>
+    <p>Ne yazık ki birçok öğrenci algoritmalar dersine tümevarımı iyi bilmeden gelir: ya kötü öğretilmiştir ya da "işe yaramaz bilgi" diye bir kenara atılmıştır (ya da her ikisi). Siz de bunlardan biriyseniz, aşağıdaki problemlerin en azından bir kısmını deneyerek başlayın.</p>
+    <div class="kutu uyari"><span class="kutu-baslik">Özellikle dikkat</span>Kısım 2.1, 2.2, 2.3, 2.7, 2.8, 2.10 ve 2.11'deki sonuçlar ileride algoritma tasarımı ve analizinde doğrudan kullanılacaktır.</div>
+    <p class="kucuk">Bu bölümde: kitapta ipucu/çözüm/yorumu olan <strong>tüm</strong> problemler + her kısımdan ek problemler (<span class="etiket ek">Ek çözüm</span>: kitapta çözümü yoktur, ders için hazırlanmıştır).</p>
+  </section>
+
+  <section>
+    <h2>2.1 Toplamlar — POA Problem 1 <span class="etiket poa">POA 2.1</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 1</span>\(n \ge 0\) üzerinde tümevarımla \(\sum_{i=1}^{n} i = n(n+1)/2\) olduğunu kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA)</span>
+      Her \(n \ge 0\) için \(\sum_{i=1}^{n} i = n(n+1)/2\) olduğunu kanıtlamamız gerekiyor. İddia \(n = 0\) için kesinlikle doğrudur; bu durumda denklemin iki tarafı da sıfırdır. \(n \ge 0\) ve \(\sum_{i=1}^{n} i = n(n+1)/2\) olsun. \(\sum_{i=1}^{n+1} i = (n+1)(n+2)/2\) olduğunu kanıtlamalıyız:
+      \[ \sum_{i=1}^{n+1} i = \sum_{i=1}^{n} i + (n+1) = n(n+1)/2 + (n+1) \;\;\text{(tüm. hip.)} = (n+1)(n+2)/2. \]
+    </div>
+    <p class="kucuk">Taban durumunun \(n=0\) olduğuna dikkat: boş toplam 0'dır. Derste \(n=1\)'den başlamıştık; ikisi de geçerlidir, \(n=0\) daha geneldir.</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 1 — Yorum <span class="etiket poa">POA 2.16</span></h2>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA)</span>
+      <p>Bu özdeşliği Gauss'un 1786'da 9 yaşında bulduğu söylenir. Rivayete göre öğretmen sınıfa \(1 + 2 + \cdots + 100\) toplamını hesaplatır (bir anlatıma göre kitap okuyabilmek için öğrencileri oyalamak, bir başkasına göre yaramazlıklarını cezalandırmak için). Gauss birkaç dakika içinde 5050 cevabıyla gelir. Öğretmen şaşırır, kendisi toplamaya başlar; bir süre homurdandıktan sonra <em>yanlış</em> bir sonuç bulur ve Gauss açıklayana kadar yanıldığına inanmaz:</p>
+      \[ \begin{array}{rcccccl} &amp; 1 &amp;+&amp; 2 &amp;+\cdots+&amp; 50\\ + &amp; 100 &amp;+&amp; 99 &amp;+\cdots+&amp; 51\\ \hline &amp; 101 &amp;+&amp; 101 &amp;+\cdots+&amp; 101 = 50 \times 101 = 5050. \end{array} \]
+      <p>Bu sonucu tümevarım kullanmadan kanıtlayabilir misiniz? Çift \(n\) durumu Gauss'un örneğinden kolayca çıkar; tek \(n\) durumu benzerdir.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Yorumdaki soru: tümevarımsız ispat <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+      <p><strong>\(n = 2k\) çift:</strong> \(i\)'inci ve \((n+1-i)\)'inci terimleri eşleyin (\(1 \le i \le k\)). Her çiftin toplamı \(n+1\), çift sayısı \(k = n/2\): toplam \((n/2)(n+1)\).</p>
+      <p><strong>\(n = 2k+1\) tek:</strong> ortadaki \(k+1 = (n+1)/2\) terimi eşsiz kalır; diğer \(k\) çiftin her biri \(n+1\) eder:
+      \[ k(n+1) + \frac{n+1}{2} = \frac{(n-1)(n+1)}{2} + \frac{n+1}{2} = \frac{n(n+1)}{2}. \]</p>
+      <p>Alternatif (tek-çift ayrımı olmadan): toplamı bir kez düz, bir kez ters yazıp alt alta toplayın: \(2S = n(n+1)\).</p>
+    </div>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 2 ve 3 <span class="etiket poa">POA 2.1</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 2</span>\(n \ge 0\) üzerinde tümevarımla \(\sum_{i=1}^{n} i^2 = n(n+1)(2n+1)/6\) olduğunu kanıtlayın.</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 3</span>\(n \ge 0\) üzerinde tümevarımla \(\sum_{i=1}^{n} i^3 = n^2(n+1)^2/4\) olduğunu kanıtlayın.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">Yorum (POA, Problem 3)</span>Böyle özdeşlikler sormaya devam edebilirdim; çözümün tam biçimini hiçbir zaman hatırlayamam. Neyse ki buna pek gerek yok. Genel olarak, bir \(k \ge 1\) için \(\sum_{i=1}^{n} i^k\) istenirse, çözümün en büyük üssü \(k+1\) olan bir polinom olduğunu hatırlayın (bkz. Problem 21). Toplamın bazı \(a_i \in \R\) için \(a_{k+1}n^{k+1} + a_k n^k + \cdots + a_1 n + a_0\) olduğunu varsayın ve tümevarımla kanıtlamaya çalışın. Doğru sabitler ispatın içinden kendiliğinden çıkar. \(k\) büyüdükçe biraz zorlaşır. Alıştırma için \(k = 2\) ile başlayın; aritmetik yeteneğinizi sınamak istiyorsanız \(k = 4\)'ü deneyin.</div>
+  </section>
+
+  <section>
+    <h2>Problem 2 ve 3 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="iki-sutun">
+      <div class="kutu cozum"><span class="kutu-baslik">Problem 2</span>
+        Taban \(n=0\): iki taraf 0. Adım: \(\sum_{i=1}^{n} i^2 = n(n+1)(2n+1)/6\) olsun.
+        \[\begin{aligned}\sum_{i=1}^{n+1} i^2 &amp;= \tfrac{n(n+1)(2n+1)}{6} + (n+1)^2\\
+        &amp;= \tfrac{(n+1)\,[\,n(2n+1) + 6(n+1)\,]}{6}\\
+        &amp;= \tfrac{(n+1)(2n^2 + 7n + 6)}{6}\\
+        &amp;= \tfrac{(n+1)(n+2)(2n+3)}{6}.\end{aligned}\]
+        Bu, formülde \(n\) yerine \(n+1\) yazınca elde edilen ifadedir.</div>
+      <div class="kutu cozum"><span class="kutu-baslik">Problem 3</span>
+        Taban \(n=0\): iki taraf 0. Adım:
+        \[\begin{aligned}\sum_{i=1}^{n+1} i^3 &amp;= \tfrac{n^2(n+1)^2}{4} + (n+1)^3\\
+        &amp;= \tfrac{(n+1)^2\,[\,n^2 + 4(n+1)\,]}{4}\\
+        &amp;= \tfrac{(n+1)^2(n+2)^2}{4}.\end{aligned}\]
+        <p class="kucuk">İlginç sonuç: \(\sum i^3 = \left(\sum i\right)^2\) (Problem 1 ile karşılaştırın).</p></div>
+    </div>
+    <p class="kucuk">Bu çözümler kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>Yorumdaki yöntem: katsayıları bulmak <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="kuvvet_toplami.c" data-yukseklik="500" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: POA Problem 1 yorumu (POA 2.16) */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* sum_{i=1}^n i^k = a_{k+1} n^{k+1} + ... + a_0 varsayımıyla,
+   n = 0..k+1 için değerleri hesaplayıp doğrusal sistemi çözer. */
+int main(void)
+{
+    int32_t k;
+    if (scanf("%d", &k) != 1 || k < 1 || k > 8) return 1;
+    double t0 = simdi_us();
+    int32_t m = k + 2;                         /* bilinmeyen sayısı */
+    double A[10][11];
+    for (int n = 0; n < m; n++) {
+        double S = 0;
+        for (int i = 1; i <= n; i++) S += pow(i, k);
+        for (int j = 0; j < m; j++) A[n][j] = pow(n, j);  /* 0^0 = 1 */
+        A[n][m] = S;
+    }
+    for (int c = 0; c < m; c++)            /* Gauss eleme */
+        for (int r = 0; r < m; r++)
+            if (r != c) {
+                double f = A[r][c] / A[c][c];
+                for (int j = c; j <= m; j++) A[r][j] -= f * A[c][j];
+            }
+    for (int j = m - 1; j >= 0; j--) {
+        double a = A[j][j] != 0 ? A[j][m] / A[j][j] : 0;
+        if (fabs(a) > 1e-9) printf("%+.6f n^%d  ", a, j);
+    }
+    printf("\n");
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">4</script>
+    </div>
+    <p class="kucuk">\(k=4\): \(\frac{n^5}{5} + \frac{n^4}{2} + \frac{n^3}{3} - \frac{n}{30}\). Girdiyi 2 ve 3 yapıp Problem 2–3 ile karşılaştırın.</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 4, 5, 6 <span class="etiket poa">POA 2.1</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 4</span>\(n \ge 0\) üzerinde tümevarımla \(\displaystyle\sum_{i=0}^{n} (2i+1)^2 = (n+1)(2n+1)(2n+3)/3\).</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 5</span>\(n \ge 0\) üzerinde tümevarımla \(\sum_{i=1}^{n} i(i+1) = n(n+1)(n+2)/3\).</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 6</span>\(n \ge 0\) üzerinde tümevarımla \(\sum_{i=1}^{n} i(i+1)(i+2) = n(n+1)(n+2)(n+3)/4\).</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">Yorum (POA, Problem 4; 5 ve 6 için de geçerli)</span>Evet, bunun tümevarım kullanmadan, biraz cebir ve Problem 1–2'deki özdeşliklerle çözülebileceğinin farkındayım. Sizden istediğim, bu özdeşliği <em>ilk ilkelerden</em> tümevarımla kanıtlayarak tümevarım pratiği yapmanız.</div>
+  </section>
+
+  <section>
+    <h2>Problem 4, 5, 6 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <p>Üçünde de taban \(n = 0\)'da iki taraf eşittir (P4: \(1 = 1\cdot1\cdot3/3\); P5, P6: \(0 = 0\)). Adımlar:</p>
+    <div class="kutu cozum"><span class="kutu-baslik">Adımlar</span>
+      \[\begin{aligned}
+      \textbf{P4:}\;\; &amp;\tfrac{(n+1)(2n+1)(2n+3)}{3} + (2n+3)^2 = \tfrac{(2n+3)\,[(n+1)(2n+1) + 3(2n+3)]}{3} = \tfrac{(2n+3)(2n^2+9n+10)}{3} = \tfrac{(n+2)(2n+3)(2n+5)}{3}\\
+      \textbf{P5:}\;\; &amp;\tfrac{n(n+1)(n+2)}{3} + (n+1)(n+2) = \tfrac{(n+1)(n+2)(n+3)}{3}\\
+      \textbf{P6:}\;\; &amp;\tfrac{n(n+1)(n+2)(n+3)}{4} + (n+1)(n+2)(n+3) = \tfrac{(n+1)(n+2)(n+3)(n+4)}{4}
+      \end{aligned}\]</div>
+    <div class="kutu ornek"><span class="kutu-baslik">Örüntü <span class="etiket ek">Ek</span></span>P1, P5, P6: \(\sum_{i=1}^{n} i(i+1)\cdots(i+r-1) = \frac{n(n+1)\cdots(n+r)}{r+1}\) — "yükselen faktöriyel" toplamları, integraldeki \(\int x^r = x^{r+1}/(r+1)\) kuralının ayrık karşılığıdır. Aynı tümevarım adımı genel \(r\) için de çalışır.</div>
+  </section>
+
+  <section>
+    <h2>Ek Problem: POA Problem 7 <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 7</span>\(n \ge 0\) üzerinde tümevarımla \(\sum_{i=1}^{n} i \cdot i! = (n+1)! - 1\) olduğunu kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+      Taban \(n=0\): sol taraf boş toplam 0, sağ taraf \(1! - 1 = 0\). Adım: iddia \(n\) için doğru olsun.
+      \[ \sum_{i=1}^{n+1} i\cdot i! = (n+1)! - 1 + (n+1)(n+1)! = (n+1)!\,(1 + n + 1) - 1 = (n+2)! - 1. \]</div>
+    <p class="kucuk">Sezgi: \(i \cdot i! = (i+1)! - i!\), yani toplam "teleskopik"tir. Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 8 <span class="etiket poa">POA 2.1</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 8</span>\(n \ge 1\) üzerinde tümevarımla \(\sum_{i=1}^{n} 1/2^i = 1 - 1/2^n\) olduğunu kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA) — (Errata ile düzeltilmiştir)</span>
+      İddia \(n = 1\) için doğrudur: iki taraf da \(1/2\). \(n \ge 1\) ve \(\sum_{i=1}^{n} 1/2^i = 1 - 1/2^n\) olsun. \(\sum_{i=1}^{n+1} 1/2^i = 1 - 1/2^{n+1}\) olduğunu kanıtlamak kalıyor:
+      \[\begin{aligned}
+      \sum_{i=1}^{n+1} 1/2^i &amp;= \tfrac12 + \tfrac14 + \tfrac18 + \cdots + \tfrac{1}{2^{n+1}} = \tfrac12 + \tfrac12\left(\tfrac12 + \tfrac14 + \cdots + \tfrac{1}{2^n}\right) = \tfrac12 + \tfrac12\sum_{i=1}^{n}\tfrac{1}{2^i}\\
+      &amp;= \tfrac12 + \tfrac12\cdot\left(1 - \tfrac{1}{2^n}\right) \quad\text{(tüm. hip.)} \;=\; 1 - 1/2^{n+1}.
+      \end{aligned}\]</div>
+    <p class="kucuk">Errata: kitapta çok satırlı denklemin dördüncü satırı "\(=\)" yerine yanlışlıkla "\(-\)" ile başlar. Derste gördüğümüz \(\sum 1/2^i &lt; 1\) ispatıyla karşılaştırın.</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 9 ve 10 <span class="etiket poa">POA 2.1</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 9</span>\(n \ge 1\) üzerinde tümevarımla, her \(a \ne 1\) için \(\displaystyle\sum_{i=0}^{n} a^i = \frac{a^{n+1} - 1}{a - 1}\) olduğunu kanıtlayın.</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 10</span>\(n \ge 0\) üzerinde tümevarımla, her \(a \ne 1\) ve her \(0 \le j \le n\) için \(\displaystyle\sum_{i=j}^{n} a^i = \frac{a^{n+1} - a^j}{a - 1}\) olduğunu kanıtlayın.</div>
+  </section>
+
+  <section>
+    <h2>POA Problem 9 ve 10 (devam) <span class="etiket poa">POA 2.1</span></h2>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">Yorum (POA, Problem 9)</span>Lisede görmüş olmanız gereken zarif, tümevarımsız bir ispat var. \(S = \sum_{i=0}^{n} a^i\) olsun. O hâlde
+      \(\;aS - S = \sum_{i=1}^{n+1} a^i - \sum_{i=0}^{n} a^i = a^{n+1} - 1.\;\) Dolayısıyla \(S = (a^{n+1}-1)/(a-1)\).</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">Yorum (POA, Problem 10)</span>Bu, Problem 9'daki özdeşliği iki kez uygulayarak da çözülebilir.</div>
+  </section>
+
+  <section>
+    <h2>Problem 9 ve 10 — Tümevarımla Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">Problem 9</span>
+      Taban \(n = 1\): \(1 + a = (a^2-1)/(a-1)\) çünkü \(a^2 - 1 = (a-1)(a+1)\). Adım:
+      \[ \sum_{i=0}^{n+1} a^i = \frac{a^{n+1}-1}{a-1} + a^{n+1} = \frac{a^{n+1} - 1 + a^{n+2} - a^{n+1}}{a-1} = \frac{a^{n+2}-1}{a-1}. \]</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Problem 10</span>
+      \(j\)'yi sabitleyip \(n \ge j\) üzerinde tümevarım yapalım. Taban \(n = j\): \(a^j = (a^{j+1} - a^j)/(a-1)\) ✓. Adım: \(\frac{a^{n+1}-a^j}{a-1} + a^{n+1} = \frac{a^{n+2}-a^j}{a-1}\).
+      <br><em>Problem 9 ile:</em> \(\sum_{i=j}^{n} = \sum_{i=0}^{n} - \sum_{i=0}^{j-1} = \frac{a^{n+1}-1}{a-1} - \frac{a^{j}-1}{a-1}\) (\(j \ge 1\); \(j = 0\) doğrudan P9).</div>
+    <p class="kucuk">Bu çözümler kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 11 <span class="etiket poa">POA 2.1</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 11</span>\(n \ge 0\) üzerinde tümevarımla \(\sum_{i=0}^{n} 2^i = 2^{n+1} - 1\) olduğunu kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA)</span>
+      İddia \(n = 0\) için doğrudur: \(\sum_{i=0}^{0} 2^i = 1 = 2^1 - 1\). \(n \ge 0\) ve \(\sum_{i=0}^{n} 2^i = 2^{n+1} - 1\) olsun. \(\sum_{i=0}^{n+1} 2^i = 2^{n+2} - 1\) olduğunu kanıtlamalıyız:
+      \[ \sum_{i=0}^{n+1} 2^i = \sum_{i=0}^{n} 2^i + 2^{n+1} = (2^{n+1} - 1) + 2^{n+1} \;\;\text{(tüm. hip.)} = 2^{n+2} - 1. \]</div>
+  </section>
+
+  <section>
+    <h2>POA Problem 11 (devam) <span class="etiket poa">POA 2.1</span></h2>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA)</span>Bu, Problem 9'un özel durumudur. Matematik öğrencilerinden çok bilgisayar bilimi öğrencilerine hitap eden kolay bir tümevarımsız ispat var: \(\sum_{i=0}^{n} 2^i\)'nin ikili gösterimi \(n+1\) tane 1'den oluşur: \(\underbrace{11\cdots1}_{n+1}\). Buna 1 eklerseniz ikili tabanda \(1\underbrace{00\cdots0}_{n+1}\), yani \(2^{n+1}\) elde edersiniz. Dolayısıyla \(\sum_{i=0}^{n} 2^i + 1 = 2^{n+1}\).</div>
+    <p class="kucuk">Satranç tahtası hikâyesindeki \(2^{64} - 1\) tam olarak budur: <code>uint64_t</code>'nin en büyük değeri!</p>
+  </section>
+
+  <section>
+    <h2>Ek Problem: POA Problem 12 <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 12</span>\(n \ge 1\) üzerinde tümevarımla \(\displaystyle\sum_{i=1}^{n} \frac{1}{i(i+1)} = \frac{n}{n+1}\) olduğunu kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+      Taban \(n = 1\): \(\frac{1}{1\cdot 2} = \frac12\) ✓. Adım: iddia \(n\) için doğru olsun.
+      \[ \sum_{i=1}^{n+1} \frac{1}{i(i+1)} = \frac{n}{n+1} + \frac{1}{(n+1)(n+2)} = \frac{n(n+2) + 1}{(n+1)(n+2)} = \frac{(n+1)^2}{(n+1)(n+2)} = \frac{n+1}{n+2}. \]</div>
+    <p class="kucuk">Tümevarımsız: \(\frac{1}{i(i+1)} = \frac1i - \frac1{i+1}\) (teleskopik toplam). Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 13 <span class="etiket poa">POA 2.1</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 13</span>\(n \ge 0\) üzerinde tümevarımla \(\sum_{i=1}^{n} i\,2^i = (n-1)2^{n+1} + 2\) olduğunu kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Tümevarımla çözüm <span class="etiket ek">Ek çözüm</span></span>
+      Taban \(n=0\): \(0 = (-1)\cdot 2 + 2\) ✓. Adım:
+      \[ \sum_{i=1}^{n+1} i\,2^i = (n-1)2^{n+1} + 2 + (n+1)2^{n+1} = 2n\cdot 2^{n+1} + 2 = n\,2^{n+2} + 2 = ((n+1)-1)2^{(n+1)+1} + 2. \]</div>
+  </section>
+
+  <section>
+    <h2>POA Problem 13 (devam) <span class="etiket poa">POA 2.1</span></h2>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">Yorum (POA) — (Errata ile düzeltilmiştir)</span>
+      <em>Alanlar yöntemiyle</em> (method of areas) zarif, tümevarımsız bir ispat vardır. Bu teknik çarpımların toplamları için iyi çalışır: her terime alanı eşit bir dikdörtgen yapın, bunları "neredeyse" bir dikdörtgen oluşturacak biçimde yerleştirin ve eksik alanı inceleyin:
+      \[ \sum_{i=1}^{n} i\,2^i = (2n-1)2^n - \sum_{i=1}^{n-1} 2^i \;\;\text{(Şekil 2.7)} = (2n-1)2^n - (2^n - 2) \;\;\text{(Problem 11 ile)} = (n-1)2^{n+1} + 2. \]</div>
+  </section>
+
+  <section>
+    <h2>Şekil 2.7: Alanlar Yöntemi <span class="etiket poa">POA 2.16</span></h2>
+    <div class="iki-sutun genis-sol">
+      <svg class="sekil" viewBox="0 0 460 200" width="600">
+        <rect x="60" y="40" width="380" height="60" fill="#fff" stroke="#12355b" stroke-width="2"/>
+        <rect x="60" y="100" width="380" height="60" fill="#fff" stroke="#12355b" stroke-width="2"/>
+        <rect x="250" y="40" width="190" height="12" fill="#bbb" stroke="#12355b"/>
+        <rect x="345" y="52" width="95" height="12" fill="#bbb" stroke="#12355b"/>
+        <rect x="392" y="64" width="48" height="12" fill="#bbb" stroke="#12355b"/>
+        <rect x="416" y="76" width="24" height="12" fill="#bbb" stroke="#12355b"/>
+        <line x1="250" y1="52" x2="250" y2="100" stroke="#12355b"/><line x1="345" y1="64" x2="345" y2="100" stroke="#12355b"/><line x1="392" y1="76" x2="392" y2="100" stroke="#12355b"/><line x1="416" y1="88" x2="416" y2="100" stroke="#12355b"/>
+        <g font-size="15" fill="#12355b" font-style="italic">
+          <text x="140" y="30">2ⁿ⁻¹</text><text x="330" y="30">2ⁿ⁻¹</text>
+          <text x="20" y="75">n−1</text><text x="35" y="135">n</text><text x="240" y="185">2ⁿ</text>
+        </g>
+      </svg>
+      <div class="kucuk">
+        <p>Alt şerit: yüksekliği \(n\), genişliği \(2^n\) — alanı \(n\,2^n\) (terim \(i = n\)).</p>
+        <p>Üst şerit: yüksekliği \(n-1\); \(i\)'inci terim \(i\,2^i\) yüksekliği \(i\), genişliği \(2^i\) olan dikdörtgenlerle merdiven biçiminde yerleştirilir.</p>
+        <p>Toplam alan \((2n-1)2^n\) olan dikdörtgenden <strong>gri</strong> bölgeler (\(2^{n-1} + 2^{n-2} + \cdots + 2\)) eksiktir.</p>
+        <p>Errata: Kitapta "by Problem 1" yazar; doğrusu <strong>"Problem 11 ile"</strong>dir.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>POA Problem 15 ve 16 <span class="etiket poa">POA 2.1</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 15</span>\(n \ge 0\) üzerinde tümevarımla \(\displaystyle\sum_{i=1}^{n} i^2 2^i = n^2 2^{n+1} - n 2^{n+2} + 3\cdot 2^{n+1} - 6\).</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 16</span>\(n \ge 0\) üzerinde tümevarımla \(\displaystyle\sum_{i=1}^{n} i^2 2^{n-i} = 2^{n+3} - 2^{n+1} - n^2 - 4n - 6\).</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA)</span>P15: Problem 13'ün yorumundaki alanlar yöntemiyle de çözülebilir. P16: cebir ve Problem 15'teki özdeşlikle de çözülebilir.</div>
+    <div class="kutu ornek"><span class="kutu-baslik">Sayısal kontrol</span>P15, \(n=1\): \(2 = 4 - 8 + 12 - 6\) ✓. &nbsp; P16, \(n=1\): \(1 = 16 - 4 - 1 - 4 - 6\) ✓.</div>
+  </section>
+
+  <section>
+    <h2>Problem 15 ve 16 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">Problem 15</span>
+      \(R(n)\) sağ taraf olsun. Taban \(n=0\): \(0 = 0 - 0 + 6 - 6\) ✓. Adım için \(R(n+1) - R(n) = (n+1)^2 2^{n+1}\) olduğunu göstermek yeter. \(2^{n+1}\) birimiyle:
+      \[ \frac{R(n+1)}{2^{n+1}} = 2(n+1)^2 - 4(n+1) + 6, \qquad \frac{R(n)}{2^{n+1}} = n^2 - 2n + 3, \]
+      fark \(= 2n^2 + 4n + 2 - 4n - 4 + 6 - n^2 + 2n - 3 = n^2 + 2n + 1 = (n+1)^2\) ✓.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Problem 16</span>
+      \(T(n) = \sum_{i=1}^{n} i^2 2^{n-i}\) olsun; \(T(n+1) = 2T(n) + (n+1)^2\). Taban \(n=0\): \(0 = 8 - 2 - 6\) ✓. Adım:
+      \[ 2(2^{n+3} - 2^{n+1} - n^2 - 4n - 6) + (n+1)^2 = 2^{n+4} - 2^{n+2} - n^2 - 6n - 11 = 2^{n+4} - 2^{n+2} - (n+1)^2 - 4(n+1) - 6. \]</div>
+    <p class="kucuk">Bu çözümler kitapta yoktur, ders için hazırlanmıştır. "Fark" tekniği: \(\sum_{i=1}^n f(i) = R(n)\) ancak ve ancak \(R(0)=0\) ve \(R(n+1)-R(n) = f(n+1)\).</p>
+  </section>
+
+  <section>
+    <h2>Ek Problem: POA Problem 17 <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 17</span>\(n \ge 0\) üzerinde tümevarımla \(\displaystyle\sum_{i=1}^{n} \frac{1}{n+i} = \sum_{i=1}^{n}\left(\frac{1}{2i-1} - \frac{1}{2i}\right)\) olduğunu kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+      \(L(n)\), \(R(n)\) iki taraf olsun. Taban \(n=0\): iki taraf da boş toplam, 0. Adım: \(L(n+1) - L(n) = R(n+1) - R(n)\) olduğunu göstermek yeter.
+      \[ L(n+1) - L(n) = \sum_{i=2}^{n+2}\frac{1}{n+i} - \sum_{i=1}^{n}\frac{1}{n+i} = \frac{1}{2n+1} + \frac{1}{2n+2} - \frac{1}{n+1} = \frac{1}{2n+1} - \frac{1}{2n+2}, \]
+      bu da tam olarak \(R(n+1) - R(n)\)'dir. Tüm. hip. \(L(n) = R(n)\) ile \(L(n+1) = R(n+1)\).</div>
+    <p class="kucuk">Not: sağ taraf \(1 - \frac12 + \frac13 - \cdots\) dizisinin kısmi toplamıdır; \(n \to \infty\) iken ikisi de \(\ln 2\)'ye gider. Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>Toplamların sayısal doğrulaması <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="toplamlar.c" data-yukseklik="520">
+<script type="text/x-c">
+/* Kaynak: POA Problem 2-7, 11, 13, 15, 16 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* POA 2.1'deki özdeşlikleri n = 0..N için tam sayılarla sınar */
+int main(void)
+{
+    double t0 = simdi_us();
+    int32_t N = 25, hata = 0;
+    int64_t s2 = 0, s3 = 0, s4 = 1, s5 = 0, s6 = 0, s7 = 0;
+    int64_t s11 = 1, s13 = 0, s15 = 0, s16 = 0, fakt = 1;
+    for (int64_t n = 0; n <= N; n++) {
+        if (n > 0) {                       /* n'inci terimleri ekle */
+            fakt *= n;                     /* n! */
+            s2 += n * n;  s3 += n * n * n;
+            s4 += (2 * n + 1) * (2 * n + 1);
+            s5 += n * (n + 1);  s6 += n * (n + 1) * (n + 2);
+            s7 += n * fakt;  s11 += INT64_C(1) << n;
+            s13 += n << n;  s15 += (n * n) << n;
+            s16 = 2 * s16 + n * n;         /* T(n) = 2T(n-1) + n^2 */
+        }
+        int64_t p = INT64_C(1) << n;            /* 2^n */
+        int32_t ok = s2 == n * (n + 1) * (2 * n + 1) / 6
+              && s3 == n * n * (n + 1) * (n + 1) / 4
+              && s4 == (n + 1) * (2 * n + 1) * (2 * n + 3) / 3
+              && s5 == n * (n + 1) * (n + 2) / 3
+              && s6 == n * (n + 1) * (n + 2) * (n + 3) / 4
+              && s7 == fakt * (n + 1) - 1
+              && s11 == 2 * p - 1
+              && s13 == (n - 1) * 2 * p + 2
+              && s15 == n * n * 2 * p - n * 4 * p + 3 * 2 * p - 6
+              && s16 == 8 * p - 2 * p - n * n - 4 * n - 6;
+        if (!ok) { printf("n = %lld: HATA\n", (long long)n); hata = 1; }
+    }
+    printf(hata ? "Bazı özdeşlikler bozuk!\n"
+                : "P2-P7, P11, P13, P15, P16: n <= %d için doğru\n", N);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+  </section>
+
+
+
+  <section>
+    <h2>2.2 Eşitsizlikler <span class="etiket poa">POA 2.2</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 18</span>\(n \ge 1\) üzerinde tümevarımla, \(x &gt; -1\) ise \((1+x)^n \ge 1 + nx\) olduğunu kanıtlayın.</div>
+    <p class="kucuk">Bu, derste ispatladığımız Bernoulli eşitsizliğidir.</p>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 19</span>\(n \ge 7\) üzerinde tümevarımla \(3^n &lt; n!\) olduğunu kanıtlayın.</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 20</span>\(n \ge 5\) üzerinde tümevarımla \(2^n &gt; n^2\) olduğunu kanıtlayın.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">Yorum (POA)</span>P19: Ve dolayısıyla \(3^n = O(n!)\). P20: Ve dolayısıyla \(2^n = \Omega(n^2)\). Ama burada işin önüne geçiyoruz — bkz. Bölüm 3 (CLRS Böl. 3; Hafta 2).</div>
+  </section>
+
+  <section>
+    <h2>Problem 19 ve 20 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">Problem 19</span>
+      Taban \(n = 7\): \(3^7 = 2187 &lt; 5040 = 7!\). Adım: \(n \ge 7\) ve \(3^n &lt; n!\) olsun. O hâlde
+      \[ 3^{n+1} = 3\cdot 3^n &lt; 3\cdot n! &lt; (n+1)\cdot n! = (n+1)!, \]
+      çünkü \(n + 1 \ge 8 &gt; 3\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Problem 20</span>
+      Taban \(n = 5\): \(32 &gt; 25\). Adım: \(n \ge 5\), \(2^n &gt; n^2\) olsun. \(2^{n+1} = 2\cdot 2^n &gt; 2n^2\). \(2n^2 \ge (n+1)^2 \iff n^2 - 2n - 1 \ge 0 \iff (n-1)^2 \ge 2\), bu da \(n \ge 3\) için doğrudur. Dolayısıyla \(2^{n+1} &gt; (n+1)^2\).</div>
+    <div class="kutu uyari"><span class="kutu-baslik">Taban neden 5?</span>\(n = 2, 3, 4\) için iddia yanlış (\(4 = 4\), \(8 &lt; 9\), \(16 = 16\)); adım ise \(n \ge 3\)'te çalışıyor. Taban, iddianın <em>ilk doğru olduğu</em> ve adımın <em>işlediği</em> yerden seçilmeli.</div>
+  </section>
+
+  <section>
+    <h2>Eşiği bilgisayarla bulmak <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="esikler.c" data-yukseklik="430">
+<script type="text/x-c">
+/* Kaynak: POA Problem 19, 20 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* 2^n > n^2 ve 3^n < n! eşitsizliklerinin hangi n'lerde
+   doğru olduğunu tablolar */
+int main(void)
+{
+    double t0 = simdi_us();
+    double iki = 1, uc = 1, fakt = 1;
+    printf(" n      2^n      n^2  2^n>n^2       3^n         n!  3^n<n!\n");
+    for (int n = 1; n <= 15; n++) {
+        iki *= 2; uc *= 3; fakt *= n;
+        printf("%2d %8.0f %8d  %7s %9.0f %10.0f  %s\n",
+               n, iki, n * n, iki > (double)n * n ? "evet" : "HAYIR",
+               uc, fakt, uc < fakt ? "evet" : "HAYIR");
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <p class="kucuk">Tablodan: \(2^n &gt; n^2\) yalnızca \(n=1\)'de ve \(n \ge 5\)'te; \(3^n &lt; n!\) ilk kez \(n = 7\)'de doğru oluyor.</p>
+  </section>
+
+  <section>
+    <h2>Ek Problemler: POA Problem 21 ve 22 <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 21</span>\(k \ge 1\) üzerinde tümevarımla \(\sum_{i=1}^{n} i^k \le n^k(n+1)/2\) olduğunu kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>Taban \(k=1\): Problem 1'den eşitlik. Adım: \(\sum_{i=1}^{n} i^{k+1} = \sum_{i=1}^{n} i\cdot i^k \le n\sum_{i=1}^{n} i^k \le n\cdot n^k(n+1)/2 = n^{k+1}(n+1)/2\).</div>
+  </section>
+
+  <section>
+    <h2>Ek Problemler: POA Problem 21 ve 22 (devam) <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 22 — (Errata ile düzeltilmiştir)</span>\(n \ge 2\) üzerinde tümevarımla \(\displaystyle\sum_{i=1}^{n} \frac{1}{i^2} &lt; 2 - \frac1n\). <span class="kucuk">(Kitapta \(n \ge 0\) yazar: \(n=0\)'da sağ taraf tanımsız, \(n=1\)'de eşitlik olur.)</span></div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>Taban \(n=2\): \(1.25 &lt; 1.5\). Adım: \(\sum_{i=1}^{n+1} \frac1{i^2} &lt; 2 - \frac1n + \frac1{(n+1)^2}\). Bunun \(\le 2 - \frac1{n+1}\) olması için \(\frac1{(n+1)^2} \le \frac1n - \frac1{n+1} = \frac1{n(n+1)}\), yani \(n \le n+1\) yeter ✓.</div>
+    <p class="kucuk">Sonuç: \(\sum_{i=1}^\infty 1/i^2 \le 2\) (gerçek değer \(\pi^2/6 \approx 1.645\)). Bu çözümler kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>2.3 Taban ve Tavan <span class="etiket poa">POA 2.3</span></h2>
+    <div class="kutu tanim"><span class="kutu-baslik">Tanım (POA ön bilgi)</span>\(x \in \R^+\) olsun. \(x\)'in <strong>tabanı</strong> (floor) \(\lfloor x \rfloor\), \(x\)'ten büyük olmayan en büyük tamsayıdır. \(x\)'in <strong>tavanı</strong> (ceiling) \(\lceil x \rceil\), \(x\)'ten küçük olmayan en küçük tamsayıdır.</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 24</span>\(n \ge 0\) üzerinde tümevarımla
+      \(\displaystyle\floor{\frac n2} = \begin{cases} n/2 &amp; n \text{ çift ise}\\ (n-1)/2 &amp; n \text{ tek ise}\end{cases}\) olduğunu kanıtlayın.</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 25</span>\(n \ge 0\) üzerinde tümevarımla
+      \(\displaystyle\ceil{\frac n2} = \begin{cases} n/2 &amp; n \text{ çift ise}\\ (n+1)/2 &amp; n \text{ tek ise}\end{cases}\) olduğunu kanıtlayın.</div>
+    <p class="kucuk">C'de: pozitif tamsayılar için <code>n / 2</code> = \(\lfloor n/2 \rfloor\), <code>(n + 1) / 2</code> = \(\lceil n/2 \rceil\).</p>
+  </section>
+
+  <section>
+    <h2>Problem 24 ve 25 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">Problem 24 (iki tabanlı tümevarım)</span>
+      <p>Tabanlar: \(n = 0\): \(\lfloor 0 \rfloor = 0 = 0/2\); \(n = 1\): \(\lfloor 1/2 \rfloor = 0 = (1-1)/2\).</p>
+      <p>Adım (\(n \to n+2\)): her tamsayı \(k\) ve gerçel \(x\) için \(\lfloor x + k \rfloor = \lfloor x \rfloor + k\) olduğundan \(\lfloor (n+2)/2 \rfloor = \lfloor n/2 \rfloor + 1\). \(n+2\)'nin eşliği \(n\)'ninkiyle aynıdır; tüm. hip. ile: çiftse \(n/2 + 1 = (n+2)/2\), tekse \((n-1)/2 + 1 = ((n+2)-1)/2\) ✓.</p>
+    </div>
+    <div class="kutu cozum"><span class="kutu-baslik">Problem 25</span>
+      Aynı yöntem: tabanlar \(\lceil 0 \rceil = 0\), \(\lceil 1/2 \rceil = 1 = (1+1)/2\); adım \(\lceil (n+2)/2 \rceil = \lceil n/2 \rceil + 1\).</div>
+    <p class="kucuk">Adım iki geriye baktığı için <strong>iki taban durumu</strong> gerekir (Alternatifler slaytı). Bu çözümler kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>Ek Problem: POA Problem 26 <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 26</span>\(n \ge 1\) üzerinde tümevarımla, her \(m \in \R^+\) için \(\displaystyle\ceil{\frac nm} = \floor{\frac{n+m-1}{m}}\) olduğunu kanıtlayın.</div>
+    <div class="kutu uyari"><span class="kutu-baslik">Dikkat <span class="etiket ek">Ek</span></span>İddia gerçel \(m\) için <strong>yanlıştır</strong>: \(m = 1.5\), \(n = 2\): \(\lceil 4/3 \rceil = 2\) ama \(\lfloor 2.5/1.5 \rfloor = 1\). İddia <strong>pozitif tamsayı</strong> \(m\) için doğrudur (kitabın errata listesinde yer almıyor).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (\(m \in \N\), \(m \ge 1\); güçlü tümevarım)</span>
+      <p><strong>Tabanlar \(1 \le n \le m\):</strong> \(\lceil n/m \rceil = 1\); \(m \le n + m - 1 \le 2m - 1\) olduğundan \(\lfloor (n+m-1)/m \rfloor = 1\).</p>
+      <p><strong>Adım \(n &gt; m\):</strong> \(n - m \ge 1\) için iddia doğru olsun. \(\lceil n/m \rceil = \lceil (n-m)/m \rceil + 1 = \lfloor (n-1)/m \rfloor + 1 = \lfloor (n+m-1)/m \rfloor\).</p>
+    </div>
+    <p class="kucuk">Programcılar bu özdeşliği her gün kullanır: <code>(n + m - 1) / m</code> tavan bölmesidir. Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>Taban/tavan kontrolü <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="taban_tavan.c" data-yukseklik="430" data-bayrak="-O2 -std=c11 -Wall -lm">
+<script type="text/x-c">
+/* Kaynak: POA Problem 26 */
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    int32_t hata = 0;
+    for (int m = 1; m <= 50; m++)           /* tamsayı m: hep doğru */
+        for (int n = 1; n <= 1000; n++)
+            if ((n + m - 1) / m != (int32_t)ceil((double)n / m)) hata++;
+    printf("Tamsayi m icin hata sayisi: %d\n", hata);
+
+    double m = 1.5;                         /* gerçel m: karşı örnek */
+    for (int n = 1; n <= 6; n++) {
+        double sol = ceil(n / m), sag = floor((n + m - 1) / m);
+        printf("m=%.1f n=%d: tavan=%g  taban=%g %s\n",
+               m, n, sol, sag, sol == sag ? "" : "<- FARKLI");
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+  </section>
+
+  <section>
+    <h2>2.4 Bölünebilirlik — POA Problem 27 <span class="etiket poa">POA 2.4</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 27</span>\(n \ge 0\) üzerinde tümevarımla \(n^3 + 2n\)'nin 3'e bölündüğünü kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA)</span>
+      <p>İddia \(n = 0\) için doğrudur, çünkü o zaman \(n^3 + 2n = 0\) ve 0 kesinlikle 3'e bölünür. \(n \ge 0\) ve \(n^3 + 2n\) 3'e bölünsün. \((n+1)^3 + 2(n+1)\)'in 3'e bölündüğünü kanıtlamalıyız:</p>
+      \[\begin{aligned}(n+1)^3 + 2(n+1) &amp;= (n^3 + 3n^2 + 3n + 1) + (2n + 2) = n^3 + 3n^2 + 5n + 3\\ &amp;= (n^3 + 2n) + (3n^2 + 3n + 3).\end{aligned}\]
+      <p>İlk terim (tüm. hip. ile) 3'e bölünür, ikinci terim açıkça 3'e bölünür; dolayısıyla \((n+1)^3 + 2(n+1)\) de 3'e bölünür.</p>
+    </div>
+    <p class="kucuk"><span class="etiket ek">Ek</span> Genel kalıp: \(f(n+1) - f(n)\) (veya \(f(n+1) - c\,f(n)\)) farkının bölünebilir olduğunu göstermek.</p>
+  </section>
+
+  <section class="sik">
+    <h2>Ek Problemler: POA Problem 29 ve 31 <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 29</span>\(n \ge 0\) üzerinde tümevarımla \(5^{n+1} + 2\cdot 3^n + 1\)'in 8'e bölündüğünü kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>\(f(n) = 5^{n+1} + 2\cdot3^n + 1\). Taban: \(f(0) = 8\). Adım: \(f(n+1) = 5^{n+2} + 6\cdot 3^n + 1 = 5f(n) - 4\cdot 3^n - 4 = 5f(n) - 4(3^n + 1)\). \(3^n + 1\) çift olduğundan \(4(3^n+1)\) 8'e bölünür; tüm. hip. ile \(8 \mid f(n)\), dolayısıyla \(8 \mid f(n+1)\).</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 31</span>Her \(n \ge 0\) için \(11^{n+2} + 12^{2n+1}\)'in 133'e bölündüğünü tümevarımla kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>\(g(n) = 11^{n+2} + 12^{2n+1}\). Taban: \(g(0) = 121 + 12 = 133\). Adım: \(g(n+1) = 11\cdot 11^{n+2} + 144\cdot 12^{2n+1} = 11\,g(n) + 133\cdot 12^{2n+1}\) ✓.</div>
+    <p class="kucuk">Bu çözümler kitapta yoktur, ders için hazırlanmıştır. (P30, \(8^{n+2} + 9^{2n+1}\) ve 73 için aynı hileyle çözülür: \(81 = 8 + 73\).)</p>
+  </section>
+
+  <section>
+    <h2>Ek Problem: POA Problem 33 (ve 34) <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 33</span>Bir ondalık sayının ancak ve ancak basamakları toplamı 3'e bölünüyorsa 3'e bölündüğünü tümevarımla kanıtlayın. <span class="kucuk">(P34: aynısı 9 için.)</span></div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (güçlendirme)</span>
+      <p>Daha güçlü iddia: \(x \equiv s(x) \pmod 9\) (\(s\) = basamak toplamı). Bu hem 3 hem 9 için sonucu verir (\(3 \mid 9\)). Basamak sayısı \(d\) üzerinde tümevarım.</p>
+      <p>Taban \(d = 1\): \(x = s(x)\). Adım: \(d+1\) basamaklı \(x = 10y + c\) (\(y\): ilk \(d\) basamak, \(c\): son basamak). \(s(x) = s(y) + c\) ve
+      \[ x = 9y + y + c \equiv y + c \equiv s(y) + c = s(x) \pmod 9 \quad\text{(tüm. hip.)}. \]</p>
+    </div>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>Bölünebilirlik — sayısal kontrol <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="bolunebilirlik.c" data-yukseklik="450">
+<script type="text/x-c">
+/* Kaynak: POA Problem 27, 29, 30, 31 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* (a^e) mod m hızlı üs alma ile */
+uint64_t usmod(uint64_t a, uint64_t e, uint64_t m)
+{
+    uint64_t r = 1 % m;
+    a %= m;
+    for (; e; e >>= 1, a = a * a % m)
+        if (e & 1) r = r * a % m;
+    return r;
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    for (uint64_t n = 0; n <= 10; n++) {
+        uint64_t p27 = (n * n * n + 2 * n) % 3;
+        uint64_t p29 = (usmod(5, n + 1, 8) + 2 * usmod(3, n, 8)
+                        + 1) % 8;
+        uint64_t p30 = (usmod(8, n + 2, 73)
+                        + usmod(9, 2 * n + 1, 73)) % 73;
+        uint64_t p31 = (usmod(11, n + 2, 133)
+                        + usmod(12, 2 * n + 1, 133)) % 133;
+        printf("n=%2llu  kalanlar: %llu %llu %llu %llu\n",
+               (unsigned long long)n, (unsigned long long)p27, (unsigned long long)p29,
+               (unsigned long long)p30, (unsigned long long)p31);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+    <p class="kucuk">Tüm kalanlar 0 olmalı. "Deneyin": 133 yerine 7 ve 19 ile deneyin (\(133 = 7 \cdot 19\)).</p>
+  </section>
+
+  <section class="sik">
+    <h2>2.5 Posta Pulları — POA Problem 37 <span class="etiket poa">POA 2.5</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 37</span>7 sentten büyük her tamsayı posta ücretinin yalnızca 3 sentlik ve 5 sentlik pullarla oluşturulabileceğini gösterin.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu (POA) — (Errata ile düzeltilmiştir)</span>Güçlü tümevarım kullanmanız gerekecek. Ve taban durumunuz ilk bakışta beklediğiniz gibi olmayabilir.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm (POA) — (Errata ile düzeltilmiştir)</span>
+      Pozitif tamsayı \(n &gt; 7\) sentlik her ücretin yalnızca 3 ve 5 sentlik pullarla oluşturulabileceğini göstermeliyiz. İddia \(n = 8\) (bir 3'lük ve bir 5'lik), \(n = 9\) (üç 3'lük) ve \(n = 10\) (iki 5'lik) için kesinlikle doğrudur. Şimdi \(n \ge 11\) olsun ve <strong>8'den \(n-1\)'e kadar</strong> tüm değerler 3 ve 5 sentlik pullarla yapılabilsin. \(n \ge 11\) olduğundan \(n - 3 \ge 8\), dolayısıyla hipotez gereği \(n - 3\) sent yapılabilir. Buna bir 3 sentlik pul eklemek \(n\) senti verir.
+      <p class="kucuk">Kitap: "Biraz daha çabayla daha güçlü bir şey kanıtlayabileceğimize dikkat edin: gereken ücret her zaman en fazla iki 5 sentlik pulla yapılabilir. Bunu kanıtlayabilir misiniz?"</p></div>
+    <aside class="notes">Güçlü tümevarım + üç taban. Errata düzeltmesini vurgulayın: hipotez 8 ile n-1 arası.</aside>
+  </section>
+
+  <section>
+    <h2>Problem 37 — Errata ve Kitabın Sorusu <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu uyari"><span class="kutu-baslik">Errata</span>Kitapta "\(n - 1\)'e kadar tüm değerler" yazar; hipotez 1–7 için yanlıştır (örn. 4 sent yapılamaz). Doğrusu "8'den \(n-1\)'e kadar tüm değerler"dir. Neden üç taban? Adım \(n-3\)'e baktığı için 8, 9, 10 zincirin üç "başlangıcı"dır.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">"En fazla iki 5'lik pul" — çözüm</span>
+      \(n \ge 8\) için \(n \bmod 3\)'e göre:
+      <ul>
+        <li>\(n \equiv 0\): \(n/3\) tane 3'lük (sıfır 5'lik).</li>
+        <li>\(n \equiv 2\): bir 5'lik + \((n-5)/3\) tane 3'lük (\(n - 5 \ge 3\)).</li>
+        <li>\(n \equiv 1\): iki 5'lik + \((n-10)/3\) tane 3'lük; bu sınıftaki en küçük \(n \ge 8\) değeri 10'dur, yani \(n - 10 \ge 0\).</li>
+      </ul>
+      Tümevarımla: yukarıdaki ispattaki tüm. hip.'e "en fazla iki 5'lik" eklenir; 3'lük pul eklemek 5'lik sayısını değiştirmez.</div>
+  </section>
+
+  <section>
+    <h2>Ek Problem: POA Problem 41 <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 41</span>4 ve 9 sentlik pullarla \(k\) sentten büyük her ücretin oluşturulabildiği en küçük \(k\) nedir? Cevabınızın doğru olduğunu kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm: \(k = 23\)</span>
+      <p><strong>23 yapılamaz:</strong> \(23 = 4a + 9b\) için \(b \in \{0,1,2\}\): \(23, 14, 5\) hiçbiri 4'ün katı değil. Dolayısıyla \(k \ge 23\).</p>
+      <p><strong>\(n \ge 24\) yapılabilir</strong> (güçlü tümevarım, dört taban): \(24 = 6\cdot4\), \(25 = 4\cdot4 + 9\), \(26 = 2\cdot4 + 2\cdot9\), \(27 = 3\cdot9\). \(n \ge 28\) için \(n - 4 \ge 24\) yapılabilir; bir 4'lük ekleyin.</p>
+    </div>
+    <p class="kucuk">Genel sonuç (Frobenius/Sylvester): aralarında asal \(a, b\) için yapılamayan en büyük değer \(ab - a - b\): \(36 - 13 = 23\) ✓; \(3, 5\) için \(15 - 8 = 7\) ✓ (P37). P43–44 bu genellemeye götürür. Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>Posta pulu hesaplayıcı <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="posta_pulu.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Kaynak: POA Problem 37, 41 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* a ve b sentlik pullarla yapılabilen ücretler (dinamik programlama):
+   yap[n] = 1  <=>  n = a*x + b*y  (x, y >= 0) */
+int main(void)
+{
+    int32_t a, b, yap[1001] = {1}, son = -1;
+    if (scanf("%d %d", &a, &b) != 2 || a < 1 || b < 1) return 1;
+    double t0 = simdi_us();
+    for (int n = 1; n <= 1000; n++) {
+        yap[n] = (n >= a && yap[n - a]) || (n >= b && yap[n - b]);
+        if (!yap[n]) son = n;
+    }
+    if (son > 900) {
+        printf("Sonlu bir sinir yok (ebob(a,b) > 1 olabilir)\n");
+        printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+        return 0;
+    }
+    printf("Yapilamayan en buyuk ucret: %d\n", son);
+    printf("Formul a*b-a-b = %d\n", a * b - a - b);
+    printf("Yapilamayanlar:");
+    for (int n = 1; n <= son; n++)
+        if (!yap[n]) printf(" %d", n);
+    printf("\n");
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">4 9</script>
+    </div>
+    <p class="kucuk">Deneyin: <code>3 5</code> (P37), <code>5 9</code> (P38: 31 ⇒ 34'ten büyükler kesin), <code>2 7</code> (P39), <code>7 11</code> (P40), <code>6 11</code> (P42), <code>4 6</code>.</p>
+  </section>
+
+
+
+  <section>
+    <h2>2.6 Satranç Tahtası Problemleri <span class="etiket poa">POA 2.6</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 45</span>Her \(n \in \N\) ve her çift \(m \in \N\) için \(n \times m\) satranç tahtasında siyah ve beyaz karelerin sayısının tam olarak eşit olduğunu tümevarımla kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>\(n\) üzerinde tümevarım. Taban \(n = 0\): boş tahta, 0 = 0. Adım: \((n+1) \times m\) tahta = \(n \times m\) tahta + bir satır. Satırda renkler dönüşümlüdür ve \(m\) çift olduğundan satırda \(m/2\) siyah, \(m/2\) beyaz vardır. Tüm. hip. ile ilk \(n\) satırda sayılar eşit; toplamda da eşittir.</div>
+  </section>
+
+  <section>
+    <h2>2.6 Satranç Tahtası Problemleri (devam) <span class="etiket poa">POA 2.6</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 47</span>Tek \(n, m\) için, köşe kareleri beyaz olan \(n \times m\) satranç tahtasında beyaz kare sayısının siyahtan bir fazla olduğunu tümevarımla kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>Tek \(n\) üzerinde (\(n \to n+2\)). Taban \(n=1\): \(1\times m\) satır B S B … B: \((m+1)/2\) beyaz, \((m-1)/2\) siyah. Adım: alta iki satır eklenir. İlki S ile başlar (bir fazla siyah), ikincisi B ile başlar ve biter (bir fazla beyaz); bu iki satır farkı değiştirmez. Yeni alt köşeler yine beyazdır (P46).</div>
+    <p class="kucuk">Errata: kitapta P47'nin yanında "yorum var" simgesi vardır; yorumu yoktur, simge silinmelidir. P48'in yorumu P47'ye atıf yapar: tek \(n\) için kapalı at turu olamaz (at her hamlede renk değiştirir; kapalı tur eşit sayıda beyaz ve siyah kare gerektirir).</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 48: Kapalı At Turu <span class="etiket poa">POA 2.6</span></h2>
+    <div class="iki-sutun genis-sag">
+      <div>
+        <svg class="sekil" viewBox="0 0 200 200" width="240"><rect x="0" y="0" width="40" height="40" fill="#fff" stroke="#12355b" stroke-width="0.5"/><rect x="40" y="0" width="40" height="40" fill="#e3e9f1" stroke="#12355b" stroke-width="0.5"/><rect x="80" y="0" width="40" height="40" fill="#fff" stroke="#12355b" stroke-width="0.5"/><rect x="120" y="0" width="40" height="40" fill="#e3e9f1" stroke="#12355b" stroke-width="0.5"/><rect x="160" y="0" width="40" height="40" fill="#fff" stroke="#12355b" stroke-width="0.5"/><rect x="0" y="40" width="40" height="40" fill="#e3e9f1" stroke="#12355b" stroke-width="0.5"/><rect x="40" y="40" width="40" height="40" fill="#fff" stroke="#12355b" stroke-width="0.5"/><rect x="80" y="40" width="40" height="40" fill="#e3e9f1" stroke="#12355b" stroke-width="0.5"/><rect x="120" y="40" width="40" height="40" fill="#fff" stroke="#12355b" stroke-width="0.5"/><rect x="160" y="40" width="40" height="40" fill="#e3e9f1" stroke="#12355b" stroke-width="0.5"/><rect x="0" y="80" width="40" height="40" fill="#fff" stroke="#12355b" stroke-width="0.5"/><rect x="40" y="80" width="40" height="40" fill="#e3e9f1" stroke="#12355b" stroke-width="0.5"/><rect x="80" y="80" width="40" height="40" fill="#fff" stroke="#12355b" stroke-width="0.5"/><rect x="120" y="80" width="40" height="40" fill="#e3e9f1" stroke="#12355b" stroke-width="0.5"/><rect x="160" y="80" width="40" height="40" fill="#fff" stroke="#12355b" stroke-width="0.5"/><rect x="0" y="120" width="40" height="40" fill="#e3e9f1" stroke="#12355b" stroke-width="0.5"/><rect x="40" y="120" width="40" height="40" fill="#fff" stroke="#12355b" stroke-width="0.5"/><rect x="80" y="120" width="40" height="40" fill="#e3e9f1" stroke="#12355b" stroke-width="0.5"/><rect x="120" y="120" width="40" height="40" fill="#fff" stroke="#12355b" stroke-width="0.5"/><rect x="160" y="120" width="40" height="40" fill="#e3e9f1" stroke="#12355b" stroke-width="0.5"/><rect x="0" y="160" width="40" height="40" fill="#fff" stroke="#12355b" stroke-width="0.5"/><rect x="40" y="160" width="40" height="40" fill="#e3e9f1" stroke="#12355b" stroke-width="0.5"/><rect x="80" y="160" width="40" height="40" fill="#fff" stroke="#12355b" stroke-width="0.5"/><rect x="120" y="160" width="40" height="40" fill="#e3e9f1" stroke="#12355b" stroke-width="0.5"/><rect x="160" y="160" width="40" height="40" fill="#fff" stroke="#12355b" stroke-width="0.5"/><text x="20" y="66" text-anchor="middle" font-size="18" fill="#c0392b">1</text><text x="60" y="26" text-anchor="middle" font-size="18" fill="#c0392b">2</text><text x="140" y="26" text-anchor="middle" font-size="18" fill="#c0392b">3</text><text x="180" y="66" text-anchor="middle" font-size="18" fill="#c0392b">4</text><text x="180" y="146" text-anchor="middle" font-size="18" fill="#c0392b">5</text><text x="140" y="186" text-anchor="middle" font-size="18" fill="#c0392b">6</text><text x="60" y="186" text-anchor="middle" font-size="18" fill="#c0392b">7</text><text x="20" y="146" text-anchor="middle" font-size="18" fill="#c0392b">8</text><text x="100" y="108" text-anchor="middle" font-size="26" fill="#12355b">♞</text></svg>
+        <p class="kucuk orta">Şekil 2.1: Atın merkez kareden yapabileceği sekiz yasal hamle.</p>
+      </div>
+      <div class="kutu soru"><span class="kutu-baslik">POA Problem 48</span>
+        Bir atın Şekil 2.1'deki sekiz yasal hamleden birini yapabildiğini hatırlayın. Şekil 2.2, \(8 \times 8\) tahtada bir <strong>kapalı at turu</strong> göstermektedir: tahtanın her karesini tam bir kez ziyaret edip ilk kareye dönen dairesel bir at hamleleri dizisi. Her \(k \ge 3\) için \(2^k \times 2^k\) tahtada kapalı at turu bulunduğunu tümevarımla kanıtlayın.</div>
+    </div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu (POA)</span>Dört tane \(n/2 \times n/2\) turu birleştirmeyi deneyin. Tümevarım hipoteziniz gerçekten kanıtlamanız gerekenden daha <strong>güçlü</strong> olmalı — kurduğunuz turların, köşelerde birleştirilebilmeleri için ek bir yapısı olmalı.</div>
+  </section>
+
+  <section>
+    <h2>Problem 48 — Yapılı Tur <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="iki-sutun genis-sag">
+      <div>
+        <svg class="sekil" viewBox="0 0 320 320" width="360"><rect x="40" y="0" width="40" height="40" fill="#e3e9f1"/><rect x="120" y="0" width="40" height="40" fill="#e3e9f1"/><rect x="200" y="0" width="40" height="40" fill="#e3e9f1"/><rect x="280" y="0" width="40" height="40" fill="#e3e9f1"/><rect x="0" y="40" width="40" height="40" fill="#e3e9f1"/><rect x="80" y="40" width="40" height="40" fill="#e3e9f1"/><rect x="160" y="40" width="40" height="40" fill="#e3e9f1"/><rect x="240" y="40" width="40" height="40" fill="#e3e9f1"/><rect x="40" y="80" width="40" height="40" fill="#e3e9f1"/><rect x="120" y="80" width="40" height="40" fill="#e3e9f1"/><rect x="200" y="80" width="40" height="40" fill="#e3e9f1"/><rect x="280" y="80" width="40" height="40" fill="#e3e9f1"/><rect x="0" y="120" width="40" height="40" fill="#e3e9f1"/><rect x="80" y="120" width="40" height="40" fill="#e3e9f1"/><rect x="160" y="120" width="40" height="40" fill="#e3e9f1"/><rect x="240" y="120" width="40" height="40" fill="#e3e9f1"/><rect x="40" y="160" width="40" height="40" fill="#e3e9f1"/><rect x="120" y="160" width="40" height="40" fill="#e3e9f1"/><rect x="200" y="160" width="40" height="40" fill="#e3e9f1"/><rect x="280" y="160" width="40" height="40" fill="#e3e9f1"/><rect x="0" y="200" width="40" height="40" fill="#e3e9f1"/><rect x="80" y="200" width="40" height="40" fill="#e3e9f1"/><rect x="160" y="200" width="40" height="40" fill="#e3e9f1"/><rect x="240" y="200" width="40" height="40" fill="#e3e9f1"/><rect x="40" y="240" width="40" height="40" fill="#e3e9f1"/><rect x="120" y="240" width="40" height="40" fill="#e3e9f1"/><rect x="200" y="240" width="40" height="40" fill="#e3e9f1"/><rect x="280" y="240" width="40" height="40" fill="#e3e9f1"/><rect x="0" y="280" width="40" height="40" fill="#e3e9f1"/><rect x="80" y="280" width="40" height="40" fill="#e3e9f1"/><rect x="160" y="280" width="40" height="40" fill="#e3e9f1"/><rect x="240" y="280" width="40" height="40" fill="#e3e9f1"/><polyline points="260,20 300,100 260,180 300,260 220,300 260,220 300,300 220,260 300,220 260,300 180,260 100,300 20,260 60,180 20,100 60,20 140,60 220,20 300,60 220,100 300,140 260,60 180,20 100,60 20,20 60,100 100,20 20,60 60,140 20,220 60,300 140,260 180,180 260,140 220,220 300,180 260,260 180,300 100,260 20,300 60,220 20,140 60,60 140,100 100,180 60,260 140,300 180,220 220,140 140,180 180,100 100,140 20,180 100,220 140,140 220,180 140,220 180,140 100,100 140,20 220,60 300,20 260,100 180,60 260,20" fill="none" stroke="#12355b" stroke-width="1.6"/><line x1="260" y1="20" x2="300" y2="100" stroke="#c0392b" stroke-width="4"/><line x1="60" y1="300" x2="20" y2="220" stroke="#c0392b" stroke-width="4"/><rect x="0" y="0" width="320" height="320" fill="none" stroke="#12355b" stroke-width="2"/></svg>
+        <p class="kucuk orta">Taban: \(8 \times 8\) yapılı kapalı tur (Şekil 2.2'nin yerine; kırmızı: yapı hamleleri).</p>
+      </div>
+      <div>
+        <div class="kutu tanim"><span class="kutu-baslik">Tanım</span>\(N \times N\) tahtada (satır, sütun \(0, 1, \ldots, N-1\)) bir kapalı tur, <br>\((0, N-2)\)–\((2, N-1)\) ve \((N-1, 1)\)–\((N-3, 0)\)<br> hamlelerini içeriyorsa <strong>yapılıdır</strong>.</div>
+        <p>Ayrıca köşe karelerinin yalnızca iki at komşusu olduğundan her kapalı tur <em>zorunlu olarak</em> \((0,0)\)–\((1,2)\) ve \((N-1,N-1)\)–\((N-2,N-3)\) hamlelerini içerir.</p>
+        <div class="kutu teorem"><span class="kutu-baslik">Güçlü iddia \(H(k)\)</span>\(2^k \times 2^k\) tahtada <em>yapılı</em> bir kapalı at turu vardır (\(k \ge 3\)).</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Problem 48 — Tümevarım Adımı <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+      <p><strong>Taban \(k=3\):</strong> önceki slayttaki tur (program doğruluyor).</p>
+      <p><strong>Adım:</strong> \(m = 2^k\), \(H(k)\) doğru olsun. \(2m \times 2m\) tahtayı dört \(m \times m\) çeyreğe bölün ve her birine <em>aynı</em> yapılı turu (döndürmeden) koyun. Her çeyreğin merkeze bakan köşesinde turun bir hamlesi silinir ve dört "köprü" eklenir:</p>
+      <table style="font-size:0.62em">
+        <tr><th>Çeyrek</th><th>Silinen hamle (merkez köşesinde)</th><th>Eklenen köprü</th></tr>
+        <tr><td>KB</td><td>\((m-1,m-1)\)–\((m-2,m-3)\) (zorunlu köşe hamlesi)</td><td>\((m-1,m-1)\)–\((m-3,m)\)</td></tr>
+        <tr><td>KD</td><td>\((m-1,m+1)\)–\((m-3,m)\) (yapı hamlesi)</td><td>\((m-2,m-3)\)–\((m,m-2)\)</td></tr>
+        <tr><td>GD</td><td>\((m,m)\)–\((m+1,m+2)\) (zorunlu köşe hamlesi)</td><td>\((m-1,m+1)\)–\((m+1,m+2)\)</td></tr>
+        <tr><td>GB</td><td>\((m,m-2)\)–\((m+2,m-1)\) (yapı hamlesi)</td><td>\((m,m)\)–\((m+2,m-1)\)</td></tr>
+      </table>
+      <p>Her silme bir turu uçları merkezde olan bir yola çevirir; köprüler bu dört yolu <strong>tek</strong> bir çevrimde birleştirir: KB → KD → GD → GB → KB. Büyük tahtanın dış köşeleri çeyreklerin dış köşeleridir ve oradaki yapı hamlelerine dokunulmamıştır ⇒ yeni tur da yapılıdır: \(H(k+1)\).</p>
+    </div>
+    <aside class="notes">Tahtada m=8 için 16x16 çizip dört köprüyü gösterin; ardından programı çalıştırın. Güçlendirilmiş hipotezin neden gerektiğini sorun.</aside>
+  </section>
+
+  <section>
+    <h2>Problem 48 — İspattan Program <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="at_turu.c" data-yukseklik="540">
+<script type="text/x-c">
+/* Kaynak: POA Problem 48 */
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* 8x8 yapılı kapalı at turu (kare -> turdaki sıra numarası);
+   (0,6)-(2,7) ve (7,1)-(5,0) hamlelerini içerir. */
+static const int32_t B[8][8] = {
+    {24,15,26,59,22,17, 0,61}, {27,42,23,16,63,60,21,18},
+    {14,25,58,43,50,19,62, 1}, {41,28,51,54,57,48,33,20},
+    {52,13,44,49,32,55, 2,35}, {29,40,53,56,47,34, 5, 8},
+    {12,45,38,31,10, 7,36, 3}, {39,30,11,46,37, 4, 9, 6}};
+enum { MAX = 64 };
+#define S(r, c) ((r) * MAX + (c))
+static int32_t nb[MAX * MAX][2], n = 8;      /* her karenin turdaki 2 komşusu */
+
+static void sil(int32_t a, int32_t b)
+{
+    for (int k = 0; k < 2; k++) {
+        if (nb[a][k] == b) nb[a][k] = -1;
+        if (nb[b][k] == a) nb[b][k] = -1;
+    }
+}
+static void ekle(int32_t a, int32_t b)
+{
+    nb[a][nb[a][0] < 0 ? 0 : 1] = b;
+    nb[b][nb[b][0] < 0 ? 0 : 1] = a;
+}
+static void genislet(void)               /* tümevarım adımı: n -> 2n */
+{
+    int32_t m = n;
+    for (int q = 1; q < 4; q++) {         /* turun 3 kopyası */
+        int32_t off = S((q / 2) * m, (q % 2) * m);
+        for (int r = 0; r < m; r++)
+            for (int c = 0; c < m; c++)
+                for (int k = 0; k < 2; k++)
+                    nb[S(r, c) + off][k] = nb[S(r, c)][k] + off;
+    }
+    sil(S(m-1, m-1), S(m-2, m-3)); sil(S(m-1, m+1), S(m-3, m));
+    sil(S(m, m), S(m+1, m+2));     sil(S(m, m-2), S(m+2, m-1));
+    ekle(S(m-1, m-1), S(m-3, m));  ekle(S(m-2, m-3), S(m, m-2));
+    ekle(S(m-1, m+1), S(m+1, m+2)); ekle(S(m, m), S(m+2, m-1));
+    n = 2 * m;
+}
+static int32_t dogrula(void)                 /* tek çevrim + at hamleleri? */
+{
+    int32_t once = -1, simdi = 0, adim = 0;
+    do {
+        int32_t s = nb[simdi][0] != once ? nb[simdi][0] : nb[simdi][1];
+        int32_t dr = abs(s / MAX - simdi / MAX), dc = abs(s % MAX - simdi % MAX);
+        if (dr * dc != 2) return 0;      /* (1,2) ya da (2,1) değil */
+        once = simdi; simdi = s; adim++;
+    } while (simdi != 0 && adim <= n * n);
+    return adim == n * n;
+}
+int main(void)
+{
+    double t0 = simdi_us();
+    int32_t poz[64];
+    for (int r = 0; r < 8; r++)
+        for (int c = 0; c < 8; c++) poz[B[r][c]] = S(r, c);
+    for (int i = 0; i < 64; i++) nb[poz[i]][0] = nb[poz[i]][1] = -1;
+    for (int i = 0; i < 64; i++) ekle(poz[i], poz[(i + 1) % 64]);
+    while (1) {
+        printf("%2dx%-2d: %s\n", n, n, dogrula() ? "kapali at turu" : "HATA");
+        if (2 * n > MAX) break;
+        genislet();
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+  </section>
+
+  <section>
+    <h2>Problem 48 — Yorum <span class="etiket poa">POA 2.16</span></h2>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA)</span>Aslında her çift \(n \ge 6\) için \(n \times n\) tahtada kapalı at turları vardır (bkz. Problem 369). Problem 47'nin, tek \(n\) için böyle bir tur olamayacağını gösterdiğine dikkat edin. At turu probleminin biçimsel incelemesinin 1759'da standart \(8 \times 8\) tahtayı ele alan Euler ile başladığı söylenir. Rouse Ball ve Coxeter, problemin o noktadan sonraki tarihine dair ilginç bir kaynakça verir.</div>
+    <div class="kutu ornek"><span class="kutu-baslik">Ders <span class="etiket ek">Ek</span></span>
+      <ul>
+        <li>"Yapılı tur" tam olarak ipucunun dediği <strong>güçlendirilmiş hipotezdir</strong>: yalnızca "tur var" demek birleştirmeye yetmez.</li>
+        <li>İspat yapıcıdır: programdaki <code>genislet</code> fonksiyonu tümevarım adımının kendisidir. \(N \times N\) tahta için \(O(N^2)\) zamanlı bir at turu algoritması verir (doğrusal zaman!).</li>
+        <li>Taban durumu bilgisayarla bulundu (geri izleme/Warnsdorff sezgisi) ve programla doğrulandı.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Triomino Döşemeleri — POA Problem 49 <span class="etiket poa">POA 2.6</span></h2>
+    <p>Triomino, satranç tahtasının bitişik üç karesinden oluşan "L" biçimli bir taştır (Şekil 2.3). Bir triomino yerleşimi, eksik bırakılan bir kare dışında tahtayı boşluksuz ve çakışmasız tam olarak örtüyorsa tahtanın bir <strong>döşemesidir</strong>. Örneğin Şekil 2.4 solda siyahla gösterilen bir eksik kareli tahtayı, sağda da bu kare dışındaki her kareyi örten bir triomino döşemesini gösterir.</p>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 49</span>\(n \ge 1\) üzerinde tümevarımla, bir karesi eksik her \(2^n \times 2^n\) satranç tahtasının, eksik kare nerede olursa olsun, triominolarla döşenebileceğini kanıtlayın.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu (POA)</span>Problemden önce verilen örneğe dikkatle bakın; ihtiyacınız olan tekniği gösteriyor. Ayrıca Problem 48'in ipucunu da düşünün.</div>
+    <p class="fragment">Çözüm: derste gördüğümüz ispat (Triomino slaytları) ve <code>triomino.c</code> programı. Şekil 2.4'teki döşeme, o programın \(n=3\) çıktısına benzer.</p>
+  </section>
+
+  <section>
+    <h2>Ek Problem: POA Problem 50 <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 50</span>Aşağıdaki boyutlardaki tüm satranç tahtalarının (eksik kare olmadan) triominolarla döşenip döşenemeyeceğini kanıtlayın ya da çürütün: (a) \(3 \times 2^n\), (b) \(6 \times 2^n\), (c) \(3^n \times 3^n\), (d) \(6^n \times 6^n\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+      <ul>
+        <li><strong>(a) Yanlış:</strong> \(n = 0\): \(3 \times 1\) şerit L ile döşenemez (her L iki satır ve iki sütuna yayılır). \(n \ge 1\) için doğru: \(3 \times 2\) dikdörtgen = iki L; \(3 \times 2^n\) bunların \(2^{n-1}\) tanesidir.</li>
+        <li><strong>(b) Yanlış</strong> (\(n=0\): \(6\times1\)); \(n \ge 1\) için doğru: iki tane \(3 \times 2^n\).</li>
+        <li><strong>(c) Yanlış:</strong> \(n = 0\): \(1 \times 1\); \(n = 1\): \(3 \times 3\) — bir L, \(2\times 2\)'lik bir kutuya sığar, dolayısıyla iki köşeyi birden örtemez (köşeler arası uzaklık 2). Dört köşe dört ayrı L ister, ama 9 kare yalnızca 3 L ile örtülür. Çelişki.</li>
+        <li><strong>(d) Doğru</strong> (\(n \ge 1\)): \(6^n \times 6^n\), \(6 \times 6\) bloklara bölünür; \(6\times 6\) = altı tane \(3 \times 2\) dikdörtgen.</li>
+      </ul></div>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır. (\(n \ge 1\) kısıtıyla (a), (b), (d) doğrudur; (c) \(n \ge 2\) için de doğrudur — örneğin \(9\times 9\) döşenebilir — ama ispatı daha uzundur.)</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 51: Üç Renkli Döşeme <span class="etiket poa">POA 2.6</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 51 (zor)</span>Bir karesi eksik her \(2^n \times 2^n\) tahtanın, kenar paylaşan hiçbir iki triomino aynı renkte olmayacak biçimde yalnızca <strong>üç renkli</strong> triominolarla döşenebileceğini kanıtlayın.</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA)</span>Bu problem yazara 1990'da Nainan Kovoor tarafından önerilmiştir.</div>
+    <div class="kutu uyari"><span class="kutu-baslik">Neden zor? <span class="etiket ek">Ek</span></span>Dörde bölme ispatını doğrudan kullanmak yetmez: dört çeyreğin boyamaları tüm. hip.'ten bağımsız gelir ve çeyrek sınırlarında kenar paylaşan triominolar çakışan renkler alabilir. Hipotezi, sınırdaki renk düzenini de denetleyecek biçimde güçlendirmek gerekir — bu, kitabın en zor (üç kepli) problemlerinden biridir.</div>
+    <p class="kucuk">Aşağıdaki program, derste kurduğumuz özyinelemeli döşemenin küçük \(n\) için <em>her</em> eksik kare konumunda 3 renge boyanabildiğini doğrular (ispat değil, kanıt niteliğinde deney).</p>
+  </section>
+
+  <section>
+    <h2>Problem 51 — Deney <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="uc_renk.c" data-yukseklik="540">
+<script type="text/x-c">
+/* Kaynak: POA Problem 51 */
+#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* Eksik kareli 2^n x 2^n tahtayı özyinelemeli döşer (ders notundaki
+   ispat), sonra triominoları geri izlemeyle 3 renge boyar. */
+static int32_t T[32][32], s, say, renk[400], kom[400][400];
+
+static void dose(int32_t r, int32_t c, int32_t w, int32_t er, int32_t ec)
+{
+    if (w == 1) return;
+    int32_t h = w / 2, id = say++, mr = r + h, mc = c + h;
+    for (int q = 0; q < 4; q++) {
+        int32_t r0 = q < 2 ? r : mr, c0 = q % 2 ? mc : c;
+        int32_t kr = q < 2 ? mr - 1 : mr, kc = q % 2 ? mc : mc - 1;
+        if (er >= r0 && er < r0 + h && ec >= c0 && ec < c0 + h)
+            dose(r0, c0, h, er, ec);
+        else { T[kr][kc] = id; dose(r0, c0, h, kr, kc); }
+    }
+}
+static int32_t boya(int32_t t)                     /* t'inci triominoyu boya */
+{
+    if (t == say) return 1;
+    for (renk[t] = 0; renk[t] < 3; renk[t]++) {
+        int32_t ok = 1;
+        for (int u = 0; u < t && ok; u++)
+            if (kom[t][u] && renk[u] == renk[t]) ok = 0;
+        if (ok && boya(t + 1)) return 1;
+    }
+    return 0;
+}
+static int32_t dene(int32_t n, int32_t er, int32_t ec)
+{
+    s = 1 << n; say = 0;
+    memset(kom, 0, sizeof kom);
+    T[er][ec] = -1; dose(0, 0, s, er, ec);
+    for (int i = 0; i < s; i++) for (int j = 0; j < s; j++) {
+        int32_t a = T[i][j], b = j + 1 < s ? T[i][j + 1] : -1;
+        int32_t d = i + 1 < s ? T[i + 1][j] : -1;
+        if (a >= 0 && b >= 0 && a != b) kom[a][b] = kom[b][a] = 1;
+        if (a >= 0 && d >= 0 && a != d) kom[a][d] = kom[d][a] = 1;
+    }
+    return boya(0);
+}
+int main(void)
+{
+    int32_t n, er, ec, iyi = 0;
+    if (scanf("%d %d %d", &n, &er, &ec) != 3 || n < 1 || n > 4) return 1;
+    double t0 = simdi_us();
+    for (int i = 0; i < (1 << n); i++)
+        for (int j = 0; j < (1 << n); j++) iyi += dene(n, i, j);
+    printf("%d eksik kare konumunun %d tanesinde 3-boyama bulundu\n",
+           1 << 2 * n, iyi);
+    dene(n, er, ec);
+    for (int i = 0; i < s; i++, putchar('\n'))
+        for (int j = 0; j < s; j++)
+            putchar(T[i][j] < 0 ? '.' : "ABC"[renk[T[i][j]]]);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">4 5 2</script>
+    </div>
+  </section>
+
+  <section>
+    <h2>Problem 51 — Gözlem ve ispat fikri <span class="etiket ek">Ek</span></h2>
+    <ul>
+      <li>Programın çıktısında renklerin büyük ölçüde <strong>4 satır/4 sütun periyotlu</strong> bir desen izlediğine dikkat edin: eksik kareye uzak bölgelerde boyama, eksik karenin yerinden bağımsızdır.</li>
+      <li>Olası bir ispat yaklaşımı (burada tamamlanmamıştır): "eksik karesi <em>köşede</em> olan \(2^n\) tahtanın döşemesi, sınırında <em>sabit</em> bir renk deseni olan bir 3-boyamaya sahiptir." Özyinelemeli yapıda dört çeyrekten üçü köşe-eksik tahtadır, dolayısıyla sınırlarda yalnızca bu sabit desenlerin uyumluluğunu denetlemek gerekir.</li>
+      <li>Genel eksik kare durumu, eksik kareyi içeren çeyreğe özyineleme ile indirgenir; o çeyreğin sınır deseninin de denetlenmesi gerekir — işin zor kısmı budur.</li>
+    </ul>
+    <div class="kutu soru"><span class="kutu-baslik">Proje önerisi</span>Programı, köşe-eksik tahtaların sınır renklerini yazdıracak biçimde değiştirin ve yukarıdaki güçlendirilmiş hipotezi tam bir ispata dönüştürün.</div>
+    <aside class="notes">Bu problemin tam ispatı ders süresini aşar; öğrencilere proje/bonus olarak verilebilir. Program, iddianın küçük n için doğru olduğunu gösteriyor.</aside>
+  </section>
+
+  <section>
+    <h2>2.7 Fibonacci Sayıları <span class="etiket poa">POA 2.7</span></h2>
+    <div class="kutu tanim"><span class="kutu-baslik">Tanım (POA ön bilgi)</span>\(n \ge 0\) için Fibonacci sayıları \(F_n\) özyinelemeli olarak tanımlanır: \(F_0 = 0\), \(F_1 = 1\) ve \(n \ge 2\) için \(F_n = F_{n-1} + F_{n-2}\).</div>
+    <table><tr><th>\(n\)</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td></tr>
+      <tr><th>\(F_n\)</th><td>0</td><td>1</td><td>1</td><td>2</td><td>3</td><td>5</td><td>8</td><td>13</td><td>21</td><td>34</td><td>55</td></tr></table>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 52</span>\(n\) üzerinde tümevarımla \(\sum_{i=0}^{n} F_i = F_{n+2} - 1\) olduğunu kanıtlayın.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm (POA)</span>
+      Her \(n \ge 0\) için iddiayı kanıtlamalıyız. İddia \(n = 0\) için doğrudur: sol taraf \(F_0 = 0\), sağ taraf \(F_2 - 1 = 1 - 1 = 0\). Şimdi \(n \ge 1\) ve \(\sum_{i=0}^{n-1} F_i = F_{n+1} - 1\) olsun. O hâlde
+      \(\;\sum_{i=0}^{n} F_i = \sum_{i=0}^{n-1} F_i + F_n = (F_{n+1} - 1) + F_n \;\text{(tüm. hip.)} = F_{n+2} - 1.\)</div>
+  </section>
+
+  <section>
+    <h2>POA Problem 53 <span class="etiket poa">POA 2.7</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 53</span>\(F_{n+k} = F_k F_{n+1} + F_{k-1} F_n\) olduğunu tümevarımla kanıtlayın.</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">İpucu (POA)</span>Burada güçlü tümevarım kullanmanız gerekecek.</div>
+  </section>
+
+  <section>
+    <h2>POA Problem 53 (devam) <span class="etiket poa">POA 2.7</span></h2>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>
+      \(n \ge 0\) sabit; \(k \ge 1\) üzerinde güçlü tümevarım.
+      <p><strong>Tabanlar:</strong> \(k=1\): \(F_{n+1} = F_1F_{n+1} + F_0F_n = F_{n+1}\) ✓. \(k = 2\): \(F_{n+2} = F_2F_{n+1} + F_1F_n = F_{n+1} + F_n\) ✓.</p>
+      <p><strong>Adım</strong> (\(k \ge 2\), iddia \(k\) ve \(k-1\) için doğru):</p>
+      \[\begin{aligned}F_{n+k+1} &amp;= F_{n+k} + F_{n+k-1} = (F_kF_{n+1} + F_{k-1}F_n) + (F_{k-1}F_{n+1} + F_{k-2}F_n)\\ &amp;= (F_k + F_{k-1})F_{n+1} + (F_{k-1} + F_{k-2})F_n = F_{k+1}F_{n+1} + F_kF_n. \end{aligned}\]</div>
+    <p class="kucuk">Adım iki önceki değeri kullandığı için iki taban gerekir. Uygulama: \(k = n\) ile \(F_{2n} = F_n(F_{n+1} + F_{n-1})\) — Fibonacci'yi \(O(\lg n)\) adımda hesaplamanın temeli (ileride).</p>
+  </section>
+
+  <section>
+    <h2>Ek Problemler: POA Problem 54 ve 56 <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 54</span>\(n \ge 1\) üzerinde tümevarımla \(\sum_{i=1}^{n} F_i^2 = F_nF_{n+1}\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>Taban: \(F_1^2 = 1 = F_1F_2\). Adım: \(F_nF_{n+1} + F_{n+1}^2 = F_{n+1}(F_n + F_{n+1}) = F_{n+1}F_{n+2}\).</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 56 (Cassini özdeşliği)</span>\(n \ge 2\) üzerinde tümevarımla \(F_{n-1}F_{n+1} = F_n^2 + (-1)^n\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>Taban \(n=2\): \(F_1F_3 = 2 = F_2^2 + 1\). Adım: iddia \(n\) için doğru olsun.
+      \[ F_nF_{n+2} = F_nF_{n+1} + F_n^2 = F_nF_{n+1} + F_{n-1}F_{n+1} - (-1)^n = F_{n+1}(F_n + F_{n-1}) + (-1)^{n+1} = F_{n+1}^2 + (-1)^{n+1}. \]</div>
+    <p class="kucuk">P55 (\(F_{n+1}F_{n+2} = F_nF_{n+3} + (-1)^n\)) aynı teknikle çözülür. Bu çözümler kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>Fibonacci özdeşlikleri — sayısal kontrol <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="fibonacci.c" data-yukseklik="450">
+<script type="text/x-c">
+/* Kaynak: POA Problem 52-56 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    int64_t F[92];
+    F[0] = 0; F[1] = 1;
+    for (int n = 2; n < 92; n++) F[n] = F[n - 1] + F[n - 2];
+    int32_t hata = 0;
+    int64_t top = 0, kare = 0;
+    for (int n = 0; n <= 40; n++) {
+        top += F[n];                                /* P52 */
+        if (top != F[n + 2] - 1) hata++;
+        if (n >= 1) {
+            kare += F[n] * F[n];                    /* P54 */
+            if (kare != F[n] * F[n + 1]) hata++;
+            int64_t isaret = n % 2 ? -1 : 1;      /* P55, P56 */
+            if (F[n + 1] * F[n + 2] != F[n] * F[n + 3] + isaret) hata++;
+            if (F[n - 1] * F[n + 1] != F[n] * F[n] + isaret) hata++;
+        }
+        for (int k = 1; k <= 40; k++)               /* P53 */
+            if (F[n + k] != F[k] * F[n + 1] + F[k - 1] * F[n]) hata++;
+    }
+    printf("F_90 = %lld\n", (long long)F[90]);
+    printf("P52-P56, n <= 40: %d hata\n", hata);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+  </section>
+
+  <section>
+    <h2>2.8 Binom Katsayıları <span class="etiket poa">POA 2.8</span></h2>
+    <div class="kutu tanim"><span class="kutu-baslik">Tanım (POA ön bilgi)</span>\(n, r \in \N\), \(r \le n\) için binom katsayısı \(\binom{n}{r}\), \(n\) nesneden \(r\) tanesini yerine koymadan seçmenin yollarının sayısıdır:
+      \(\displaystyle \binom{n}{r} = \frac{n!}{r!\,(n-r)!}.\)</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 57</span>\(n\) üzerinde tümevarımla \(\displaystyle\sum_{m=0}^{n}\binom{n}{m} = 2^n\) olduğunu kanıtlayın.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu (POA)</span>\(\displaystyle\binom{n}{r} = \binom{n-1}{r} + \binom{n-1}{r-1}\) özdeşliğini kullanmanız gerekecek. (Bu özdeşliği kanıtlayabilir misiniz?) Bu özdeşliği nasıl uyguladığınıza dikkat edin (her zaman geçerli değildir) ve toplamın alt ve üst sınırlarına özellikle özen gösterin.</div>
+  </section>
+
+  <section class="sik">
+    <h2>Problem 57 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">Pascal özdeşliği (\(1 \le r \le n-1\))</span>
+      \(\binom{n-1}{r} + \binom{n-1}{r-1} = \frac{(n-1)!}{r!(n-1-r)!} + \frac{(n-1)!}{(r-1)!(n-r)!} = \frac{(n-1)!}{r!(n-r)!}\big[(n-r) + r\big] = \binom{n}{r}.\)
+      <br><span class="kucuk">\(r = 0\) veya \(r = n\) için sağdaki terimlerden biri tanımsızdır — ipucundaki "her zaman geçerli değildir" uyarısı budur.</span></div>
+    <div class="kutu cozum"><span class="kutu-baslik">Ana ispat</span>
+      Taban \(n=0\): \(\binom00 = 1 = 2^0\). Adım (\(n \ge 1\)): uç terimleri ayırıp Pascal'ı yalnızca \(1 \le m \le n-1\) için uygulayın:
+      \[\begin{aligned}\sum_{m=0}^{n}\binom nm &amp;= 1 + \sum_{m=1}^{n-1}\binom{n-1}{m} + \sum_{m=1}^{n-1}\binom{n-1}{m-1} + 1\\
+      &amp;= \Big[\binom{n-1}{0} + \sum_{m=1}^{n-1}\binom{n-1}{m}\Big] + \Big[\sum_{j=0}^{n-2}\binom{n-1}{j} + \binom{n-1}{n-1}\Big] = 2^{n-1} + 2^{n-1} = 2^n.\end{aligned}\]</div>
+    <p class="kucuk">Sezgi: \(n\) elemanlı kümenin alt kümeleri sayısı \(2^n\)'dir; boyuta göre gruplanır.</p>
+  </section>
+
+  <section>
+    <h2>Ek Problem: POA Problem 59 (Binom Teoremi) <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 59</span>\(n\) üzerinde tümevarımla \(\displaystyle(a+b)^n = \sum_{m=0}^{n}\binom nm a^m b^{n-m}\) olduğunu kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+      Taban \(n = 0\): \(1 = 1\). Adım: \((a+b)^{n+1} = (a+b)\sum_{m}\binom nm a^mb^{n-m} = \sum_{m=0}^{n}\binom nm a^{m+1}b^{n-m} + \sum_{m=0}^{n}\binom nm a^mb^{n+1-m}\). İlk toplamda \(m \to m-1\):
+      \[ = \sum_{m=1}^{n+1}\binom n{m-1}a^mb^{n+1-m} + \sum_{m=0}^{n}\binom nm a^mb^{n+1-m} = a^{n+1} + b^{n+1} + \sum_{m=1}^{n}\Big[\binom n{m-1} + \binom nm\Big]a^mb^{n+1-m}, \]
+      köşeli parantez Pascal ile \(\binom{n+1}{m}\)'dir ✓.</div>
+    <p class="kucuk">\(a = b = 1\) alınırsa Problem 57 elde edilir. Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 60 ve 61 <span class="etiket poa">POA 2.8</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 60</span>\(n\) üzerinde tümevarımla, her çift \(n\) için \(k \ne n/2\) ise \(\displaystyle\binom{n}{n/2} &gt; \binom nk\) olduğunu kanıtlayın.</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 61</span>\(n\) üzerinde tümevarımla, her çift \(n\) için \(\displaystyle\binom{n}{n/2} = \Omega(2^n/n)\) olduğunu kanıtlayın.</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA)</span>P60: Stirling yaklaşımını kullanarak hile yapmayın. Tümevarım pratiği yapıyor olmanız gerekiyor! P61: P60'ın yorumuna bakın.</div>
+    <p class="kucuk">\(\Omega\) gösterimi Bölüm 3'te (Hafta 2, CLRS Böl. 3) tanımlanacak: \(\Omega(g(n)) = \{f(n) : \exists\, c &gt; 0, n_0 &gt; 0,\ \forall n \ge n_0,\ 0 \le c\,g(n) \le f(n)\}\). Burada "bir \(c &gt; 0\) için yeterince büyük \(n\)'lerde \(\ge c\cdot 2^n/n\)" anlamında.</p>
+  </section>
+
+  <section>
+    <h2>Problem 60 — Çözüm (güçlendirme) <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+      <p>Daha güçlü iddia \(U(n)\), <em>her</em> \(n \ge 1\) için: \(0 \le k &lt; (n-1)/2\) ise \(\binom nk &lt; \binom n{k+1}\) ve \(n\) tek ise ortadaki iki katsayı eşittir. (Ayrıca tanımdan \(\binom nk = \binom n{n-k}\).)</p>
+      <p><strong>Taban \(n = 1\):</strong> koşulu sağlayan \(k\) yok; \(\binom10 = \binom11\) ✓.</p>
+      <p><strong>Adım:</strong> \(0 \le k &lt; n/2\) için (\(\binom n{-1} = 0\) kabulüyle) Pascal'dan
+      \[ \binom{n+1}{k+1} - \binom{n+1}{k} = \binom n{k+1} - \binom n{k-1}. \]
+      \(U(n)\) gereği \(\binom n{k-1} &lt; \binom nk \le \binom n{k+1}\) (\(k \le (n-1)/2\) olduğundan; eşitlik yalnız ortada). Fark \(&gt; 0\).</p>
+      <p><strong>Sonuç:</strong> çift \(n\)'de katsayılar \(n/2\)'ye kadar kesin artar, simetriyle sonra kesin azalır ⇒ maksimum <em>yalnızca</em> \(k = n/2\)'de.</p>
+    </div>
+    <aside class="notes">Yine güçlendirme teması: yalnızca orta katsayının en büyük olduğunu değil, katsayıların tek tepeli olduğunu ispatlıyoruz.</aside>
+  </section>
+
+  <section>
+    <h2>Problem 61 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+      İddia: çift \(n \ge 2\) için \(\binom{n}{n/2} \ge 2^n/n\) (yani \(c = 1\)). Çift \(n\) üzerinde tümevarım (\(n \to n+2\)).
+      <p><strong>Taban \(n = 2\):</strong> \(\binom21 = 2 \ge 4/2\) ✓.</p>
+      <p><strong>Adım:</strong> \(\binom{n+2}{n/2+1} = \binom{n}{n/2}\cdot\frac{(n+2)(n+1)}{(n/2+1)^2} = \binom{n}{n/2}\cdot\frac{4(n+1)}{n+2}.\) Tüm. hip. ile
+      \[ \binom{n+2}{n/2+1} \ge \frac{2^n}{n}\cdot\frac{4(n+1)}{n+2} = \frac{2^{n+2}}{n+2}\cdot\frac{n+1}{n} \ge \frac{2^{n+2}}{n+2}. \]</p>
+    </div>
+    <p class="kucuk"><span class="etiket ek">Ek</span> Tümevarımsız alternatif: P57 ve P60'tan \(2^n = \sum_k \binom nk \le (n+1)\binom n{n/2}\). (Gerçek büyüme: \(\binom{n}{n/2} \sim 2^n\sqrt{2/(\pi n)}\).)</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 62 <span class="etiket poa">POA 2.8</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 62</span>Her \(n \in \N\) için \(\displaystyle\sum_{i=0}^{n} i\binom ni = n2^{n-1}\) olduğunu tümevarımla kanıtlayın.</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA)</span>Bu özdeşliğin zarif, tümevarımsız bir ispatı var. \(n\) bitlik her diziyi yazın. Tam \(i\) tane 1 içeren \(\binom ni\) dizi olduğundan tam olarak \(\sum_{i=0}^{n} i\binom ni\) tane 1 yazmış olursunuz. Ama 1'ler kadar 0 yazdınız ve toplam \(n2^n\) bit yazdınız; demek ki \(n2^{n-1}\) tane 1 vardır.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Tümevarımla çözüm <span class="etiket ek">Ek çözüm</span></span>
+      Taban \(n=0\): \(0 = 0\). Adım: Pascal ile (\(\binom n{-1} = \binom n{n+1} = 0\))
+      \[ \sum_{i}i\binom{n+1}i = \sum_i i\binom ni + \sum_i i\binom n{i-1} = n2^{n-1} + \sum_j (j+1)\binom nj = n2^{n-1} + n2^{n-1} + 2^n = (n+1)2^n. \]</div>
+  </section>
+
+  <section>
+    <h2>Binom özdeşlikleri — Pascal üçgeniyle <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="binom.c" data-yukseklik="460">
+<script type="text/x-c">
+/* Kaynak: POA Problem 57, 60, 61, 62 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    static int64_t C[61][61];
+    for (int n = 0; n <= 60; n++) {           /* Pascal üçgeni */
+        C[n][0] = C[n][n] = 1;
+        for (int r = 1; r < n; r++) C[n][r] = C[n - 1][r] + C[n - 1][r - 1];
+    }
+    int32_t hata = 0;
+    for (int n = 0; n <= 56; n++) {         /* 56: taşma olmasın */
+        int64_t top = 0, agirlik = 0;
+        for (int i = 0; i <= n; i++) {
+            top += C[n][i];
+            agirlik += i * C[n][i];
+            if (n % 2 == 0 && i != n / 2 && C[n][i] >= C[n][n / 2])
+                hata++;                       /* P60 */
+        }
+        if (top != INT64_C(1) << n) hata++;          /* P57 */
+        if (n > 0 && agirlik != n * (INT64_C(1) << (n - 1))) hata++;   /* P62 */
+        if (n % 2 == 0 && n > 0 && C[n][n / 2] * n < (INT64_C(1) << n))
+            hata++;                           /* P61, c = 1 */
+    }
+    for (int n = 0; n <= 6; n++, printf("\n"))
+        for (int r = 0; r <= n; r++) printf("%4lld", (long long)C[n][r]);
+    printf("P57, P60, P61, P62 (n <= 56): %d hata\n", hata);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+  </section>
+
+
+
+  <section>
+    <h2>2.9 "Yanlış Olan Ne?" — POA Problem 64 <span class="etiket poa">POA 2.9</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 64</span>Aşağıdaki akıl yürütmede yanlış olan bir şey varsa nedir? <em>Bütün atlar aynı renktir.</em> İspat at sayısı üzerinde tümevarımladır. Taban kolaydır: tek bir at varsa, açıkça kendisiyle aynı renktedir. Şimdi 1'den \(n\)'ye numaralanmış \(n\) at olsun. Tüm. hip. ile 1'den \(n-1\)'e kadar olan atlar aynı renktedir (diyelim siyah). Özellikle 2 numaralı at siyahtır. Yine tüm. hip. ile 2'den \(n\)'ye kadar olan atlar aynı renktedir. 2 numaralı at siyah olduğundan 2'den \(n\)'ye kadar tüm atlar siyah olmalıdır. Dolayısıyla tüm atlar aynı renktedir.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">Yorum (POA)</span>Elbette ispatın yanlış olduğu apaçık, çünkü bütün atlar aynı renkte değildir. Sizden istediğim, ispatın <em>neresinde</em> yanlış bir ifade bulunduğunu göstermeniz.</div>
+  </section>
+
+  <section>
+    <h2>Problem 64 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">Hata</span>
+      <p>Adım, \(n-1\) attan \(n\) ata geçerken "1..\(n-1\)" ve "2..\(n\)" kümelerinin <strong>ortak bir elemanı</strong> (2 numaralı at) olduğunu varsayar. Bu yalnızca \(n \ge 3\) için doğrudur.</p>
+      <p>\(n = 2\) için: 1..\(n-1\) = {1} ve 2..\(n\) = {2}. "Özellikle 2 numaralı at siyahtır" cümlesi <strong>yanlıştır</strong>: 2 numaralı at birinci kümede değildir. İki küme arasında köprü yoktur.</p>
+      <p>Dolayısıyla \(P(1) \Rightarrow P(2)\) çıkarımı ispatlanmamıştır ve domino zinciri ilk adımda kopar. (\(P(2) \Rightarrow P(3) \Rightarrow \cdots\) çıkarımları aslında geçerlidir — ama \(P(2)\) yanlıştır!)</p>
+    </div>
+    <div class="kutu ornek"><span class="kutu-baslik">Ders</span>Tümevarım adımını, en küçük \(n\) değeri için mutlaka "elle" kontrol edin.</div>
+    <aside class="notes">Öğrencilere önce kendi başlarına hatayı bulmaları için 2–3 dakika verin. Kritik nokta n=2.</aside>
+  </section>
+
+  <section>
+    <h2>Ek Problemler: POA Problem 65 ve 66 <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 65</span>Aşağıdaki ispatta yanlış olan nedir? Her \(n \in \N\) için \(6n = 0\) olduğunu iddia ediyoruz. İspat \(n \ge 0\) üzerinde tümevarımladır. Açıkça \(n = 0\) ise \(6n = 0\). Şimdi \(n &gt; 0\) olsun. \(n = a + b\) diyelim. Tüm. hip. ile \(6a = 0\) ve \(6b = 0\). Dolayısıyla \(6n = 6(a+b) = 6a + 6b = 0 + 0 = 0\).</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>Güçlü tümevarım hipotezi yalnızca \(n\)'den <em>küçük</em> sayılar için kullanılabilir: \(a, b &lt; n\) gerekir. \(n = 1\) için \(1 = a + b\) yazmanın tek yolu \(\{0, 1\}\)'dir; \(b = 1 = n\) olur ve hipotez \(b\) için kullanılamaz. Adım \(n = 1\)'de çöker.</div>
+  </section>
+
+  <section>
+    <h2>Ek Problemler: POA Problem 65 ve 66 (devam) <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 66</span>Yanlış olan nedir? Her \(n \ge 3\) için \(F_n\)'nin çift olduğunu gösteriyoruz. Taban açık: \(F_3 = 2\). Şimdi \(n \ge 4\) ve her \(m &lt; n\) için \(F_m\) çift olsun. \(F_n = F_{n-1} + F_{n-2}\) ve tüm. hip. ile \(F_{n-1}\), \(F_{n-2}\) çifttir; dolayısıyla \(F_n\) de çifttir.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>Hipotez yalnızca \(3 \le m &lt; n\) için geçerlidir. \(n = 4\)'te \(F_{n-2} = F_2 = 1\) kullanılıyor ama \(m = 2\) hipotezin kapsamında değil (ve tektir!). Adım iki geriye baktığından <strong>iki taban</strong> (\(F_3\), \(F_4\)) gerekirdi; \(F_4 = 3\) tek olduğundan iddia çöker.</div>
+  </section>
+
+  <section>
+    <h2>2.10 Çizgeler <span class="etiket poa">POA 2.10</span></h2>
+    <div class="kutu tanim"><span class="kutu-baslik">Tanım (POA ön bilgi) — (Errata ile düzeltilmiştir)</span>
+      Bir <strong>çizge</strong> (graph), \(V\) sonlu bir küme ve \(E \subseteq V \times V\) olmak üzere bir \(G = (V, E)\) sıralı ikilisidir. \(V\)'nin elemanlarına <strong>düğüm</strong> (node, vertex), \(E\)'nin elemanlarına <strong>kenar</strong> (edge) denir. Her zamanki gibi \(n\) düğüm sayısını, \(e\) kenar sayısını gösterir. Uygun olduğunda \(V = \{v_1, v_2, \ldots, v_n\}\) alırız.
+      <p><em>Errata eki:</em> \(V\) sıralı bir kümedir ve her \((u, v) \in E\) için \(u &lt; v\) — yani çizge <strong>yönsüz</strong> ve <strong>kendi-döngüsüz</strong>dür.</p></div>
+    <p class="kucuk">Errata: kitapta \(V = \{v_2, v_2, \ldots, v_n\}\) yazar; ilki \(v_1\) olmalıdır. Ayrıca Problem 67 yönsüz, kendi-döngüsüz çizge varsayar ve bu tanıma eklenmelidir.</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 67 <span class="etiket poa">POA 2.10</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 67</span>\(n\) düğümlü bir çizgenin en fazla \(n(n-1)/2\) kenarı olabileceğini tümevarımla kanıtlayın.</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA)</span>Bu, Problem 1 kullanılarak kanıtlanabilir, ama aradığım dolaysız bir tümevarım ispatıdır.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>
+      \(n\) üzerinde tümevarım (errata'daki tanımla: yönsüz, kendi-döngüsüz).
+      <p><strong>Taban \(n = 1\):</strong> tek düğüm; kendi-döngü olmadığından 0 kenar \(\le 0\).</p>
+      <p><strong>Adım:</strong> \(n+1\) düğümlü \(G\)'den \(v_{n+1}\)'i ve ona değen kenarları silin. \(v_{n+1}\) en fazla diğer \(n\) düğümün her birine bir kenarla bağlıdır. Kalan \(n\) düğümlü çizgede tüm. hip. ile en fazla \(n(n-1)/2\) kenar vardır. Toplam:
+      \(\; n(n-1)/2 + n = n(n+1)/2 = (n+1)((n+1)-1)/2.\)</p></div>
+  </section>
+
+  <section>
+    <h2>POA Problem 69: Euler Çevrimi <span class="etiket poa">POA 2.10</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 69</span>Bağlı bir çizgede <strong>Euler çevrimi</strong>, her kenarın tam bir kez göründüğü bir çevrimdir. Her düğümünün derecesi çift olan (yani her düğüme çift sayıda kenar değen) her çizgenin bir Euler çevrimi olduğunu tümevarımla kanıtlayın.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu (POA)</span>Önce tüm düğümleri çift dereceli her çizgenin bir \(C\) çevrimi içermesi gerektiğini kanıtlayın (bir tane kurmaya çalışın). \(C\)'yi silin; geriye tüm düğümleri çift dereceli daha küçük bir çizge kalır. Tümevarım hipotezini uygulayın (dikkat: size söylemediğim bir şey var). \(C\)'yi ve tüm. hip.'in uygulanmasından çıkanları birleştirerek Euler çevrimini elde edin.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">Yorum (POA)</span>En az bir tek dereceli düğüm varsa Euler çevrimi mümkün değildir. (Bunu kanıtlayabilir misiniz?) Dolayısıyla bir çizgenin Euler çevrimi vardır ancak ve ancak bağlıysa ve tüm düğümlerinin derecesi çiftse. Bunu ilk kez 1736'da İsviçreli matematikçi Leonhard Euler kanıtlamıştır.</div>
+  </section>
+
+  <section>
+    <h2>Problem 69 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+      <p>İddia: bağlı ve tüm dereceleri çift her çizgenin (en az bir kenarı varsa) Euler çevrimi vardır. Kenar sayısı \(e\) üzerinde <strong>güçlü</strong> tümevarım.</p>
+      <p><strong>Çevrim var:</strong> Kenarlı bir düğümden başlayıp her seferinde kullanılmamış bir kenarla yürüyün. Bir \(v\) düğümüne girdiğimizde (başlangıç değilse) kullanılan kenar sayısı tektir, derece çift ⇒ çıkacak kullanılmamış kenar vardır. Sonlu olduğundan bir düğüm tekrarlanır ⇒ bir \(C\) çevrimi bulunur.</p>
+      <p><strong>Adım:</strong> \(C\)'nin kenarlarını silin. Her düğümün derecesi 0 ya da 2 azalır: hâlâ çift. <span class="vurgu">Söylenmeyen şey:</span> kalan çizge <em>bağlı olmayabilir</em>! Tüm. hip.'i kenarlı her bileşene ayrı ayrı uygulayın (her biri bağlı, çift dereceli, daha az kenarlı). Her bileşen \(C\) ile ortak bir düğüm içerir (\(G\) bağlıydı). \(C\) boyunca yürürken bir bileşenin ortak düğümüne ilk varışta o bileşenin Euler çevrimini araya ekleyin.</p>
+      <p><strong>Yorumdaki soru:</strong> Euler çevrimi bir düğümden geçtiği her seferde bir kenarla girip bir kenarla çıkar ⇒ her derece çifttir.</p>
+    </div>
+    <aside class="notes">Söylenmeyen şey: kalan çizgenin bağlı olmaması. Bunu öğrencilere sorarak buldurun.</aside>
+  </section>
+
+  <section>
+    <h2>İspattan algoritma: Hierholzer <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="euler.c" data-yukseklik="540">
+<script type="text/x-c">
+/* Kaynak: POA Problem 69 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* Tüm dereceleri çift olan bağlı çizgede Euler çevrimi (Hierholzer).
+   İspattaki fikir: bir çevrim bul, kalan çizgedeki çevrimleri ona ekle. */
+enum { MAXN = 50, MAXE = 200 };
+int32_t eu[MAXE], ev[MAXE], kullanildi[MAXE], n, e;
+
+int main(void)
+{
+    if (scanf("%d %d", &n, &e) != 2 || n > MAXN || e > MAXE) return 1;
+    int32_t derece[MAXN] = {0};
+    for (int i = 0; i < e; i++) {
+        if (scanf("%d %d", &eu[i], &ev[i]) != 2) return 1;
+        derece[eu[i]]++; derece[ev[i]]++;
+    }
+    double t0 = simdi_us();
+    for (int v = 0; v < n; v++)
+        if (derece[v] % 2) { printf("%d tek dereceli!\n", v); printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0); return 0; }
+    int32_t yigin[MAXE + 1], ust = 0, cevrim[MAXE + 1], k = 0;
+    yigin[ust++] = 0;
+    while (ust > 0) {
+        int32_t v = yigin[ust - 1], i;
+        for (i = 0; i < e; i++)              /* v'den kullanılmamış kenar */
+            if (!kullanildi[i] && (eu[i] == v || ev[i] == v)) break;
+        if (i < e) {                         /* çevrimi uzat */
+            kullanildi[i] = 1;
+            yigin[ust++] = eu[i] == v ? ev[i] : eu[i];
+        } else                               /* çıkmaz: çevrime ekle */
+            cevrim[k++] = yigin[--ust];
+    }
+    if (k != e + 1) { printf("Cizge bagli degil!\n"); printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0); return 0; }
+    printf("Euler cevrimi:");
+    for (int i = 0; i < k; i++) printf(" %d", cevrim[i]);
+    printf("\n");
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">7 9
+0 1
+1 2
+2 0
+2 3
+3 4
+4 2
+4 5
+5 6
+6 4</script>
+    </div>
+  </section>
+
+  <section>
+    <h2>Hiperküpler <span class="etiket poa">POA 2.10</span></h2>
+    <p><strong>\(n\) boyutlu hiperküp</strong> şöyle tanımlanan bir çizgedir: 0 boyutlu hiperküp tek bir düğümdür. \(n\) boyutlu hiperküp kurmak için \(n-1\) boyutlu bir hiperküple başlayın, bu hiperküpün tam bir ikinci kopyasını alın ve birinci kopyadaki her düğümden ikinci kopyadaki karşılık gelen düğüme bir kenar çizin. Şekil 2.5 boyut 0–4 hiperküplerini gösterir.</p>
+    <svg class="sekil" viewBox="0 0 620 170" width="900"><circle cx="20" cy="60" r="6" fill="#1a5fb4"/><line x1="80" y1="60" x2="160" y2="60" stroke="#12355b" stroke-width="2"/><circle cx="80" cy="60" r="6" fill="#1a5fb4"/><circle cx="160" cy="60" r="6" fill="#c0392b"/><line x1="220" y1="60" x2="300" y2="60" stroke="#12355b" stroke-width="2"/><line x1="220" y1="60" x2="220" y2="140" stroke="#12355b" stroke-width="2"/><line x1="300" y1="60" x2="300" y2="140" stroke="#12355b" stroke-width="2"/><line x1="220" y1="140" x2="300" y2="140" stroke="#12355b" stroke-width="2"/><circle cx="220" cy="60" r="6" fill="#1a5fb4"/><circle cx="300" cy="60" r="6" fill="#c0392b"/><circle cx="220" cy="140" r="6" fill="#c0392b"/><circle cx="300" cy="140" r="6" fill="#1a5fb4"/><line x1="370" y1="60" x2="450" y2="60" stroke="#12355b" stroke-width="2"/><line x1="370" y1="60" x2="370" y2="140" stroke="#12355b" stroke-width="2"/><line x1="370" y1="60" x2="400" y2="30" stroke="#12355b" stroke-width="2"/><line x1="450" y1="60" x2="450" y2="140" stroke="#12355b" stroke-width="2"/><line x1="450" y1="60" x2="480" y2="30" stroke="#12355b" stroke-width="2"/><line x1="370" y1="140" x2="450" y2="140" stroke="#12355b" stroke-width="2"/><line x1="370" y1="140" x2="400" y2="110" stroke="#12355b" stroke-width="2"/><line x1="450" y1="140" x2="480" y2="110" stroke="#12355b" stroke-width="2"/><line x1="400" y1="30" x2="480" y2="30" stroke="#12355b" stroke-width="2"/><line x1="400" y1="30" x2="400" y2="110" stroke="#12355b" stroke-width="2"/><line x1="480" y1="30" x2="480" y2="110" stroke="#12355b" stroke-width="2"/><line x1="400" y1="110" x2="480" y2="110" stroke="#12355b" stroke-width="2"/><circle cx="370" cy="60" r="6" fill="#1a5fb4"/><circle cx="450" cy="60" r="6" fill="#c0392b"/><circle cx="370" cy="140" r="6" fill="#c0392b"/><circle cx="450" cy="140" r="6" fill="#1a5fb4"/><circle cx="400" cy="30" r="6" fill="#c0392b"/><circle cx="480" cy="30" r="6" fill="#1a5fb4"/><circle cx="400" cy="110" r="6" fill="#1a5fb4"/><circle cx="480" cy="110" r="6" fill="#c0392b"/><g font-size="15" fill="#12355b" text-anchor="middle"><text x="20" y="165">Boyut 0</text><text x="120" y="165">Boyut 1</text><text x="260" y="165">Boyut 2</text><text x="425" y="165">Boyut 3</text></g><text x="560" y="100" font-size="14" fill="#5e6b78" text-anchor="middle">(boyut 4: iki kübün</text><text x="560" y="118" font-size="14" fill="#5e6b78" text-anchor="middle">karşılık gelen</text><text x="560" y="136" font-size="14" fill="#5e6b78" text-anchor="middle">köşeleri bağlanır)</text></svg>
+    <p class="kucuk">Renkler (mavi/kırmızı) Problem 73'ün 2-boyamasıdır: düğüm etiketindeki 1 sayısının eşliği.</p>
+  </section>
+
+  <section>
+    <h2>Ek Problemler: POA Problem 70–73 <span class="etiket ek">Ek çözüm</span></h2>
+    <table class="sol" style="font-size:0.62em">
+      <tr><th>Problem</th><th>Çözüm (boyut \(n\) üzerinde tümevarım; \(H_n\): \(n\) boyutlu hiperküp)</th></tr>
+      <tr><td><strong>P70:</strong> \(H_n\)'nin \(2^n\) düğümü vardır.</td><td>\(H_0\): 1 düğüm. \(H_{n}\) = iki kopya \(H_{n-1}\): \(2\cdot 2^{n-1} = 2^n\).</td></tr>
+      <tr><td><strong>P71:</strong> \(H_n\)'nin \(n2^{n-1}\) kenarı vardır.</td><td>\(H_0\): \(0\). \(H_n\): iki kopyanın kenarları + her düğüm çifti için bir köprü: \(2(n-1)2^{n-2} + 2^{n-1} = n2^{n-1}\).</td></tr>
+      <tr><td><strong>P72:</strong> Her hiperküpün (\(n \ge 2\)) Hamilton çevrimi vardır.</td><td>Güçlendirme: düğümleri \(n\)-bitlik dizgilerle etiketleyin; \(n\) bitlik <strong>Gray kodu</strong> tam olarak bir Hamilton yoludur (ardışık kodlar 1 bitte farklı = komşu) ve son kod (\(10\cdots0\)) ilk koda (\(0\cdots0\)) komşudur ⇒ çevrim. Gray kodu ispatı tümevarımdır.</td></tr>
+      <tr><td><strong>P73:</strong> Düğümler komşular farklı renkte olacak şekilde 2 renkle boyanabilir.</td><td>\(H_0\): tek düğüm. \(H_n\): ilk kopyayı tüm. hip. ile boyayın, ikinci kopyada renkleri tersine çevirin. Kopya içi kenarlar uygun; köprüler karşılık gelen (dolayısıyla ters renkli) düğümleri bağlar.</td></tr>
+    </table>
+    <p class="kucuk">Bu çözümler kitapta yoktur, ders için hazırlanmıştır. (P74–75: kenarları \(n\) renkle boyama; \(\binom nk 2^{n-k}\) alt küp.)</p>
+  </section>
+
+  <section>
+    <h2>2.11 Ağaçlar <span class="etiket poa">POA 2.11</span></h2>
+    <div class="kutu tanim"><span class="kutu-baslik">Tanım (POA ön bilgi)</span>
+      <strong>Ağaç</strong> özel bir çizgedir: Tek bir \(v\) düğümü, kökü \(v\) olan bir ağaçtır. \(1 \le i \le k\) için \(T_i = (V_i, E_i)\), kökleri sırasıyla \(r_i\) olan ayrık ağaçlar olsun ve \(r \notin V_1 \cup \cdots \cup V_k\). O zaman \(T = (V, E)\) bir ağaçtır:
+      \[ V = V_1 \cup \cdots \cup V_k \cup \{r\},\qquad E = E_1 \cup \cdots \cup E_k \cup \{(r, r_1), \ldots, (r, r_k)\}. \]
+      <span class="kucuk">(Teknik olarak buna <em>köklü ağaç</em> denir; ayrım burada çok önemli değildir.)</span></div>
+    <p>Kök 1. seviyededir. Her \(i \ge 1\) için \(i\). seviyedeki bir düğümün çocuğu \(i+1\). seviyededir. Bir ağaçtaki seviye sayısı, düğümlerin en büyük seviye numarasıdır. <strong>İkili ağaç</strong>: her düğümün en fazla iki çocuğu vardır. <strong>Tam ikili ağaç</strong>: tüm yaprakları aynı seviyede olan ikili ağaç.</p>
+    <p class="kucuk">P77 (\(n\) seviyeli tam ikili ağacın \(2^n - 1\) düğümü) derste ispatlandı.</p>
+  </section>
+
+  <section>
+    <h2>Ek Problemler: POA Problem 76 ve 78 <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 76</span>\(n\) düğümlü bir ağacın tam olarak \(n - 1\) kenarı olduğunu tümevarımla kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (yapısal tümevarım)</span>Tek düğüm: 0 kenar ✓. \(T\), \(n_i\) düğümlü \(T_i\)'lerden kurulsun; tüm. hip. ile \(T_i\)'nin \(n_i - 1\) kenarı var. \(|E| = \sum_i (n_i - 1) + k = \sum_i n_i = n - 1\) (çünkü \(n = 1 + \sum n_i\)).</div>
+  </section>
+
+  <section>
+    <h2>Ek Problemler: POA Problem 76 ve 78 (devam) <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 78</span>Yaprak olmayan tüm düğümlerinin \(k\) çocuğu olduğu \(n\) düğümlü bir ağaç varsa \(n \bmod k = 1\) olduğunu tümevarımla kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>(\(k \ge 2\) olmalı; \(k=1\) için \(n \bmod 1 = 0\).) Tek düğüm: \(1 \bmod k = 1\). Kökün tam \(k\) alt ağacı var, her biri aynı özellikte ⇒ tüm. hip. ile \(n_i \equiv 1\). \(n = 1 + \sum_{i=1}^{k} n_i \equiv 1 + k \equiv 1 \pmod k\).</div>
+    <p class="kucuk">Bu çözümler kitapta yoktur, ders için hazırlanmıştır. (P79 tersini ister: her \(n \equiv 1\) için böyle bir ağaç vardır — bir yaprağa \(k\) çocuk ekleyerek \(n \to n+k\).)</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 81 ve 82 <span class="etiket poa">POA 2.11</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 81</span>\(G = (V, E)\) çizgesinde bir <strong>çevrim</strong>, \((v_k, v_1) \in E\) ve her \(1 \le i &lt; k\) için \((v_i, v_{i+1}) \in E\) olan farklı düğümlerin bir \(v_1, v_2, \ldots, v_k\) dizisidir. Bir ağacın çevrimi olmayan bağlı bir çizge olduğunu tümevarımla kanıtlayın.</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 82</span>Çevrimi olmayan bağlı bir çizgenin bir ağaç olduğunu tümevarımla kanıtlayın.</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA)</span>Bu problem, Problem 82 ile birlikte "çevrimi olmayan bağlı çizge"nin ağacın alternatif bir tanımı olduğunu gösterir. Literatürde bunu, Kısım 2.11'in başındaki özyinelemeli tanım kadar sık göreceksiniz.</div>
+    <p class="kucuk">(Yönsüz çizgede çevrim için \(k \ge 3\) varsayıyoruz; aksi hâlde tek bir kenar "ileri-geri" bir çevrim olurdu.)</p>
+  </section>
+
+  <section>
+    <h2>Problem 81 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (tanımın yapısı üzerinde tümevarım)</span>
+      <p><strong>Taban:</strong> tek düğüm bağlıdır ve çevrimsizdir.</p>
+      <p><strong>Adım:</strong> \(T\), \(T_1, \ldots, T_k\) ve \(r\) kökünden kurulsun; her \(T_i\) bağlı ve çevrimsiz olsun.</p>
+      <p><em>Bağlılık:</em> \(V_i\)'deki her düğüm \(T_i\) içinde \(r_i\)'ye bağlıdır, \(r_i\) de \(r\)'ye. Dolayısıyla her düğüm \(r\) üzerinden diğerine ulaşır.</p>
+      <p><em>Çevrimsizlik:</em> \(T\)'de bir \(C\) çevrimi olsun. Farklı \(V_i\)'ler arasında kenar yoktur. \(C\), \(r\)'yi içermiyorsa tamamen bir \(T_i\) içindedir — tüm. hip. ile çelişki. \(r\)'yi içeriyorsa, \(r\)'nin \(C\)'deki iki komşusu \(r_i \ne r_j\)'dir ve \(C\)'nin geri kalanı \(r\)'den geçmeden \(V_i\)'den \(V_j\)'ye bir yol olmalıdır (\(i = j\) olamaz: \(r\)'nin \(V_i\)'de tek komşusu vardır). Böyle bir yol yoktur — çelişki.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Problem 82 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (güçlü tümevarım, \(n = |V|\))</span>
+      <p><strong>Güçlendirilmiş iddia:</strong> bağlı, çevrimsiz \(G\) ve <em>her</em> \(r \in V\) için \(G\), kökü \(r\) olan bir ağaçtır.</p>
+      <p><strong>Taban \(n = 1\):</strong> tek düğüm ağacı.</p>
+      <p><strong>Adım:</strong> \(r\)'yi ve kenarlarını silin; kalan çizgenin bağlı bileşenleri \(C_1, \ldots, C_k\) olsun. Her \(C_i\) bağlı ve çevrimsizdir (\(G\)'nin alt çizgesi), daha az düğümlüdür.</p>
+      <ul>
+        <li>\(r\)'nin her \(C_i\)'de <strong>en az bir</strong> komşusu vardır (\(G\) bağlı).</li>
+        <li><strong>En fazla bir</strong> komşusu vardır: iki komşu \(u, w \in C_i\) olsaydı, \(C_i\)'deki \(u\)–\(w\) yolu \(r\) ile bir çevrim oluştururdu.</li>
+      </ul>
+      <p>Bu tek komşu \(r_i\) olsun. Tüm. hip. ile \(C_i\), kökü \(r_i\) olan bir ağaçtır. \(G\)'nin kenarları tam olarak \(C_i\)'lerin kenarları ve \((r, r_i)\)'lerdir ⇒ \(G\) tanımdaki biçimde, kökü \(r\) olan bir ağaçtır.</p>
+    </div>
+    <aside class="notes">Güçlendirme: kök her düğüm seçilebilmeli; aksi hâlde tüm. hip. bileşenlere uygulanırken kök ri olarak seçilemez.</aside>
+  </section>
+
+  <section>
+    <h2>2.12 Geometri — POA Problem 84 <span class="etiket poa">POA 2.12</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 84</span>Düzlemde \(n\) doğrunun tanımladığı herhangi bir bölgeler kümesinin, kenar paylaşan hiçbir iki bölge aynı renkte olmayacak biçimde iki renkle boyanabileceğini kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA)</span>
+      Hipotez \(n = 1\) için doğrudur (bir tarafı açık, diğerini koyu boyayın). \(n\) doğru için doğru olsun. Düzlemde \(n+1\) doğru verilsin. Doğrulardan birini, \(L\)'yi kaldırın ve kalan bölgeleri iki renkle boyayın (tüm. hip. ile yapılabilir). \(L\)'yi geri koyun. Doğrunun bir tarafındaki tüm renkleri tersine çevirin. Ortak bir doğruya sahip iki bölge düşünün. O doğru \(L\) değilse, tüm. hip. ile iki bölge farklı renktedir (ya eskisi gibi ya da ikisi birden ters çevrilmiş). O doğru \(L\) ise, iki bölge \(L\) konmadan önce tek bir bölgeydi. Renkleri yalnızca \(L\)'nin bir tarafında ters çevirdiğimizden, şimdi farklı renktedirler.</div>
+    <p class="kucuk">Şekil 2.6 (L hariç doğruların boyaması ve L'nin bir tarafının ters çevrilmesi) derste çizdiğimiz şeklin aynısıdır; bkz. <code>dogrular.c</code>.</p>
+  </section>
+
+  <section class="sik">
+    <h2>POA Problem 85: Çemberler <span class="etiket poa">POA 2.12</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 85</span>Her çember çifti tam olarak iki noktada kesişiyorsa ve hiçbir üç çember ortak bir noktada kesişmiyorsa, \(n\) çemberin düzlemi \(n^2 - n + 2\) bölgeye ayırdığını tümevarımla kanıtlayın. Bu, çemberler dışındaki kapalı şekiller için de geçerli midir?</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">İpucu (POA)</span>Çemberler bir şaşırtmacadır (red herring).</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>
+      \(R(n)\) bölge sayısı, \(n \ge 1\). <strong>Taban:</strong> bir çember düzlemi 2 bölgeye ayırır: \(1 - 1 + 2 = 2\) ✓.
+      <p><strong>Adım:</strong> \(n\) çembere yeni bir çember ekleyin. Her eski çemberi tam 2 noktada keser ve bu noktalar farklıdır (üçlü kesişim yok) ⇒ yeni çember üzerinde \(2n\) nokta, yani \(2n\) yay. Her yay geçtiği bölgeyi ikiye böler ⇒ \(R(n+1) = R(n) + 2n = n^2 - n + 2 + 2n = (n+1)^2 - (n+1) + 2\).</p>
+      <p><strong>Diğer şekiller:</strong> ispatta yalnızca "kapalı, kendini kesmeyen eğri; her çift tam 2 noktada kesişir; üçlü nokta yok" kullanıldı. Bu koşullar altında <em>her</em> kapalı eğri için geçerlidir (ipucunun anlamı budur).</p></div>
+  </section>
+
+  <section>
+    <h2>POA Problem 86: Çokgen Açıları <span class="etiket poa">POA 2.12</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 86</span>Bir çokgendeki her nokta çifti, çokgenin içinde kalan bir doğru parçasıyla birleştirilebiliyorsa çokgen <strong>dışbükeydir</strong>. \(n \ge 3\) üzerinde tümevarımla, \(n\) köşeli dışbükey bir çokgenin açıları toplamının \(180(n-2)\) derece olduğunu kanıtlayın.</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">İpucu (POA)</span>Bunun en zor kısmı taban durumudur: bir üçgenin üç açısının toplamının 180 derece olduğunu kanıtlamak. Şöyle yapılabilir: önce dik üçgen için (simetri kullanarak) kanıtlayın. Bu, köşegenin akıllıca seçimiyle her üçgene genişletilebilir. Taban durumunu hallettikten sonra tümevarım adımı apaçık olmalı.</div>
+  </section>
+
+  <section>
+    <h2>POA Problem 86: Çokgen Açıları (devam) <span class="etiket poa">POA 2.12</span></h2>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>
+      <p><strong>Dik üçgen:</strong> iki kopyası hipotenüs boyunca birleştirilince dikdörtgen olur (simetri); dikdörtgenin dört dik açısı 360° ⇒ üçgen 180°. <strong>Genel üçgen:</strong> en büyük açılı köşeden karşı kenara dikme indirin (dikme üçgenin içine düşer); iki dik üçgen: \(180 + 180 - 90 - 90 = 180\).</p>
+      <p><strong>Adım:</strong> dışbükey \(v_1 \ldots v_{n+1}\) çokgeninde \(v_1v_3\) köşegeni (dışbükeylik ile içeride) çokgeni \(v_1v_2v_3\) üçgenine ve dışbükey \(v_1v_3\ldots v_{n+1}\) \(n\)-genine ayırır; \(v_1\) ve \(v_3\)'teki açılar tam bölünür: \(180 + 180(n-2) = 180((n+1)-2)\).</p></div>
+  </section>
+
+  <section>
+    <h2>Ek Problem: POA Problem 89 <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 89</span>Düzlemde hepsi tek bir noktadan geçen \(n\) doğrunun düzlemi \(2n\) bölgeye ayırdığını kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>\(n \ge 1\) üzerinde tümevarım. Taban: bir doğru 2 bölge. Adım: yeni doğru (ortak \(P\) noktasından geçen, eskilerden farklı) \(P\)'de iki ışına ayrılır. Her ışın, \(P\)'den çıkan ardışık iki eski ışın arasındaki tek bir açısal bölgenin içinde kalır ve onu ikiye böler ⇒ \(2n + 2 = 2(n+1)\).</div>
+    <div class="kutu ornek"><span class="kutu-baslik">Karşılaştırma <span class="etiket ek">Ek</span></span>Genel konumdaki \(n\) doğru (P87–88): yeni doğru eskileri \(n\) farklı noktada keser, \(n+1\) parçaya ayrılır ⇒ \(R(n+1) = R(n) + n + 1\), \(R(n) = 1 + n(n+1)/2\). Aynı "her parça bir bölgeyi ikiye böler" fikri!</div>
+    <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section class="sik">
+    <h2>2.13 Karışık Problemler — POA Problem 92 <span class="etiket poa">POA 2.13</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 92</span>\(n \ge 1\) üzerinde tümevarımla, \(n\)'nin ikili gösteriminin \(\lfloor \lg n \rfloor + 1\) bit olduğunu kanıtlayın. <span class="kucuk">(\(\lg = \log_2\), CLRS gösterimi; gösterim CLRS'ye uyarlanmıştır.)</span></div>
+    <div class="kutu ipucu"><span class="kutu-baslik">İpucu (POA)</span>Tümevarım adımınızda, \(n\)'nin 2'nin kuvveti olup olmadığına (ya da buna benzer bir şeye) göre iki durum yapmanız gerekecek.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>
+      \(b(n)\) = bit sayısı. \(n \ge 1\)'in ikili gösterimi en soldaki biti 1 olan bir dizgidir; \(b(n) = k+1 \iff 2^k \le n &lt; 2^{k+1}\). Adım \(n \to n+1\) (\(k = \lfloor\lg n\rfloor\), tüm. hip.: \(b(n) = k+1\), yani \(2^k \le n &lt; 2^{k+1}\)):
+      <ul>
+        <li><strong>\(n+1 = 2^{k+1}\)</strong> (\(n = 11\cdots1\)): \(n + 1 = 10\cdots0\), \(k+2\) bit; \(\lfloor\lg(n+1)\rfloor + 1 = k + 2\) ✓.</li>
+        <li><strong>\(n + 1 &lt; 2^{k+1}\):</strong> \(2^k \le n+1 &lt; 2^{k+1}\), bit sayısı değişmez: \(k+1\); \(\lfloor\lg(n+1)\rfloor = k\) ✓.</li>
+      </ul>
+      Taban \(n=1\): "1", 1 bit \(= \lfloor\lg 1\rfloor + 1\).</div>
+  </section>
+
+  <section>
+    <h2>Ek Problemler: POA Problem 93 ve 94 <span class="etiket poa">POA 2.13</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 93</span>\(x \oplus y\) (dışlayıcı veya), \(x, y\)'den tam biri doğruysa doğrudur; \(\oplus\) birleşmelidir. \(x_1 \oplus \cdots \oplus x_n\)'nin ancak ve ancak \(x_i\)'lerin tek sayıda olanı doğruysa doğru olduğunu \(n\) üzerinde tümevarımla kanıtlayın.</div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>\(n=1\): \(x_1\) doğru ⇔ 1 (tek) doğru. Adım: \(X = x_1 \oplus\cdots\oplus x_n\); \(X \oplus x_{n+1}\) doğru ⇔ tam biri doğru. \(x_{n+1}\) yanlışsa: ⇔ \(X\) doğru ⇔ ilk \(n\)'de tek sayıda doğru ⇔ toplamda tek. \(x_{n+1}\) doğruysa: ⇔ \(X\) yanlış ⇔ ilk \(n\)'de çift ⇔ toplamda tek ✓.</div>
+  </section>
+
+  <section>
+    <h2>Ek Problemler: POA Problem 93 ve 94 (devam) <span class="etiket poa">POA 2.13</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 94 (Güvercin Yuvası İlkesi)</span>\(n\) güvercin \(m\) yuvaya tünesin. \(n\) üzerinde tümevarımla en az \(\lceil n/m \rceil\) güvercin içeren en az bir yuva olduğunu kanıtlayın.</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA)</span>Evet, bu biraz yapay. Çelişkiyle kanıtlamak daha kolay. Ama tümevarım kullanmak için iyi bir alıştırma.</div>
+  </section>
+
+  <section>
+    <h2>Problem 94 — Çözüm <span class="etiket ek">Ek çözüm</span></h2>
+    <div class="kutu cozum"><span class="kutu-baslik">Tümevarımla</span>
+      \(M\) = en kalabalık yuvadaki güvercin sayısı. Taban \(n = 0\): \(M = 0 = \lceil 0/m\rceil\). Adım: \(n+1\) güvercin. Bir güvercini çıkarın; tüm. hip. ile kalan dağılımda bir yuvada \(\ge \lceil n/m \rceil\) güvercin var, dolayısıyla \(M \ge \lceil n/m\rceil\).
+      <ul>
+        <li>\(m \nmid n\) ise \(\lceil (n+1)/m \rceil = \lceil n/m \rceil\): bitti.</li>
+        <li>\(n = qm\) ise \(\lceil (n+1)/m\rceil = q + 1\). \(M \le q\) olsaydı toplam en fazla \(qm = n &lt; n+1\) olurdu: çelişki. Yani \(M \ge q + 1\).</li>
+      </ul></div>
+    <div class="kutu cozum"><span class="kutu-baslik">Çelişkiyle (yorumdaki yol)</span>Her yuvada \(\le \lceil n/m\rceil - 1 &lt; n/m\) güvercin olsaydı toplam \(&lt; m \cdot n/m = n\) olurdu.</div>
+    <p class="kucuk">Bu çözümler kitapta yoktur, ders için hazırlanmıştır.</p>
+  </section>
+
+  <section>
+    <h2>POA Problem 95: Para Üstü <span class="etiket poa">POA 2.13</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 95</span>\(A_n = \{a_1, \ldots, a_n\}\), her \(a_i \in \N\) olan farklı madeni para türleri kümesi olsun ve \(a_1 \le a_2 \le \cdots \le a_n\). <strong>Para üstü problemi</strong>: \(C \in \N\) verildiğinde, her türden sınırsız para bulunduğuna göre, toplamı \(C\) eden en az sayıda parayı \(A_n\)'den bulun. Her \(n \ge 2\) için \(a_1 = 1\) ise para üstü probleminin her zaman bir çözümü olduğunu ve bu çözümün \(a_1\) türünden \(a_2\)'den az para kullandığını gösterin. \(a_1 \ne 1\) olduğunda ne olur?</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA)</span>Ayrıca bkz. Problem 415 ve 471 (dinamik programlama ve açgözlü algoritmalar bölümleri).</div>
+  </section>
+
+  <section>
+    <h2>POA Problem 95: Para Üstü (devam) <span class="etiket poa">POA 2.13</span></h2>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>
+      <p><strong>Varlık</strong> (\(C\) üzerinde tümevarım): \(C = 0\): boş küme. \(C \to C+1\): \(C\) için bir gösterime bir tane 1'lik ekleyin. Gösterim kümesi boş değil ve para sayıları doğal sayı ⇒ en az paralı (en iyi) çözüm vardır (iyi sıralama).</p>
+      <p><strong>\(&lt; a_2\) tane 1'lik:</strong> en iyi bir çözüm \(\ge a_2\) tane 1'lik kullansaydı, \(a_2\) tanesini tek bir \(a_2\) parasıyla değiştirirdik; para sayısı \(a_2 - 1 \ge 1\) azalırdı (\(a_2 &gt; a_1 = 1\), türler farklı). En iyilikle çelişki.</p>
+      <p><strong>\(a_1 \ne 1\):</strong> çözüm olmayabilir: \(A = \{2, 3\}\), \(C = 1\). Genelde \(\gcd(a_1, \ldots, a_n) \nmid C\) ise çözüm yoktur (bkz. posta pulları, P44).</p></div>
+  </section>
+
+  <section>
+    <h2>Para üstü — dinamik programlama <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="para_ustu.c" data-yukseklik="460">
+<script type="text/x-c">
+/* Kaynak: POA Problem 95 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* en_az[c] = c tutarı için en az para sayısı (yoksa -1) */
+int main(void)
+{
+    int32_t n, a[20], C, en_az[10001], son[10001];
+    if (scanf("%d", &n) != 1 || n < 1 || n > 20) return 1;
+    for (int i = 0; i < n; i++)
+        if (scanf("%d", &a[i]) != 1 || a[i] < 1) return 1;
+    if (scanf("%d", &C) != 1 || C < 0 || C > 10000) return 1;
+    double t0 = simdi_us();
+    en_az[0] = 0;
+    for (int c = 1; c <= C; c++) {
+        en_az[c] = -1;
+        for (int i = 0; i < n; i++)
+            if (a[i] <= c && en_az[c - a[i]] >= 0 &&
+                (en_az[c] < 0 || en_az[c - a[i]] + 1 < en_az[c])) {
+                en_az[c] = en_az[c - a[i]] + 1;
+                son[c] = a[i];               /* son eklenen para */
+            }
+    }
+    if (en_az[C] < 0) { printf("%d icin cozum yok\n", C); printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0); return 0; }
+    printf("%d = ", C);
+    int32_t birlik = 0;
+    for (int c = C; c > 0; c -= son[c]) {
+        printf("%d ", son[c]);
+        birlik += son[c] == 1;
+    }
+    printf("\n%d para, %d tanesi 1'lik\n", en_az[C], birlik);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">4
+1 5 10 25
+289</script>
+    </div>
+    <p class="kucuk">Deneyin: <code>3 / 1 4 6 / 8</code> (açgözlü 6+1+1 verir, en iyisi 4+4); <code>2 / 2 3 / 1</code> (\(a_1 \ne 1\)).</p>
+  </section>
+
+  <section>
+    <h2>Gray Kodları — POA Problem 96 ve 97 <span class="etiket poa">POA 2.13</span></h2>
+    <p><strong>Gray kodu</strong>, \(2^n\) tane \(n\)-bitlik dizginin, her dizginin bir öncekinden tam bir bitte farklı olduğu bir listesidir. \(n\)-bitlik dizgileri listeleyen şu algoritmayı düşünün: \(n = 1\) ise liste 0, 1'dir. \(n &gt; 1\) ise, önce \((n-1)\)-bitlik dizgiler listesini alın ve her dizginin önüne 0 koyun. Sonra \((n-1)\)-bitlik listenin ikinci bir kopyasını alın, her dizginin önüne 1 koyun, dizgilerin sırasını tersine çevirin ve ilk listenin arkasına ekleyin. Örneğin \(n = 2\) için liste 00, 01, 11, 10; \(n = 3\) için 000, 001, 011, 010, 110, 111, 101, 100'dür.</p>
+  </section>
+
+  <section>
+    <h2>Gray Kodları — POA Problem 96 ve 97 (devam) <span class="etiket poa">POA 2.13</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 96</span>Her \(n\)-bitlik dizginin algoritmanın ürettiği listede tam bir kez göründüğünü gösterin.</div>
+    <div class="kutu soru"><span class="kutu-baslik">POA Problem 97</span>Listenin Gray kodu özelliğine sahip olduğunu, yani her dizginin öncekinden tam bir bitte farklı olduğunu gösterin.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>
+      P96: \(n=1\) ✓. Tüm. hip. ile \((n-1)\)-bitlik listede her dizgi tam bir kez var. 0 ile başlayan her \(n\)-bitlik dizgi ilk yarıda tam bir kez, 1 ile başlayan her dizgi ikinci yarıda tam bir kez görünür (ters çevirmek tekrar/eksik yaratmaz). P97: derste ispatlandı (Gray kodu slaytları; <code>gray_kodu.c</code>).</div>
+  </section>
+
+
+
+  <section>
+    <h2>Ek Alıştırmalar <span class="etiket poa">Gasarch</span></h2>
+    <p>Aşağıdaki problemler POA'nın ekindeki Bill Gasarch'ın <em>Ek Problemler</em> (Supplementary Problems) bölümünün "Matematiksel Tümevarım" kısmından çevrilmiştir. Kitapta çözümleri yoktur; ödev/alıştırma olarak kullanılabilir. Bazılarına kısa ipucu eklenmiştir.</p>
+    <p class="kucuk">Not: Bu kısmın 46–64 numaralı problemleri yineleme bağıntılarının çözümüyle ilgilidir; onlar Hafta 2–3'te (yineleme bağıntıları) ele alınacaktır.</p>
+    <aside class="notes">Bu problemler ödev olarak verilebilir; 46–64 yineleme bağıntıları haftasına saklanır.</aside>
+  </section>
+
+  <section>
+    <h2>Oyunlar <span class="etiket poa">Gasarch 1</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Gasarch Oyunlar 2 — Kürdan oyunu</span>
+      Masada \(n\) kürdan var. Oyuncu I başlar; sırası gelen oyuncu 1, 2 veya 3 kürdan alır. Son kürdanı alan kazanır. Oyuncu I'in ilk hamlesi, Oyuncu II ne yaparsa yapsın kazanmasını sağlıyorsa I'in <strong>zorlanmış galibiyeti</strong> (forced win) vardır.
+      (a) "Oyuncu I'in zorlanmış galibiyeti vardır ⇔ \(X(n)\)" cümlesini tamamlayıp gerekçelendirin. (b) 1–7 kürdan alınabiliyorsa? (c) \(1, \ldots, k\) kürdan alınabiliyorsa? (d) 1, 2 veya 4 kürdan alınabiliyorsa? (e) \(a_1, \ldots, a_k\) kürdan alınabiliyorsa, sonlu sayıda istisna dışında I'in kazanmasının \(n\)'nin bir \(A\) modülüne göre kalanına bağlı olduğunu gösterin.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu</span>(a) \(X(n)\): "\(4 \nmid n\)". Güçlü tümevarım: \(4 \mid n\) ise her hamle 4'e bölünmeyen bir duruma, aksi hâlde \(n \bmod 4\) kürdan alarak 4'ün katına götürür. (c) \((k+1) \nmid n\). (d) \(3 \nmid n\).</div>
+  </section>
+
+  <section>
+    <h2>Oyunlar (devam) <span class="etiket poa">Gasarch 1</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Gasarch Oyunlar 4 — NIM</span>Farklı büyüklükte iki taş yığını var. Oyuncular sırayla, tek bir yığından en az bir olmak üzere istedikleri kadar taş alır. Son taşı alan kazanır. Birinci oyuncu için şu bir kazanma stratejisidir: büyük yığından, iki yığını eşitleyecek kadar taş al. Bunun gerçekten kazanma stratejisi olduğunu tümevarımla kanıtlayın.</div>
+  </section>
+
+  <section>
+    <h2>Oyunlar (devam) <span class="etiket poa">Gasarch 1</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Gasarch Oyunlar 5</span>Masada \(n\) çubuk var. Oyuncu I 1, 2 veya 3 çubuk; Oyuncu II 2, 4 veya 6 çubuk alabilir. Son çubuğu alan kazanır. \(n \not\equiv 1 \pmod 2\) ise Oyuncu I'in kazanma stratejisi olduğunu gösterin.</div>
+    <div class="kutu soru"><span class="kutu-baslik">Gasarch Oyunlar 3 (a)</span>DOLDURAN ile BOŞALTAN oyunu: Kutuda sonlu sayıda top var; her topun üzerinde bir doğal sayı (rütbe) yazılı. Her turda BOŞALTAN bir top alır; DOLDURAN onun yerine daha düşük rütbeli sonlu sayıda top koyar. BOŞALTAN kutunun eninde sonunda boşalmasını, DOLDURAN hiç boşalmamasını ister. Başlangıçta kutuda ne olursa olsun BOŞALTAN'ın kazanabildiğini gösterin. (b–e: rütbeler tamsayı, pozitif rasyonel, sözlük sıralı ikili olursa?)</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu</span>(a) Kutudaki en büyük rütbe \(r\) üzerinde tümevarım (iç içe: \(r\) rütbeli top sayısı üzerinde). Bu, doğal sayıların <em>iyi sıralı</em> olmasının bir sonucudur. (e)'deki özellik: "sonsuz azalan dizi yoktur".</div>
+  </section>
+
+  <section>
+    <h2>Oyunlar (devam) (devam) <span class="etiket poa">Gasarch 1</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Gasarch Oyunlar 1</span>\(a_{10} = A\). \(a_n\)'yi elde etmek için \(a_{n-1}\)'i \(n-1\) tabanında yazın, aynı rakam dizisini \(n\) tabanında okuyun ve 1 çıkarın. (Örn. \(a_{20} = 1005 = 2T5_{20}\), \(x = 2\cdot 21^2 + 10\cdot 21 + 5 = 1097\), \(a_{21} = 1096\).) Hangi \(A\) için dizi sonsuza gider?</div>
+  </section>
+
+  <section>
+    <h2>Diziler ve Toplamlar (1) <span class="etiket poa">Gasarch 2</span></h2>
+    <ol>
+      <li>\(T(n) \le T(n-1) + 3\sqrt{T(n-2)} + 2n\), \(T(0) = 0\), \(T(1) = 1\) ise \(T(n) \le 16n^2\) olduğunu gösterin.</li>
+      <li>\(T(n) \le 3T(n-1) + 10\), \(T(0) = 0\). \(T(n) \le c^n\) olacak bir \(c\) sabiti bulun.</li>
+      <li>\(T(n) \le T(n-2) + 5\sqrt n\), \(T(0) = 0\), \(T(1) = 1\). \(T(n) \le cn^{3/2}\) olacak bir \(c\) bulun. (İpucu: \(\sqrt{n-2} &lt; \sqrt n\).)</li>
+      <li>\(A(n) \le A(\lfloor n/3\rfloor) + A(\lfloor n/5 \rfloor) + 2n\), \(A(0) = 0\). \(A(n) \le cn\) olacak bir \(c\) bulun.</li>
+      <li>\(P(n)\) bir TAMSAYI \(n\) hakkında bir önerme olsun; (a) \(P(10)\) ve (b) \((\forall k)[P(k) \to P(k-2)]\) biliniyor. Hangi \(n\) için \(P(n)\) doğrudur?</li>
+    </ol>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu</span>2: \(c = 13\) işe yarar: \(3c^{n-1} + 10 \le c^n \iff c^{n-1}(c - 3) \ge 10\). 4: \(c\) için \(c/3 + c/5 + 2 \le c\), yani \(c \ge 30/7\). 5: \(n \le 10\) olan tüm çift \(n\)'ler.</div>
+  </section>
+
+  <section>
+    <h2>Diziler ve Toplamlar (2) <span class="etiket poa">Gasarch 2</span></h2>
+    <ol start="6">
+      <li>\(a_0 = 6\), \(a_1 = 21\), \(a_2 = 11\), \(a_n = 3a_{n-1} + a_{n-3} + 10n + 2\). (7) \((\forall n \in \N)[a_n \equiv 1 \pmod 5]\) olduğunu gösterin.</li>
+      <li value="8">\((\forall n \in \Z)[n^4 + 1 \equiv 0 \pmod 5 \to n \equiv 0 \pmod 5]\) olduğunu kanıtlayın.</li>
+      <li>\((\forall n \ge a)[n^2 + 5n + 6 &lt; 2^n]\) olacak bir \(a\) bulun ve tümevarımla kanıtlayın.</li>
+      <li>\(P(10)\) ve \(P(11)\) doğru ve \((\forall n \ge 5)[P(n-1) \to P(n+1)]\) biliniyor. Hangi \(n\) için \(P(n)\) sonucuna varabiliriz?</li>
+      <li>\(a_0 = 1\), \(a_n = \sum_{i=0}^{n-1} a_i\). \((\forall n)[a_n \le f(n)]\) olacak bir \(f\) bulun ve kanıtlayın.</li>
+    </ol>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu</span>6–7: üç taban; adımda \(3\cdot 1 + 1 + 0 + 2 \equiv 1\). 8: \(n^4 \equiv 0\) veya \(1 \pmod 5\) (Fermat), dolayısıyla \(n^4 + 1 \not\equiv 0\): öncül hep yanlış! 9: \(a = 7\) (\(n=6\)'da \(72 &gt; 64\), \(n = 7\)'de \(90 &lt; 128\)). 10: tüm \(n \ge 10\). 11: \(a_n = 2^{n-1}\) (\(n \ge 1\)).</div>
+  </section>
+
+  <section>
+    <h2>Diziler ve Toplamlar (2) (devam) <span class="etiket poa">Gasarch 2</span></h2>
+    <div class="c-editor" data-ad="gasarch6.c" data-yukseklik="200">
+<script type="text/x-c">
+/* Kaynak: POA Ek Problemler (Gasarch), Diziler ve Toplamlar 6-7 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)     /* Gasarch 6-7: a_n mod 5 */
+{
+    double t0 = simdi_us();
+    int64_t a[30] = {6, 21, 11};
+    for (int n = 3; n < 30; n++)
+        a[n] = (3 * a[n - 1] + a[n - 3] + 10 * n + 2) % 1000000007;
+    for (int n = 0; n < 30; n++) printf("%lld", (long long)(a[n] % 5));
+    printf("\n");
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+    </div>
+  </section>
+
+  <section>
+    <h2>Diziler ve Toplamlar (3) <span class="etiket poa">Gasarch 2</span></h2>
+    <ol start="13">
+      <li>\(P(n)\) doğal sayıların bir özelliği olsun: (1) her asal \(q\) için \(P(q)\) doğru, (2) \((\forall n)[P(n) \to P(n^2)]\). Hangi \(n\) için \(P(n)\) sonucuna varabiliriz?</li>
+      <li>\(P(-23)\) ve \((\forall z \in \Z)[P(z) \to P(z+3)]\) biliniyor. Hangi \(z\) için \(P(z)\) doğrudur?</li>
+      <li value="19">\(a_1 = 4\) ve \(n \ge 2\) için \(a_n = a_{n-1}^2\). \((\forall n \ge 1)[a_n \le 4\cdot 3^{(3^n)}]\) olduğunu gösterin.</li>
+      <li value="22">\(a_0 = 10\), \(a_1 = 90\), \(a_n = 5a_{n-1} + 20a_{n-2}\). \((\forall n)[A(C-1)^n \le a_n \le B\,C^n]\) olacak pozitif \(A, B, C \in \N\) bulun.</li>
+      <li value="27">Her ağacın 2-boyanabilir olduğunu tümevarımla kanıtlayın.</li>
+    </ol>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu</span>13: \(n = q^{2^k}\) biçimindeki sayılar (\(q\) asal, \(k \ge 0\)). 14: \(z = -23 + 3k\), \(k \ge 0\). 19: \(a_n = 4^{2^{n-1}}\). 22: karakteristik kökler 8 ve \(-3\); \(C = 8\) uygun. 27: kökü bir renge, her \(T_i\)'yi tüm. hip. ile boyayıp gerekirse renklerini değiştirerek \(r_i\)'yi diğer renge getirin.</div>
+  </section>
+
+  <section>
+    <h2>Diziler ve Toplamlar (4) <span class="etiket poa">Gasarch 2</span></h2>
+    <ol start="29">
+      <li>Tümevarımla gösterin: (a) \(\sum_{i=1}^{n} i(i+1) = \frac{n(n+1)(n+2)}{3}\); (b) \(\sum_{i=0}^{n} i\,2^{i-1} = (n-1)2^n + 1\).</li>
+      <li>\(n\) düğümlü bir ağacın her düğümünün ya 0 ya da 3 çocuğu varsa, ağacın kaç yaprağı vardır? Kanıtlayın.</li>
+      <li value="34">(a) Noel \(n\) gün sürüyorsa "gerçek aşkım" bana tam olarak kaç hediye gönderdi? (Anlamadıysanız biraz araştırın.) (b) Buna göre "Noel'in on iki günü" boyunca toplam kaç hediye?</li>
+      <li value="65">\(S_0\) ağacı tek düğümdür. \(S_i\) (\(i &gt; 0\)) iki \(S_{i-1}\) ağacının birinin kökü diğerinin kökünün çocuğu yapılarak kurulur (birleşim-bul algoritmasında en yüksek ağaçlar). (a) \(S_0, S_1, S_2, S_3\)'ü çizin. (b) \(S_3\)'te 0–3. seviyelerde kaçar düğüm var? (c) \(S_k\)'nın \(i\). seviyesindeki düğüm sayısı için bir tahmin yapın. (d) Tahmininizi kanıtlayın.</li>
+    </ol>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu</span>29(a) = POA P5. 29(b): POA P13'ün yarısıdır (\(i\,2^{i-1} = \tfrac12 i\,2^i\)). 30: \(n = 3I + 1\) (\(I\) iç düğüm), yaprak \(= (2n+1)/3\). 34: \(\sum_{k=1}^{n} k(n-k+1) = \binom{n+2}{3}\); 12 gün ⇒ 364. 65: \(\binom ki\) — Pascal özdeşliği!</div>
+  </section>
+
+  <section>
+    <h2>Terimler Sözlüğü (Türkçe — İngilizce)</h2>
+    <div class="iki-sutun" style="font-size:0.72em">
+      <table class="sol">
+        <tr><td>algoritma analizi</td><td>algorithm analysis</td></tr>
+        <tr><td>hesaplama karmaşıklığı kuramı</td><td>computational complexity theory</td></tr>
+        <tr><td>üst sınır / alt sınır</td><td>upper / lower bound</td></tr>
+        <tr><td>üstel / polinom</td><td>exponential / polynomial</td></tr>
+        <tr><td>arama tablosu</td><td>look-up table</td></tr>
+        <tr><td>yalancı kod</td><td>pseudocode</td></tr>
+        <tr><td>değer / değişken parametresi</td><td>value / variable parameter</td></tr>
+        <tr><td>tümevarım</td><td>induction</td></tr>
+        <tr><td>güçlü tümevarım</td><td>strong induction</td></tr>
+        <tr><td>taban durumu</td><td>base case</td></tr>
+        <tr><td>tümevarım hipotezi</td><td>inductive hypothesis</td></tr>
+        <tr><td>tümevarım adımı</td><td>inductive step</td></tr>
+      </table>
+      <table class="sol">
+        <tr><td>iddia / önerme / teorem</td><td>claim / lemma / theorem</td></tr>
+        <tr><td>tam ikili ağaç</td><td>complete binary tree</td></tr>
+        <tr><td>döşeme / triomino</td><td>tiling / triomino</td></tr>
+        <tr><td>Gray kodu (yansıtılmış)</td><td>(binary reflected) Gray code</td></tr>
+        <tr><td>taban / tavan</td><td>floor / ceiling</td></tr>
+        <tr><td>binom katsayısı</td><td>binomial coefficient</td></tr>
+        <tr><td>çizge, düğüm, kenar</td><td>graph, vertex, edge</td></tr>
+        <tr><td>Euler / Hamilton çevrimi</td><td>Eulerian / Hamiltonian cycle</td></tr>
+        <tr><td>hiperküp</td><td>hypercube</td></tr>
+        <tr><td>kapalı at turu</td><td>closed knight's tour</td></tr>
+        <tr><td>güvercin yuvası ilkesi</td><td>pigeonhole principle</td></tr>
+        <tr><td>para üstü problemi</td><td>coin-changing problem</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Terimler Sözlüğü (devam): CLRS ve Katz</h2>
+    <div class="iki-sutun" style="font-size:0.72em">
+      <table class="sol">
+        <tr><td>(problem) örneği</td><td>(problem) instance</td></tr>
+        <tr><td>doğru algoritma</td><td>correct algorithm</td></tr>
+        <tr><td>yordam</td><td>procedure</td></tr>
+        <tr><td>altdizi \(A[i:j]\)</td><td>subarray</td></tr>
+        <tr><td>ekleme sıralaması</td><td>insertion sort</td></tr>
+        <tr><td>birleştirme sıralaması</td><td>merge sort</td></tr>
+        <tr><td>yerinde sıralama</td><td>sorting in place</td></tr>
+        <tr><td>girdi boyutu</td><td>input size</td></tr>
+        <tr><td>çalışma süresi</td><td>running time</td></tr>
+        <tr><td>en kötü / ortalama durum</td><td>worst / average case</td></tr>
+        <tr><td>amortize</td><td>amortized</td></tr>
+        <tr><td>RAM modeli</td><td>random-access machine model</td></tr>
+      </table>
+      <table class="sol">
+        <tr><td>aralık çizelgeleme</td><td>interval scheduling</td></tr>
+        <tr><td>uyumlu etkinlikler</td><td>compatible activities</td></tr>
+        <tr><td>iki parçalı eşleşme</td><td>bipartite matching</td></tr>
+        <tr><td>bağımsız küme</td><td>independent set</td></tr>
+        <tr><td>indirgeme</td><td>reduction</td></tr>
+        <tr><td>kaba kuvvet</td><td>brute force</td></tr>
+        <tr><td>doğrusallık (toplamların)</td><td>linearity of summation</td></tr>
+        <tr><td>aritmetik / geometrik seri</td><td>arithmetic / geometric series</td></tr>
+        <tr><td>harmonik sayı</td><td>harmonic number</td></tr>
+        <tr><td>teleskopik seri</td><td>telescoping series</td></tr>
+        <tr><td>yakınsak / ıraksak</td><td>convergent / divergent</td></tr>
+        <tr><td>integralle yaklaşıklama</td><td>approximation by integrals</td></tr>
+      </table>
+    </div>
+  </section>
+
+
+</div></div>
+<script src="assets/vendor/reveal/reveal.js"></script>
+<script src="assets/vendor/reveal/plugin/notes.js"></script>
+<script src="assets/vendor/reveal/plugin/search.js"></script>
+<script src="assets/vendor/reveal/plugin/zoom.js"></script>
+<script src="assets/vendor/reveal/plugin/highlight.js"></script>
+<script src="assets/vendor/katex/katex.min.js"></script>
+<script src="assets/vendor/katex/auto-render.min.js"></script>
+<script src="assets/vendor/codemirror6.min.js"></script>
+<script src="assets/js/ders.js"></script>
+</body>
+</html>

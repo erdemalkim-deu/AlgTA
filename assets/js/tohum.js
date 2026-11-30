@@ -5,7 +5,8 @@
 
    Amaç: aynı tohum her zaman aynı soruyu üretir. Öğrenci gördüğü sorunun
    KODUNU (ör. SD-fsm-48213 ya da sürümlü SD-fsm.2-48213) hocaya iletir;
-   hoca kodu aynı alıştırmanın "Soru no" kutusuna yazıp soruyu birebir açar.
+   hoca soruyu sayfa?soru=SD-fsm-48213 bağlantısıyla birebir açar: sayfa o
+   sorunun slaytına geçer ve soruyu bu tohumla üretir. Sayfada kod yazma kutusu yoktur.
 
    Kullanım:
      TOHUM.Rng(t)            → {f, int(a,b), pick, shuffle, sample, distinct}  (AaT ile aynı)
@@ -16,7 +17,8 @@
      TOHUM.coz("SD-fsm-48213") → {ders, tur, surum, tohum}  ya da yalnız sayı yazıldıysa {tohum}
      TOHUM.numaradan(no, odev) → öğrenci numarasından (ve ödev adından) türetilen tohum
      TOHUM.url(tur)          → ?soru=SD-fsm-48213 bağlantısında bu türün tohumu (yoksa null)
-     TOHUM.arac(host, {tur, surum, tohum, yenile}) → "Soru kodu" araç çubuğu (yenile(t) çağırır)
+     TOHUM.arac(host, {tur, surum, tohum}) → "Soru kodu" çubuğu (kod ve kopyala); ?soru= bu türün
+                               koduysa sayfayı bu alıştırmanın slaytına götürür
 
    Ders kısaltması BÜYÜK harftir: <meta name="ders-kod" content="SD"> ya da TOHUM.ders = "SD".
    Tür adı küçük harfle başlar (Türkçe harf ve tire olabilir): "fsm", "dp", "sıralama".
@@ -107,6 +109,7 @@
     var c = coz(decodeURIComponent(m[1]));
     return c && c.tur === tur ? c.tohum : null;
   }
+  /* baglanti() ve slaytaGit() aşağıda, arac() ile birlikte */
 
   function el(ad, sinif, metin) {
     var e = document.createElement(ad);
@@ -130,28 +133,33 @@
       catch (e) { olmadi(); }
       setTimeout(function () { kopya.textContent = "kopyala"; }, 1500);
     });
-    var girdi = el("input", "tohum-girdi");
-    girdi.type = "text"; girdi.placeholder = "kod ya da no"; girdi.autocomplete = "off"; girdi.spellcheck = false;
-    girdi.setAttribute("aria-label", "Soru kodu ya da numarası");
-    var ac = el("button", "link tohum-ac", "Aç");
-    ac.type = "button";
-    var msg = el("span", "tohum-mesaj");
-    function dene() {
-      var c = coz(girdi.value);
-      if (!c) { msg.textContent = "Kod tanınmadı"; return; }
-      if (c.tur && c.tur !== sec.tur) { msg.textContent = "Bu kod başka bir alıştırmanın (" + c.tur + ")"; return; }
-      if (c.tur && (c.surum || 1) !== (sec.surum || 1)) msg.textContent = "Uyarı: kod üreticinin başka sürümünden; soru farklı olabilir";
-      else msg.textContent = "";
-      sec.yenile(c.tohum);
-    }
-    girdi.addEventListener("keydown", function (e) {
-      e.stopPropagation();                 // reveal.js kısayolları çalışmasın
-      if (e.key === "Enter") dene();
-    });
-    ac.addEventListener("click", dene);
-    kutu.append(etiket, kodEl, kopya, girdi, ac, msg);
+    kutu.append(etiket, kodEl, kopya);
+    var c = baglanti();
+    if (c && c.tur === sec.tur && (c.surum || 1) !== (sec.surum || 1))
+      kutu.append(el("span", "tohum-mesaj", "Uyarı: bağlantıdaki kod üreticinin başka sürümünden; soru farklı olabilir"));
     host.append(kutu);
+    if (c && c.tur === sec.tur) slaytaGit(host);
     return kutu;
+  }
+
+  function baglanti() {
+    var m = /[?&]soru=([^&#]+)/.exec(location.search);
+    return m ? coz(decodeURIComponent(m[1])) : null;
+  }
+
+  /* ?soru= bağlantısı: kodun türündeki İLK alıştırmanın slaytına bir kez geç (reveal.js varsa) */
+  var gidildi = false;
+  function slaytaGit(host) {
+    if (gidildi) return;
+    gidildi = true;
+    var git = function () {
+      var R = window.Reveal, s = host.closest && host.closest(".slides section");
+      if (R && s && R.getIndices) { var i = R.getIndices(s); R.slide(i.h, i.v); }
+      else if (host.scrollIntoView) host.scrollIntoView({ block: "center" });
+    };
+    var R = window.Reveal;
+    if (R && R.isReady && !R.isReady() && R.on) R.on("ready", git);
+    else setTimeout(git, 0);
   }
 
   /* Bir kez: araç çubuğu stili (ortak değişkenleri kullanır) */
@@ -160,7 +168,6 @@
     s.textContent =
       ".tohum-arac{display:flex;flex-wrap:wrap;align-items:center;gap:.35em .6em;flex-basis:100%;width:100%;font-size:.8em;margin:.35em 0 .1em;color:var(--muted,#444)}" +
       ".tohum-kod{font-weight:600;color:var(--ink,#111);background:var(--panel,#f3f3f3);padding:0 .35em;border-radius:3px;user-select:all}" +
-      ".tohum-girdi{width:9em;font:inherit;padding:.05em .3em;border:1px solid var(--rule,#999);border-radius:3px;background:var(--bg,#fff);color:var(--ink,#111)}" +
       ".tohum-arac button.link{font:inherit;background:none;border:0;padding:0;color:var(--accent,#0645ad);text-decoration:underline;cursor:pointer}" +
       ".tohum-mesaj{color:var(--err,#b00020)}";
     (document.head || document.documentElement).appendChild(s);

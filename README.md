@@ -77,7 +77,8 @@ Sunucu gerekmez: `index.html` dosyasını çift tıklayarak tarayıcıda açın 
 | Yol | İçerik |
 |---|---|
 | `index.html` | Ders ana sayfası (hafta listesi) |
-| `hafta-01.html` … `hafta-14.html` | Haftalık slaytlar |
+| `hafta-01.html` … `hafta-14.html` | Haftalık sunumlar (her biri 90–100 slayt; derste gösterilen anlatım ve 4–6 gösterim programı) |
+| `hafta-01-calisma.html` … `hafta-14-calisma.html` | Haftanın çalışma destesi: POA çözümlü örnekleri, CLRS/Katz/Gasarch alıştırmaları, ek ispatlar, diğer C programları ve terimler sözlüğü. Ana sayfada bağlantısı yoktur; sunumun son slaytındaki “✎ Çalışma soruları” düğmesiyle açılır |
 | `vize-hazirlik.html` | Vize hazırlık: tohumlu rastgele soru üreteçleri, adım adım çözümler (`assets/js/vize*.js`); her sorunun soru kodu vardır (`BIL3015-dp-4242`), `vize-hazirlik.html?soru=BIL3015-dp-4242` o soruyu açar |
 | `_sablon.html` | Yeni slayt dosyası için şablon / bileşen örnekleri |
 | `.araclar/` | Geliştirme araçları (denetim, ekran görüntüsü); gizli klasör, yayımlanmaz |
@@ -94,14 +95,31 @@ Sunucu gerekmez: `index.html` dosyasını çift tıklayarak tarayıcıda açın 
 /* Ek örnek (kitapta yok) */
 #include <stdio.h>
 #include <stdint.h>
-#include <inttypes.h>
-int main(void) { int32_t n = 3; printf("n = %" PRId32 "\n", n); return 0; }
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    int64_t s = 0;
+    for (int i = 1; i <= 1000; i++) s += i;
+    printf("toplam = %lld\n", (long long)s);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
 </script>
 <script type="text/x-girdi">isteğe bağlı stdin</script>
 </div>
 ```
 
-C kuralları (bütün programlar): ilk satır kaynağı yazar (`/* Kaynak: … */` ya da `/* Ek örnek (kitapta yok) */`); yalnız C11 standart kütüphanesi (POSIX yok); tam sayılar `stdint.h` tipleri, biçimler `inttypes.h` makroları (`PRId64`); `gcc -std=c11 -O2 -Wall -Wextra` ile uyarısız; `scanf` dönüşü denetlenir; zaman ölçümü `clock()`. Denetim: `python3 .araclar/kontrol.py hafta-01.html` (yerel gcc; `--ce` Compiler Explorer).
+C kuralları (bütün programlar): ilk satır kaynağı yazar (`/* Kaynak: … */` ya da `/* Ek örnek (kitapta yok) */`); yalnız C11 standart kütüphanesi (POSIX yok); tam sayılar `stdint.h` tipleri (döngü sayacı `for (int i …)` olabilir); biçimler okunur: `int32_t` → `%d`, `int64_t` → `%lld` + `(long long)`; `gcc -std=c11 -O2 -Wall -Wextra` ile uyarısız; `scanf` dönüşü denetlenir; **her program çalışma süresini C11 `timespec_get` ile ölçüp sonunda `Calisma suresi: … mikrosaniye` yazar**. Denetim: `python3 .araclar/kontrol.py hafta-01.html` (yerel gcc; `--ce` Compiler Explorer).
 
 Araç çubuğu: derleyici (GCC 14.2 / Clang 19.1), seçenekler, Derle ve Çalıştır (`Ctrl+Enter`), Assembly, Girdi, Compiler Explorer'da aç, Sıfırla, tam ekran. Öğrencinin değişiklikleri tarayıcıda (localStorage) saklanır.
 

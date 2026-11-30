@@ -1,0 +1,3134 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="sunum" content="hafta-11.html">
+<title>Hafta 11 — Çalışma Soruları ve Örnekleri | Algoritma Analizi ve Tasarımı</title>
+<link rel="stylesheet" href="assets/vendor/reveal/reset.css">
+<link rel="stylesheet" href="assets/vendor/reveal/reveal.css">
+<link rel="stylesheet" href="assets/vendor/reveal/theme/white.css">
+<link rel="stylesheet" href="assets/vendor/reveal/plugin/highlight/monokai.css">
+<link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/css/ders.css">
+<meta name="yayin" content="2026-11-30T08:12:12">
+</head>
+<body>
+<div class="ders-ust"><a href="index.html">⌂ Ders ana sayfası</a></div>
+<div class="reveal"><div class="slides">
+
+<section class="baslik-slayt">
+  <h1>Çalışma Soruları ve Örnekleri</h1>
+  <h3>Geri İzleme 1–2</h3>
+  <p class="orta">Algoritma Analizi ve Tasarımı — <strong>Hafta 11</strong></p>
+  <p class="orta kucuk">Bu deste haftanın sunumunu tamamlar: çözümlü örnekler (POA), CLRS ve Gasarch alıştırmaları,
+  ek ispatlar ve derleyip çalıştırabileceğiniz C programları. Önce kendiniz çözmeye çalışın, sonra çözüme bakın.</p>
+  <aside class="notes">Sunumda anlatılmayan ama haftanın parçası olan malzeme. Derste seçilen birkaç örnek gösterilebilir; geri kalanı öğrencinin kendi çalışması içindir.</aside>
+</section>
+
+  <section>
+    <h2>İzleme: <span class="yordam">BINARY</span>\((3)\) <span class="etiket ek">Ek</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Doğruluk ispatı” slaytının devamı</p>
+    <div class="iki-sutun">
+      <table class="kucuk">
+        <tr><th>adım</th><th>atama</th><th>\(A[1]A[2]A[3]\)</th><th>işlenen</th></tr>
+        <tr><td>1</td><td>\(A[3]=0,\ A[2]=0,\ A[1]=0\)</td><td>000</td><td>✓</td></tr>
+        <tr><td>2</td><td>\(A[1]=1\)</td><td>100</td><td>✓</td></tr>
+        <tr><td>3</td><td>\(A[2]=1,\ A[1]=0\)</td><td>010</td><td>✓</td></tr>
+        <tr><td>4</td><td>\(A[1]=1\)</td><td>110</td><td>✓</td></tr>
+        <tr><td>5</td><td>\(A[3]=1,\ A[2]=0,\ A[1]=0\)</td><td>001</td><td>✓</td></tr>
+        <tr><td>6</td><td>\(A[1]=1\)</td><td>101</td><td>✓</td></tr>
+        <tr><td>7</td><td>\(A[2]=1,\ A[1]=0\)</td><td>011</td><td>✓</td></tr>
+        <tr><td>8</td><td>\(A[1]=1\)</td><td>111</td><td>✓</td></tr>
+      </table>
+      <div>
+        <p>\(A[1]\) en hızlı, \(A[3]\) en yavaş değişir: dizgileri \(A[3]A[2]A[1]\) sırasıyla okursak, \(0,1,\dots,7\) sayılarının ikili gösterimini <strong>sırayla</strong> elde ederiz.</p>
+        <p class="fragment">Toplam atama: \(2+4+8=14=2^{4}-2\). Toplam çağrı: \(1+2+4+8=15=2^4-1\).</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>C ile: tüm \(n\) bitlik dizgiler <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="bit_dizgileri.c" data-yukseklik="440">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Backtracking 1, bit dizgileri */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* Ders notlarındaki binary(m): A[1..n] dizisini sağdan sola doldurur.
+   1-tabanlı indeksleme için A[0] kullanılmaz. */
+int32_t A[32], n;
+int64_t cagri = 0, atama = 0, islenen = 0;
+
+void process(void)
+{
+    islenen++;
+    if (n <= 4) {                      /* küçük n için dizgiyi yazdır */
+        for (int i = 1; i <= n; i++)
+            printf("%d", A[i]);
+        printf("\n");
+    }
+}
+
+void binary(int32_t m)
+{
+    cagri++;
+    if (m == 0) {
+        process();
+    } else {
+        A[m] = 0; atama++; binary(m - 1);
+        A[m] = 1; atama++; binary(m - 1);
+    }
+}
+
+int main(void)
+{
+    if (scanf("%d", &n) != 1 || n < 1 || n > 30) return 1;
+    double t0 = simdi_us();
+    binary(n);
+    printf("n = %d: islenen dizgi = %lld (2^n = %lld)\n",
+           n, (long long)islenen, (long long)(INT64_C(1) << n));
+    printf("cagri sayisi = %lld (2^(n+1)-1 = %lld)\n",
+           (long long)cagri, (long long)((INT64_C(1) << (n + 1)) - 1));
+    printf("atama sayisi = %lld (2^(n+1)-2 = %lld)\n",
+           (long long)atama, (long long)((INT64_C(1) << (n + 1)) - 2));
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">3</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Girdiyi 4, sonra 20 yapın. Çağrı ve atama sayıları formüllerle uyuşuyor mu? İki atama satırının sırasını değiştirirseniz çıktı sırası nasıl değişir?</div>
+  </section>
+
+  <section>
+    <h2>C ile: \(k\)'lı dizgiler <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “\(k\)'lı dizgiler (k-ary strings)” slaytının devamı</p>
+    <div class="c-editor" data-ad="k_li_dizgiler.c" data-yukseklik="440">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Backtracking 1, k'lı dizgiler */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* string(m): {0..k-1} üzerindeki tüm k'lı dizgileri üretir. */
+int32_t A[32], n, k;
+int64_t cagri = 0, islenen = 0;
+
+void process(void)
+{
+    islenen++;
+    if (islenen <= 12) {               /* ilk 12 dizgiyi yazdır */
+        for (int i = 1; i <= n; i++)
+            printf("%d", A[i]);
+        printf(islenen % 6 == 0 ? "\n" : "  ");
+    }
+}
+
+void string(int32_t m)
+{
+    cagri++;
+    if (m == 0) {
+        process();
+    } else {
+        for (int j = 0; j < k; j++) {
+            A[m] = j;
+            string(m - 1);
+        }
+    }
+}
+
+int main(void)
+{
+    if (scanf("%d %d", &n, &k) != 2) return 1;
+    if (n < 1 || n > 30 || k < 2 || k > 10) return 1;
+    double t0 = simdi_us();
+    string(n);
+    int64_t kn = 1;
+    for (int i = 0; i < n; i++) kn *= k;
+    printf("...\nislenen = %lld, k^n = %lld\n", (long long)islenen, (long long)kn);
+    printf("cagri = %lld, (k^(n+1)-1)/(k-1) = %lld\n",
+           (long long)cagri, (long long)((kn * k - 1) / (k - 1)));
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">4 3</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Girdiyi <code>3 10</code> ve <code>12 4</code> yapın. Çağrı sayısının yaprak sayısına oranı neden \(k\) büyüdükçe 1'e yaklaşıyor?</div>
+  </section>
+
+  <section>
+    <h2>Ön-sıra dolaşma sırası <span class="etiket ek">Ek</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Geri izleme ilkeleri” slaytının devamı</p>
+    <svg class="sekil" viewBox="0 0 900 262" width="900">
+<line x1="450.0" y1="43" x2="225.0" y2="82" stroke="#12355b" stroke-width="1.3"/>
+<line x1="225.0" y1="108" x2="112.5" y2="147" stroke="#12355b" stroke-width="1.3"/>
+<line x1="112.5" y1="173" x2="56.2" y2="212" stroke="#12355b" stroke-width="1.3"/>
+<line x1="112.5" y1="173" x2="168.8" y2="212" stroke="#12355b" stroke-width="1.3"/>
+<line x1="225.0" y1="108" x2="337.5" y2="147" stroke="#12355b" stroke-width="1.3"/>
+<line x1="337.5" y1="173" x2="281.2" y2="212" stroke="#12355b" stroke-width="1.3"/>
+<line x1="337.5" y1="173" x2="393.8" y2="212" stroke="#12355b" stroke-width="1.3"/>
+<line x1="450.0" y1="43" x2="675.0" y2="82" stroke="#12355b" stroke-width="1.3"/>
+<line x1="675.0" y1="108" x2="562.5" y2="147" stroke="#12355b" stroke-width="1.3"/>
+<line x1="562.5" y1="173" x2="506.2" y2="212" stroke="#12355b" stroke-width="1.3"/>
+<line x1="562.5" y1="173" x2="618.8" y2="212" stroke="#12355b" stroke-width="1.3"/>
+<line x1="675.0" y1="108" x2="787.5" y2="147" stroke="#12355b" stroke-width="1.3"/>
+<line x1="787.5" y1="173" x2="731.2" y2="212" stroke="#12355b" stroke-width="1.3"/>
+<line x1="787.5" y1="173" x2="843.8" y2="212" stroke="#12355b" stroke-width="1.3"/>
+<rect x="425.0" y="17.0" width="50" height="26" rx="5" fill="#eaf0f7" stroke="#12355b" stroke-width="1.3"/><text x="450.0" y="30.0" fill="#12355b" font-size="16" text-anchor="middle" dominant-baseline="central" font-family="monospace" >???</text>
+<text x="420.0" y="18.0" font-size="12" text-anchor="end" fill="#c0392b">1</text>
+<rect x="200.0" y="82.0" width="50" height="26" rx="5" fill="#eaf0f7" stroke="#12355b" stroke-width="1.3"/><text x="225.0" y="95.0" fill="#12355b" font-size="16" text-anchor="middle" dominant-baseline="central" font-family="monospace" >??0</text>
+<text x="195.0" y="83.0" font-size="12" text-anchor="end" fill="#c0392b">2</text>
+<rect x="87.5" y="147.0" width="50" height="26" rx="5" fill="#eaf0f7" stroke="#12355b" stroke-width="1.3"/><text x="112.5" y="160.0" fill="#12355b" font-size="16" text-anchor="middle" dominant-baseline="central" font-family="monospace" >?00</text>
+<text x="82.5" y="148.0" font-size="12" text-anchor="end" fill="#c0392b">3</text>
+<rect x="31.2" y="212.0" width="50" height="26" rx="5" fill="#eaf0f7" stroke="#12355b" stroke-width="1.3"/><text x="56.2" y="225.0" fill="#12355b" font-size="16" text-anchor="middle" dominant-baseline="central" font-family="monospace" >000</text>
+<text x="26.2" y="213.0" font-size="12" text-anchor="end" fill="#c0392b">4</text>
+<rect x="143.8" y="212.0" width="50" height="26" rx="5" fill="#eaf0f7" stroke="#12355b" stroke-width="1.3"/><text x="168.8" y="225.0" fill="#12355b" font-size="16" text-anchor="middle" dominant-baseline="central" font-family="monospace" >100</text>
+<text x="138.8" y="213.0" font-size="12" text-anchor="end" fill="#c0392b">5</text>
+<rect x="312.5" y="147.0" width="50" height="26" rx="5" fill="#eaf0f7" stroke="#12355b" stroke-width="1.3"/><text x="337.5" y="160.0" fill="#12355b" font-size="16" text-anchor="middle" dominant-baseline="central" font-family="monospace" >?10</text>
+<text x="307.5" y="148.0" font-size="12" text-anchor="end" fill="#c0392b">6</text>
+<rect x="256.2" y="212.0" width="50" height="26" rx="5" fill="#eaf0f7" stroke="#12355b" stroke-width="1.3"/><text x="281.2" y="225.0" fill="#12355b" font-size="16" text-anchor="middle" dominant-baseline="central" font-family="monospace" >010</text>
+<text x="251.2" y="213.0" font-size="12" text-anchor="end" fill="#c0392b">7</text>
+<rect x="368.8" y="212.0" width="50" height="26" rx="5" fill="#eaf0f7" stroke="#12355b" stroke-width="1.3"/><text x="393.8" y="225.0" fill="#12355b" font-size="16" text-anchor="middle" dominant-baseline="central" font-family="monospace" >110</text>
+<text x="363.8" y="213.0" font-size="12" text-anchor="end" fill="#c0392b">8</text>
+<rect x="650.0" y="82.0" width="50" height="26" rx="5" fill="#eaf0f7" stroke="#12355b" stroke-width="1.3"/><text x="675.0" y="95.0" fill="#12355b" font-size="16" text-anchor="middle" dominant-baseline="central" font-family="monospace" >??1</text>
+<text x="645.0" y="83.0" font-size="12" text-anchor="end" fill="#c0392b">9</text>
+<rect x="537.5" y="147.0" width="50" height="26" rx="5" fill="#eaf0f7" stroke="#12355b" stroke-width="1.3"/><text x="562.5" y="160.0" fill="#12355b" font-size="16" text-anchor="middle" dominant-baseline="central" font-family="monospace" >?01</text>
+<text x="532.5" y="148.0" font-size="12" text-anchor="end" fill="#c0392b">10</text>
+<rect x="481.2" y="212.0" width="50" height="26" rx="5" fill="#eaf0f7" stroke="#12355b" stroke-width="1.3"/><text x="506.2" y="225.0" fill="#12355b" font-size="16" text-anchor="middle" dominant-baseline="central" font-family="monospace" >001</text>
+<text x="476.2" y="213.0" font-size="12" text-anchor="end" fill="#c0392b">11</text>
+<rect x="593.8" y="212.0" width="50" height="26" rx="5" fill="#eaf0f7" stroke="#12355b" stroke-width="1.3"/><text x="618.8" y="225.0" fill="#12355b" font-size="16" text-anchor="middle" dominant-baseline="central" font-family="monospace" >101</text>
+<text x="588.8" y="213.0" font-size="12" text-anchor="end" fill="#c0392b">12</text>
+<rect x="762.5" y="147.0" width="50" height="26" rx="5" fill="#eaf0f7" stroke="#12355b" stroke-width="1.3"/><text x="787.5" y="160.0" fill="#12355b" font-size="16" text-anchor="middle" dominant-baseline="central" font-family="monospace" >?11</text>
+<text x="757.5" y="148.0" font-size="12" text-anchor="end" fill="#c0392b">13</text>
+<rect x="706.2" y="212.0" width="50" height="26" rx="5" fill="#eaf0f7" stroke="#12355b" stroke-width="1.3"/><text x="731.2" y="225.0" fill="#12355b" font-size="16" text-anchor="middle" dominant-baseline="central" font-family="monospace" >011</text>
+<text x="701.2" y="213.0" font-size="12" text-anchor="end" fill="#c0392b">14</text>
+<rect x="818.8" y="212.0" width="50" height="26" rx="5" fill="#eaf0f7" stroke="#12355b" stroke-width="1.3"/><text x="843.8" y="225.0" fill="#12355b" font-size="16" text-anchor="middle" dominant-baseline="central" font-family="monospace" >111</text>
+<text x="813.8" y="213.0" font-size="12" text-anchor="end" fill="#c0392b">15</text>
+</svg>
+    <ul>
+      <li>Kırmızı sayılar, <span class="yordam">BINARY</span>\((3)\) çağrılarının <strong>yapılış sırasıdır</strong>: kök, sonra sol alt ağaç (\(A[m]=0\)), sonra sağ alt ağaç (\(A[m]=1\)).</li>
+      <li class="fragment">Bir düğümü budamak, onun <strong>tüm alt ağacını</strong> atlamak demektir: derinlik \(d\)'deki bir düğüm budanırsa \(2^{n-d}\) yaprak birden elenir. Budamayı köke yakın yapmak en büyük kazancı sağlar.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>İzleme: örnek çizge <span class="etiket ek">Ek</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Algoritma üzerine notlar” slaytının devamı</p>
+    <table class="kucuk">
+      <tr><th>çağrı</th><th>\(A[m+1]\)</th><th>komşular (\(G.\mathit{Adj}\))</th><th>seçilen \(w\)</th><th>not</th></tr>
+      <tr><td><span class="yordam">HAMILTONIAN</span>\((6)\)</td><td>7</td><td>5</td><td>5</td><td>\(A[6]=5\)</td></tr>
+      <tr><td><span class="yordam">HAMILTONIAN</span>\((5)\)</td><td>5</td><td>3</td><td>3</td><td>\(A[5]=3\)</td></tr>
+      <tr><td><span class="yordam">HAMILTONIAN</span>\((4)\)</td><td>3</td><td>4</td><td>4</td><td>\(A[4]=4\)</td></tr>
+      <tr><td><span class="yordam">HAMILTONIAN</span>\((3)\)</td><td>4</td><td>1, 7</td><td>1</td><td>7 kullanılmış (\(U[7]=\) <code>FALSE</code>): budanır</td></tr>
+      <tr><td><span class="yordam">HAMILTONIAN</span>\((2)\)</td><td>1</td><td>2</td><td>2</td><td>\(A[2]=2\)</td></tr>
+      <tr><td><span class="yordam">HAMILTONIAN</span>\((1)\)</td><td>2</td><td>3, 4, 6</td><td>6</td><td>3 ve 4 kullanılmış: budanır</td></tr>
+      <tr><td><span class="yordam">HAMILTONIAN</span>\((0)\)</td><td>—</td><td>—</td><td>—</td><td><span class="yordam">PROCESS</span>: \(G.\mathit{Adj}[6]\) içinde 7 var ✓ yazdır</td></tr>
+    </table>
+    <p class="fragment">Bu seyrek çizgede arama ağacı yalnızca 7 düğümdür (bir sonraki programın çıktısı). Çizge bir Hamilton çevrimini tek bir yoldan zorluyor.</p>
+  </section>
+
+  <section>
+    <h2>C ile: Hamilton çevrimi (genelleştirilmiş dizgiler) <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="hamilton_dizgi.c" data-yukseklik="460">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Backtracking 1, Hamilton çevrimleri */
+#include <stdio.h>
+#include <stdint.h>
+#include <stdbool.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* Ders notlarındaki yönlü çizge: N[v] komşu listesi, D[v] derece. */
+#define n 7
+int32_t N[n + 1][3] = {{0}, {2}, {3, 4, 6}, {4}, {1, 7}, {3}, {1, 4, 7},
+                   {5}};
+int32_t D[n + 1] = {0, 1, 3, 1, 2, 1, 3, 1};
+int32_t A[n + 1];
+bool U[n + 1];                         /* U[v]: v henüz kullanılmadı */
+int64_t dugum = 0;
+
+void process(void)                     /* A[1] -> A[n] kenarı var mı? */
+{
+    bool ok = false;
+    for (int j = 0; j < D[A[1]]; j++)
+        if (N[A[1]][j] == A[n]) ok = true;
+    if (ok) {
+        printf("A[1..n] =");
+        for (int i = 1; i <= n; i++) printf(" %d", A[i]);
+        printf("   cevrim: %d", A[n]);
+        for (int i = n - 1; i >= 1; i--) printf("->%d", A[i]);
+        printf("->%d\n", A[n]);
+    }
+}
+
+void hamiltonian(int32_t m)                   /* A[m+1]'den devam et */
+{
+    dugum++;
+    if (m == 0) { process(); return; }
+    for (int j = 0; j < D[A[m + 1]]; j++) {
+        int32_t w = N[A[m + 1]][j];
+        if (U[w]) {                    /* budama: w kullanıldıysa atla */
+            U[w] = false;
+            A[m] = w; hamiltonian(m - 1);
+            U[w] = true;
+        }
+    }
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    for (int i = 1; i < n; i++) U[i] = true;
+    U[n] = false; A[n] = n;
+    hamiltonian(n - 1);
+    printf("ziyaret edilen dugum sayisi: %lld\n", (long long)dugum);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>\(3\to 6\) kenarını ekleyin (programda <code>N[3]</code>'e 6, <code>D[3]=2</code>). Yeni bir Hamilton çevrimi çıkar mı? Düğüm sayısı nasıl değişir?</div>
+  </section>
+
+  <section>
+    <h2>C ile: BTSP + ikili arama <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “BTSP için geri izleme” slaytının devamı</p>
+    <div class="c-editor" data-ad="tsp_ikili.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Backtracking 1, gezgin satıcı (TSP) */
+#include <stdio.h>
+#include <stdint.h>
+#include <stdbool.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+#define n 5
+#define INF 1000000                    /* kenar yok */
+int32_t C[n + 1][n + 1] = {                /* 1-tabanlı maliyet matrisi */
+    {0}, {0, INF, 3, 9, INF, 4}, {0, 2, INF, 5, 8, INF},
+    {0, INF, 4, INF, 2, 7}, {0, 6, INF, 3, INF, 1},
+    {0, 5, 2, INF, 6, INF}};
+int32_t A[n + 1], cevrim[n + 1];
+bool U[n + 1], bulundu;
+
+void hamiltonian(int32_t m, int32_t b)            /* kalan bütçe b */
+{
+    if (bulundu) return;            /* bir çevrim yeter */
+    if (m == 0) {                      /* process(A, b) */
+        if (C[A[1]][n] <= b) {         /* çevrim kapanıyor mu? */
+            bulundu = true;
+            for (int i = 1; i <= n; i++) cevrim[i] = A[i];
+        }
+        return;
+    }
+    int32_t v = A[m + 1];
+    for (int w = 1; w <= n; w++)
+        if (U[w] && C[v][w] <= b) {    /* pahalı turları buda */
+            U[w] = false; A[m] = w;
+            hamiltonian(m - 1, b - C[v][w]);
+            U[w] = true;
+        }
+}
+
+bool btsp(int32_t x)                       /* maliyeti <= x çevrim var mı? */
+{
+    for (int i = 1; i < n; i++) U[i] = true;
+    U[n] = false; A[n] = n; bulundu = false;
+    hamiltonian(n - 1, x);
+    printf("  btsp(%2d) -> %s\n", x, bulundu ? "var" : "yok");
+    return bulundu;
+}
+
+int32_t tsp_search(int32_t l, int32_t r)                  /* ikili arama */
+{
+    if (l == r) { btsp(l); return l; }
+    int32_t m = (l + r) / 2;
+    if (btsp(m)) return tsp_search(l, m);
+    return tsp_search(m + 1, r);
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    int32_t B = 0;                         /* tüm kenar maliyetlerinin toplamı */
+    for (int i = 1; i <= n; i++)
+        for (int j = 1; j <= n; j++)
+            if (C[i][j] < INF) B += C[i][j];
+    if (!btsp(B)) { printf("Hamilton cevrimi yok\n"); printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0); return 0; }
+    int32_t en_iyi = tsp_search(1, B);
+    printf("en ucuz cevrim maliyeti = %d: %d", en_iyi, n);
+    for (int i = n - 1; i >= 1; i--) printf("->%d", cevrim[i]);
+    printf("->%d\n", n);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Çıktıdaki <span class="yordam">BTSP</span> çağrı dizisinin bir ikili arama olduğunu doğrulayın (\(B=67\)). \(c(4,5)\)'i (programda <code>C[4][5]</code>) 1'den 10'a çıkarın: en ucuz çevrim değişir mi?</div>
+    <aside class="notes">Bu programda komşuluk matrisi kullandık (notlardaki 2. not). INF = 10^6 bütçeden büyük olduğundan kenar yokluğu doğal olarak budanır.</aside>
+  </section>
+
+
+
+  <section>
+    <h2>Çözümlü Örnekler <span class="etiket poa">POA Bölüm 10</span></h2>
+    <h3>Bölüm 10: Kapsamlı Arama (Exhaustive Search)</h3>
+    <p class="kucuk">Bu bölümdeki problemler <em>Problems on Algorithms</em> kitabından Türkçeye çevrilmiştir. Kitabın ipucu/çözüm/yorum verdiği her problem çevrilmiş; diğerlerinden seçilenlere ders için tam çözüm yazılmıştır.</p>
+    <p>Çoğu zaman bir problemi çözmenin <strong>tüm olası çözümleri denemekten</strong> daha iyi bir yolu yokmuş gibi görünür. <strong>Kapsamlı arama</strong> adı verilen bu yaklaşım neredeyse her zaman yavaştır, ama bazen hiç yoktan iyidir. Problem boyutu yeterince küçükse gerçek durumlarda kullanışlı bile olabilir. Kapsamlı aramada en sık kullanılan algoritmik teknik böl ve fethettir (bkz. Bölüm 7).</p>
+    <aside class="notes">Bölüm 7 = POA'nın böl ve fethet bölümü (Hafta 4).</aside>
+  </section>
+  <section>
+    <h2>Bölüm 10 girişi (devam) <span class="etiket poa">POA 10</span></h2>
+    <p>Bu bölümde kapsamlı aramaya getirilen yaklaşım, çoğu ders kitabınınkinden <strong>çok farklıdır</strong>. Kapsamlı arama problemlerinin çoğu, basit kombinatoryal nesneleri — çoğunlukla <strong>dizgileri, permütasyonları ve kombinasyonları</strong> — üretme problemine indirgenebilir.</p>
+    <ul>
+      <li><strong>10.1–10.4:</strong> temel araçlarımızı oluşturan bazı basit algoritmalar.</li>
+      <li><strong>10.6:</strong> bu araçların çeşitli ilginç kapsamlı arama problemlerine uygulanması.</li>
+      <li><strong>10.5:</strong> kapsamlı arama algoritmalarının geri izleme ile karşılaştırılması. Bazen geri izleme daha hızlıdır, bazen değil.</li>
+    </ul>
+    <p class="kucuk">Bu haftaki yerleşim: 10.1 → Geri İzleme 1'in sonu; 10.2 ve 10.5 → Geri İzleme 2; 10.3 ve 10.4 → Geri İzleme 3; 10.6 → Geri İzleme 4.</p>
+  </section>
+
+  <section>
+    <h2>10.1 Dizgiler (Strings) <span class="etiket poa">POA 10.1</span></h2>
+    <p><strong>Bit dizgisi</strong> (bit-string), \(n\) bitlik bir dizidir. Bit dizgileri sıklıkla kümeleri göstermek için kullanılır (bu genellikle bir kümenin <strong>bit-vektör gösterimi</strong> diye adlandırılır). Aşağıda bit dizgilerini üreten özyinelemeli bir algoritma vardır. Bir \(C\) dizisinde saklanan bit dizgisini işleyen bir <span class="yordam">PROCESS</span>\((C)\) yordamının var olduğunu varsayıyoruz. Amacımız sabit uzunluktaki tüm bit dizgilerini işlemektir.</p>
+    <pre class="yalanci-kod"><code class="nohighlight">   BINARY(m)
+     // m uzunluğundaki tüm ikili dizgileri işle
+1  if m == 0 then PROCESS(C)
+2  else C[m] = 0; BINARY(m − 1)
+3      C[m] = 1; BINARY(m − 1)</code></pre>
+  </section>
+
+  <section>
+    <h3>POA Problem 474 <span class="etiket poa">POA 10.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 474</span>Algoritmanın doğru olduğunu, yani <span class="yordam">BINARY</span>\((n)\) çağrısının \(n\) uzunluğundaki tüm ikili dizgileri işlediğini gösterin.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+      <p>Daha güçlü bir iddiayı \(m\) üzerinde tümevarımla kanıtlarız: <em>\(C[m+1:n]\) ne içerirse içersin, <span class="yordam">BINARY</span>\((m)\) yalnızca \(C[1:m]\)'ye yazar ve \(C[1:m]\)'nin \(2^m\) değerinin her biri için <span class="yordam">PROCESS</span>'i tam bir kez çağırır.</em></p>
+      <p>\(m=0\): tek “boş” dizgi bir kez işlenir. \(m&gt;0\): 2. satır \(C[m]=0\) yapar; hipoteze göre ilk çağrı \(C[m]\)'ye dokunmadan \(C[1:m-1]\)'in tüm değerlerini işler: 0 ile biten \(2^{m-1}\) dizgi. 3. satır benzer biçimde 1 ile biten \(2^{m-1}\) dizgiyi işler. Bu iki küme ayrıktır ve birleşimleri tüm \(m\) bitlik dizgilerdir. \(\blacksquare\)</p>
+    </div>
+  </section>
+
+  <section>
+    <h3>POA Problem 475 <span class="etiket poa">POA 10.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 475</span>\(C\) dizisine kaç atama yapılır (yani 2. ve 3. satırlar kaç kez çalışır)? Buradan yordamın çalışma süresini çıkarın.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+      <p>\(a(m)\), <span class="yordam">BINARY</span>\((m)\)'nin yaptığı atama sayısı olsun: \(a(0)=0\), \(a(m)=2+2a(m-1)\). Açarsak</p>
+      \[ a(m)=2+4+\dots+2^m=2^{m+1}-2. \]
+      <p>Her atamaya sabit iş ve bir özyinelemeli çağrı eşlik eder; çağrı sayısı \(2^{m+1}-1\)'dir. <span class="yordam">PROCESS</span> \(O(1)\) ise çalışma süresi \(\Theta(2^n)\), yani işlenen dizgi başına sabit zamandır; algoritma optimaldir. (Programla doğrulama: <code>bit_dizgileri.c</code>, \(n=20\): 2 097 150 atama.)</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Sayaçla bit dizgisi üretimi <span class="etiket poa">POA 10.1</span></h2>
+    <p>Aşağıdaki algoritma bir \(C[1:n]\) dizisinde \(n\) bitlik tüm dizgileri üretir. \(C\)'nin iki ucunda da bir <strong>gözcü (sentinel)</strong> kullanılır; yani \(C\) aslında 0'dan \(n+1\)'e indislenen bir dizidir. 7. satırda kullanılan “bir biti tümle” işlemi, onu 0'dan 1'e ya da tersine çevirmek demektir <span class="kucuk">(Errata ile düzeltilmiştir: kitapta “8. satır” yazıyordu)</span>. Algoritma, \(C\)'yi bir ikili sayı gibi ele alıp tüm \(2^n\) değeri boyunca art arda <strong>bir artırarak</strong> çalışır.</p>
+    <pre class="yalanci-kod"><code class="nohighlight">1  for i = 0 to n + 1
+       C[i] = 0
+2  while C[n + 1] == 0
+3      PROCESS(C)
+4      INCREMENT(C)
+
+   INCREMENT(C)
+5  i = 1
+6  while C[i − 1] == 0
+7      C[i]'yi tümle          // C[i] = 1 − C[i]
+8      i = i + 1</code></pre>
+  </section>
+
+  <section>
+    <h3>POA Problem 476 <span class="etiket poa">POA 10.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 476</span>Algoritmanın doğru olduğunu, yani <span class="yordam">PROCESS</span>\((C)\)'nin, \(C[1:n]\) her \(n\) bitlik dizgiyi içerecek biçimde bir kez çağrıldığını kanıtlayın.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+      <p>\(\mathrm{val}(C)=\sum_{i=1}^{n+1}C[i]\,2^{i-1}\) olsun (\(C[1]\) en düşük anlamlı bit). <strong>İddia:</strong> \(\mathrm{val}&lt;2^{n+1}-1\) iken <span class="yordam">INCREMENT</span>, \(\mathrm{val}\)'i tam 1 artırır.</p>
+      <p>6. satırın koşulu “az önce tümlenen bit 0 oldu” demektir (ilk turda gözcü \(C[0]=0\) döngüyü başlatır). Yani döngü, \(C[1], C[2],\dots\) bitlerini <strong>1 oldukları sürece</strong> 0'a çevirir ve ilk 0 biti 1'e çevirip durur: bu, ikili toplamada eldeli +1 işleminin tanımıdır.</p>
+      <p>Böylece 3. satır sırasıyla \(\mathrm{val}=0,1,2,\dots\) iken çalışır. \(\mathrm{val}\le 2^n-1\) olduğu sürece \(C[n+1]=0\)'dır ve \(C[1:n]\), \(\mathrm{val}\)'in \(n\) bitlik gösterimidir; \(\mathrm{val}=2^n\) olunca \(C[n+1]=1\) olur ve döngü biter. Dolayısıyla her \(n\) bitlik dizgi tam bir kez işlenir. \(\blacksquare\)</p>
+    </div>
+  </section>
+
+  <section class="sik">
+    <h3>POA Problem 477 <span class="etiket poa">POA 10.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 477</span>Her \(n\ge1\) için \(C\)'nin bir bitinin tümlenme sayısının (yani 7. satırın çalışma sayısının) \(2^{n+1}-(n+2)\) olduğunu kanıtlayın. Buradan algoritmanın çalışma süresini çıkarın.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+      <p>\(\mathrm{val}=t\) iken çağrılan <span class="yordam">INCREMENT</span>, \(1+\tau(t)\) bit tümler; \(\tau(t)\), \(t\)'nin sondaki 1'lerinin sayısıdır. Sondaki 1 sayısı \(\ge j\) olan \(t\in[0,2^n)\) sayısı \(2^{n-j}\) olduğundan \(\sum_t\tau(t)=\sum_{j=1}^{n}2^{n-j}=2^n-1\). Toplam:</p>
+      \[ \sum_{t=0}^{2^n-1}(1+\tau(t))=2^n+2^n-1=2^{n+1}-1. \]
+      <p>Bunun \(n+1\) tanesi, yalnızca gözcüyü 1 yapıp döngüyü bitiren <strong>son</strong> artırmaya (\(t=2^n-1\), tüm bitler 1) aittir. İki işlenen dizgi <em>arasında</em> yapılan tümleme sayısı \(2^{n+1}-1-(n+1)=2^{n+1}-(n+2)\)'dir — problemdeki formül bu sayımdır. Her iki durumda da süre \(\Theta(2^n)\): dizgi başına <strong>amortize</strong> \(&lt;2\) tümleme.</p>
+    </div>
+    <aside class="notes">Formülün hangi sayıma karşılık geldiği kitapta açık değil; tüm tümlemeleri sayarsak 2^{n+1}-1 çıkar. Bir sonraki program iki sayımı da gösteriyor.</aside>
+  </section>
+
+  <section>
+    <h2>Problem 476–477: sayısal doğrulama <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="p477_artirma.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Kaynak: POA Problem 476–477 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* POA 476-477: C[0..n+1] (iki uçta gözcü) ile ikili sayaç.
+   7. satırın (bit tümleme) kaç kez çalıştığını sayar. */
+int32_t C[40];
+
+int main(void)
+{
+    double t0 = simdi_us();
+    for (int n = 1; n <= 20; n++) {
+        int64_t tumleme = 0, son = 0, islenen = 0;
+        for (int i = 0; i <= n + 1; i++) C[i] = 0;
+        while (C[n + 1] == 0) {
+            islenen++;                 /* process(C) */
+            if (n == 3) {
+                for (int i = 1; i <= n; i++) printf("%d", C[i]);
+                printf(" ");
+            }
+            int64_t once = tumleme;
+            int32_t i = 1;                 /* increment(C) */
+            while (C[i - 1] == 0) {
+                C[i] = 1 - C[i];       /* 7. satır */
+                tumleme++;
+                i++;
+            }
+            son = tumleme - once;      /* son artırmanın maliyeti */
+        }
+        if (n == 1) printf("tumleme: son artirma haric + son artirma\n");
+        if (n == 3) printf("\n");
+        if (n <= 5 || n % 5 == 0)
+            printf("n=%2d: %7lld dizgi, %7lld (formul %7lld) + %2lld\n",
+                   n, (long long)islenen, (long long)(tumleme - son),
+                   (long long)((INT64_C(1) << (n + 1)) - (n + 2)), (long long)son);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Gözcü \(C[0]\)'ı kaldırıp döngüyü <code>do … while</code> ile yazın. Gözcünün kodu nasıl sadeleştirdiğini tartışın.</div>
+  </section>
+
+  <section>
+    <h2>En az değişimli bit dizgileri <span class="etiket poa">POA 10.1</span></h2>
+    <p>Bit dizgileri için <strong>en az değişimli (minimal-change)</strong> bir algoritma, onları her dizgi öncekinden <strong>tam bir konumda</strong> farklı olacak bir sırada üretir. Aşağıdaki algoritma \(n\) uzunluğundaki tüm bit dizgilerini en az değişimli sırada üretir. \(b\) dizisi başta tümüyle sıfırdır ve dizgiler <span class="yordam">GENERATE</span>\((n)\) çağrısıyla üretilir.</p>
+    <pre class="yalanci-kod"><code class="nohighlight">   GENERATE(n)
+1  if n == 0 then PROCESS(b)
+2  else
+3      GENERATE(n − 1)
+4      b[n]'yi tümle
+5      GENERATE(n − 1)</code></pre>
+  </section>
+
+  <section class="sik">
+    <h3>POA Problem 478 <span class="etiket poa">POA 10.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 478</span>Bu algoritmanın \(n\) uzunluğundaki \(2^n\) bit dizgisini en az değişimli sırada ürettiğini kanıtlayın.</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA 10.9)</span>Algoritma <strong>ikili yansıyan Gray kodunu</strong> (binary reflected Gray code) üretir (ayrıca bkz. Problem 96 ve 97).</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+      <p><strong>Güçlü iddia</strong> (\(m\) üzerinde tümevarım): \(b\)'nin başlangıç içeriği ne olursa olsun, <span class="yordam">GENERATE</span>\((m)\) yalnızca \(b[1:m]\)'yi değiştirir; \(b[1:m]\)'nin \(2^m\) değerinin her biri için <span class="yordam">PROCESS</span>'i bir kez çağırır ve ardışık iki çağrı arasında tam bir bit değişir.</p>
+      <p>\(m=0\) açık. \(m&gt;0\): \(b[m]=x\) olsun. 3. satır, \(b[m]=x\) olan tüm dizgileri en az değişimli sırada işler; 4. satır yalnızca \(b[m]\)'yi değiştirir, dolayısıyla ilk yarının son dizgisi ile ikinci yarının ilk dizgisi tam bir bitte farklıdır; 5. satır \(b[m]=1-x\) olan tüm dizgileri işler. İki yarı ayrık ve birlikte tüm dizgileri kapsar. \(\blacksquare\)</p>
+    </div>
+  </section>
+
+  <section>
+    <h3>POA Problem 479 <span class="etiket poa">POA 10.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 479</span>Her \(n\ge1\) için \(b\)'nin bir bitinin tümlenme sayısının (4. satırın çalışma sayısı) \(2^n-1\) olduğunu kanıtlayın. Buradan algoritmanın çalışma süresini çıkarın.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+      <p>\(g(0)=0\), \(g(n)=2g(n-1)+1\). Tümevarım: \(g(n)=2(2^{n-1}-1)+1=2^n-1\). (Sezgi: \(2^n\) dizgi arasında \(2^n-1\) geçiş vardır ve her geçiş tam bir tümlemedir.) Çağrı sayısı \(2^{n+1}-1\) olduğundan çalışma süresi \(\Theta(2^n)\) — optimal.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Problem 478–479: Gray kodu <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="p479_gray.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Kaynak: POA Problem 478–479 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* POA 478-479: en az değişimli sıra (yansıyan Gray kodu).
+   b[1..n] başta sıfır; generate(n) her dizgiyi bir kez işler. */
+int32_t b[32], onceki[32], n;
+int64_t tumleme, islenen, hata;
+
+void process(void)
+{
+    if (islenen > 0) {                 /* öncekinden tam 1 bit farklı mı? */
+        int32_t fark = 0;
+        for (int i = 1; i <= n; i++) fark += b[i] != onceki[i];
+        if (fark != 1) hata++;
+    }
+    for (int i = 1; i <= n; i++) onceki[i] = b[i];
+    islenen++;
+    if (n == 3) {
+        for (int i = n; i >= 1; i--) printf("%d", b[i]);  /* b[n]..b[1] */
+        printf(" ");
+    }
+}
+
+void generate(int32_t m)
+{
+    if (m == 0) { process(); return; }
+    generate(m - 1);
+    b[m] = 1 - b[m]; tumleme++;        /* 4. satır */
+    generate(m - 1);
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    for (n = 1; n <= 20; n++) {
+        for (int i = 1; i <= n; i++) b[i] = 0;
+        tumleme = islenen = hata = 0;
+        generate(n);
+        if (n == 3) printf("\n");
+        if (n <= 4 || n % 4 == 0)
+            printf("n=%2d: %7lld dizgi, %7lld tumleme (2^n-1), hata %lld\n",
+                   n, (long long)islenen, (long long)tumleme, (long long)hata);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>\(n=3\) çıktısını \(b[3]b[2]b[1]\) sırasıyla okuyun: 000, 001, 011, 010, 110, 111, 101, 100. Bu, Gray kodunun bilinen “yansıma” yapısıdır: ikinci yarı birinci yarının ayna görüntüsüdür.</div>
+  </section>
+
+  <section>
+    <h2>\(k\)'lı dizgiler <span class="etiket poa">POA 10.1</span></h2>
+    <p>Bir <strong>\(k\)'lı dizgi</strong>, \(\{0,1,\dots,k-1\}\) kümesinden alınan basamaklardan oluşan bir dizgidir. Örneğin \(k=2\) ise \(k\)'lı dizgi basitçe bir ikili dizgidir.</p>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 480–482</span>
+      <p><strong>480.</strong> \(n\) uzunluğundaki tüm \(k\)'lı dizgileri <strong>sözlük (lexicographic) sırasında</strong>, \(O(k^n)\) zamanda üreten optimal bir kapsamlı arama algoritması tasarlayın. Örneğin \(k=3\), \(n=4\) ise algoritmanız şu dizgileri üretmelidir:</p>
+      <p class="orta"><code>0000, 0001, 0002, 0010, 0011, 0012, 0020, 0021, 0022, 0100, …, 2221, 2222.</code></p>
+      <p><strong>481.</strong> Problem 480 için algoritmanızın doğru olduğunu kanıtlayın.</p>
+      <p><strong>482.</strong> Problem 480 için algoritmanızın çalışma süresini çözümleyin.</p>
+    </div>
+  </section>
+
+  <section>
+    <h3>POA Problem 480–482 — Çözüm <span class="etiket poa">POA 10.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="iki-sutun genis-sag">
+      <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+        <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+        <pre class="yalanci-kod"><code class="nohighlight">K-ARY(i)
+1  if i &gt; n
+2      PROCESS(A)
+3  else
+4      for j = 0 to k − 1
+5          A[i] = j
+6          K-ARY(i + 1)</code></pre>
+        <p class="kucuk"><strong>481:</strong> \(i\) üzerinde geriye doğru tümevarım: <span class="yordam">K-ARY</span>\((i)\), \(A[1:i-1]\) sabitken \(A[i:n]\)'nin tüm değerlerini sözlük sırasında işler. Önce \(A[i]=0\) olanların hepsi, sonra \(A[i]=1\) olanlar… gelir; aynı \(A[i]\) içinde sıra hipotezle sözlük sırasıdır.</p>
+        <p class="kucuk"><strong>482:</strong> Çağrı sayısı \(\sum_{d=0}^{n}k^d=\frac{k^{n+1}-1}{k-1}\le 2k^n\); süre \(O(k^n)\).</p>
+      </div>
+      <div class="c-editor" data-ad="p480_sozluk.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Kaynak: POA Problem 480–482 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* POA 480: k'lı dizgileri sözlük (lexicographic) sırasında üretme.
+   A[1..n] soldan sağa doldurulur: A[1] en anlamlı basamaktır. */
+int32_t A[32], n, k;
+int64_t islenen, atama, sirasiz;
+
+void process(void)
+{
+    static int32_t onceki[32];
+    if (islenen > 0) {                 /* sözlük sırası korunuyor mu? */
+        int32_t i = 1;
+        while (A[i] == onceki[i]) i++;
+        if (A[i] < onceki[i]) sirasiz++;
+    }
+    for (int i = 1; i <= n; i++) onceki[i] = A[i];
+    if (++islenen <= 10 || islenen > 79) {
+        for (int i = 1; i <= n; i++) printf("%d", A[i]);
+        printf(islenen == 10 ? ", ...\n" : " ");
+    }
+}
+
+void k_ary(int32_t i)                       /* A[1..i-1] sabit */
+{
+    if (i > n) { process(); return; }
+    for (int j = 0; j < k; j++) {
+        A[i] = j; atama++;
+        k_ary(i + 1);
+    }
+}
+
+int main(void)
+{
+    if (scanf("%d %d", &n, &k) != 2) return 1;
+    if (n < 1 || n > 30 || k < 2) return 1;
+    double t0 = simdi_us();
+    k_ary(1);
+    printf("\n%lld dizgi, %lld atama, sira hatasi %lld\n",
+           (long long)islenen, (long long)atama, (long long)sirasiz);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">4 3</script>
+</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>En az değişimli \(k\)'lı dizgiler <span class="etiket poa">POA 10.1</span></h2>
+    <p>\(k\)'lı dizgiler için en az değişimli bir algoritma, onları her dizgi öncekinden tam bir konumda farklı olacak bir sırada üretir.</p>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 483–485</span>
+      <p><strong>483.</strong> \(n\) uzunluğundaki tüm \(k\)'lı dizgileri üreten en az değişimli bir kapsamlı arama algoritması tasarlayın (bkz. Problem 480).</p>
+      <p><strong>484.</strong> Problem 483 için algoritmanızın doğru olduğunu kanıtlayın.</p>
+      <p><strong>485.</strong> Problem 483 için algoritmanızın çalışma süresini çözümleyin.</p>
+    </div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">Fikir <span class="etiket ek">Ek</span></span>
+      Gray kodunu genelleştirin (<strong>yansıyan \(k\)'lı Gray kodu</strong>): \(A[i]\) basamağı bir geçişte \(0,1,\dots,k-1\), sonraki geçişte \(k-1,\dots,1,0\) sırasıyla gezilir. Her geçiş, basamağın o an bulunduğu uçtan başlar; böylece geçişler arasında basamak <strong>değişmez</strong>.</div>
+  </section>
+
+  <section class="sik">
+    <h3>POA Problem 483–485 — Çözüm <span class="etiket poa">POA 10.1</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="iki-sutun genis-sag">
+      <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+        <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır. Başlangıçta \(A\) sıfırdır; <span class="yordam">K-GRAY</span>\((1)\) çağrılır.</p>
+        <pre class="yalanci-kod"><code class="nohighlight">K-GRAY(i)
+1  if i &gt; n
+2      PROCESS(A)
+3  else
+4      ters = (A[i] == k − 1)
+5      for t = 0 to k − 1
+6          if ters then j = k − 1 − t
+7          else j = t
+8          if A[i] ≠ j then A[i] = j
+9          K-GRAY(i + 1)</code></pre>
+        <p class="kucuk"><strong>484:</strong> Tümevarım: <span class="yordam">K-GRAY</span>\((i)\) başladığında \(A[i:n]\)'nin her basamağı 0 ya da \(k-1\)'dedir; çağrı \(A[i:n]\)'nin tüm \(k^{n-i+1}\) değerini işler, ardışıklar tek basamakta farklıdır ve bitince her basamak yine bir uçtadır. \(A[i]\) değiştiğinde \(A[i+1:n]\) aynı kalır: tam bir basamak değişir.</p>
+        <p class="kucuk"><strong>485:</strong> Atama sayısı \(k^n-1\) (her geçişte bir), çağrı sayısı \(O(k^n)\): süre \(O(k^n)\), optimal.</p>
+      </div>
+      <div class="c-editor" data-ad="p483_kgray.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Kaynak: POA Problem 483–485 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* POA 483: k'lı dizgiler için en az değişimli sıra (yansıyan k'lı
+   Gray kodu). k_gray(i): A[i] şu an 0'da ise 0,1,..,k-1; k-1'de ise
+   k-1,..,1,0 sırasıyla gezer. Böylece her geçiş, bir önceki geçişin
+   bıraktığı değerden başlar ve A[i] yerinde kalır. */
+int32_t A[32], onceki[32], n, k;
+int64_t islenen, atama, hata;
+
+void process(void)
+{
+    if (islenen > 0) {
+        int32_t fark = 0;
+        for (int i = 1; i <= n; i++) fark += A[i] != onceki[i];
+        if (fark != 1) hata++;
+    }
+    for (int i = 1; i <= n; i++) onceki[i] = A[i];
+    if (++islenen <= 18) {
+        for (int i = 1; i <= n; i++) printf("%d", A[i]);
+        printf(islenen % 9 == 0 ? "\n" : " ");
+    }
+}
+
+void k_gray(int32_t i)
+{
+    if (i > n) { process(); return; }
+    int32_t ters = (A[i] == k - 1);        /* hangi uçtayız? */
+    for (int t = 0; t < k; t++) {
+        int32_t j = ters ? k - 1 - t : t;
+        if (A[i] != j) { A[i] = j; atama++; }
+        k_gray(i + 1);
+    }
+}
+
+int main(void)
+{
+    if (scanf("%d %d", &n, &k) != 2) return 1;
+    if (n < 1 || n > 30 || k < 2) return 1;
+    double t0 = simdi_us();
+    k_gray(1);
+    printf("...\n%lld dizgi, %lld atama, hata %lld\n", (long long)islenen, (long long)atama, (long long)hata);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">3 3</script>
+</div>
+    </div>
+    <aside class="notes">İlk denememizde alt basamağın yönünü yalnızca t'nin paritesine bağlamıştık; k tek iken hata veriyordu (geçiş, basamağın bulunduğu uçtan başlamıyordu). “Hangi uçtaysan oradan başla” kuralı her k için doğru.</aside>
+  </section>
+
+  <section class="sik">
+    <h3>Alıştırmalar ve çözümleri <span class="etiket clrs">CLRS 35.5</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <p class="kucuk">CLRS Böl. 35.5 alıştırmalarından ve bağlamından uyarlanmıştır. Çözümler ders için hazırlanmıştır.</p>
+    <div class="kutu soru"><span class="kutu-baslik">1.</span>Ağırlıklardan bazıları negatif olabilseydi hangi budama yanlış olurdu? Bir karşı örnek verin.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>Budama 1: \(w=\langle5,-2\rangle\), \(t=3\). \(s+w_1=5&gt;3\) diye 5'i seçmezsek \(\{5,-2\}\) çözümünü kaybederiz. (Budama 2 de \(r\) yerine yalnız pozitif ağırlıkların toplamı kullanılmazsa yanlış olur.)</div>
+    <div class="kutu soru"><span class="kutu-baslik">2.</span>Ağırlıkları azalan sırada işlemek neden genellikle daha az düğüm üretir?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>Büyük öğeler köke yakın seçilince \(s\) hızla \(t\)'ye yaklaşır; budama 1 sığ düzeylerde devreye girer ve bir budama \(2^{n-d}\) yaprağı birden atar (derinlik \(d\) küçükken kazanç büyüktür). En kötü durum sınırı değişmez; yalnızca pratikteki sabitler değişir.</div>
+  </section>
+
+  <section class="sik">
+    <h3>Alıştırmalar (devam) <span class="etiket clrs">CLRS 35.5</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">3.</span>CLRS'nin <span class="yordam">EXACT-SUBSET-SUM</span>'ı \(L_0=\langle0\rangle\) ile başlar ve \(L_i\)'yi “\(L_{i-1}\) ile \(L_{i-1}+w_i\)'nin birleşiminden \(t\)'yi aşanlar atılarak” kurar. \(L_i\)'nin arama ağacıyla ilişkisi nedir? Hafta 7'deki \(t[i,j]\) tablosuyla?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>\(L_i\), budama 1 uygulanmış ağacın <strong>derinlik \(i\)'deki farklı \(s\) değerleridir</strong>. Ağaçta aynı \(s\)'ye ulaşan düğümler ayrı ayrı açılırken listede <strong>tek kez</strong> tutulur (yinelenenler birleştirilir). Böylece \(|L_i|\le\min(2^i,t+1)\) ve süre \(O(n\min(2^n,t))\) olur: \(t\) küçükken bu, Hafta 7'deki \(t[i,j]\) tablosunun (\(j\in L_i\iff t[i,j]=\) <code>TRUE</code>) satır satır doldurulmasıdır, yani dinamik programlama.</div>
+    <div class="kutu soru"><span class="kutu-baslik">4.</span>Toplamı \(t\)'yi aşmayan <strong>en büyük</strong> toplamı bulmak için algoritmayı nasıl değiştirirsiniz?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>Şimdiye dek en iyi \(s^*\)'ı tutun; her düğümde \(s^*=\max(s^*,s)\). Budama 2'nin yerine <strong>sınır</strong> kuralı gelir: \(s+r\le s^*\) ise bu alt ağaç \(s^*\)'ı geçemez, budayın. Bu, dal ve sınır (branch and bound) yaklaşımıdır; \(s=t\) bulunca tüm arama durdurulabilir.</div>
+  </section>
+
+  <section>
+    <h2>Tahtada: \(w=\langle2,3,7,8\rangle\), \(t=13\) <span class="etiket ek">Ek</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “CLRS'deki küçük örnek CLRS 35.5” slaytının devamı</p>
+    <table class="sol" style="font-size:0.62em">
+      <tr><th>\(i\)</th><th>\(w_i\)</th><th>\(L_{i-1}+w_i\)</th><th>birleştir, \(&gt;13\) at</th><th>\(|L_i|\)</th></tr>
+      <tr><td>0</td><td>—</td><td>—</td><td>\(\langle0\rangle\)</td><td>1</td></tr>
+      <tr class="fragment"><td>1</td><td>2</td><td>\(\langle2\rangle\)</td><td>\(\langle0,2\rangle\)</td><td>2</td></tr>
+      <tr class="fragment"><td>2</td><td>3</td><td>\(\langle3,5\rangle\)</td><td>\(\langle0,2,3,5\rangle\)</td><td>4</td></tr>
+      <tr class="fragment"><td>3</td><td>7</td><td>\(\langle7,9,10,12\rangle\)</td><td>\(\langle0,2,3,5,7,9,10,12\rangle\)</td><td>8</td></tr>
+      <tr class="fragment"><td>4</td><td>8</td><td>\(\langle8,\mathbf{10},11,13,\cancel{15},\cancel{17},\cancel{18},\cancel{20}\rangle\)</td><td>\(\langle0,2,3,5,7,8,9,10,11,12,13\rangle\)</td><td>11</td></tr>
+    </table>
+    <ul>
+      <li class="fragment">4. adımda \(10\) iki listede de vardır (\(\{3,7\}\) ve \(\{2,8\}\)): bir kez yazılır. 15, 17, 18, 20 \(t\)'yi aştığı için atılır.</li>
+      <li class="fragment">\(\max L_4=13=t\): cevap EVET (ör. \(\{2,3,8\}\)). Listelerde toplam \(1+2+4+8+11=26\) eleman; tam ağaçta \(2^5-1=31\) düğüm.</li>
+    </ul>
+    <aside class="notes">Satırları tek tek açın. Öğrencilere 4. satırdaki birleştirmeyi tahtada iki işaretçiyle yaptırın.</aside>
+  </section>
+
+  <section>
+    <h2>Çözümün kendisini bulmak <span class="etiket ek">Ek</span></h2>
+    <p>Algoritma yalnızca <em>değeri</em> döndürür. Listeleri saklarsak bir alt kümeyi geriye doğru okuyabiliriz:</p>
+    <div class="iki-sutun">
+      <pre class="yalanci-kod"><code class="nohighlight">SUBSET-FROM-LISTS(L, n, s)
+   // s ∈ L[n]
+1  for i = n downto 1
+2      if s ∉ L[i − 1]
+3          w[i]'yi seç;  s = s − w[i]
+4  // döngü bitince s == 0</code></pre>
+      <div>
+        <p class="fragment"><strong>Neden doğru?</strong> \(s\in L_i\) ve \(s\notin L_{i-1}\) ise \(L_i=L_{i-1}\cup(L_{i-1}+w_i)\) gereği \(s-w_i\in L_{i-1}\).</p>
+        <p class="fragment">Örnek: \(s=13\). \(13\notin L_3\) ⇒ 8'i seç, \(s=5\). \(5\in L_2\) ⇒ 7 seçilmez. \(5\notin L_1\) ⇒ 3'ü seç, \(s=2\). \(2\notin L_0\) ⇒ 2'yi seç. Sonuç \(\{2,3,8\}\).</p>
+        <p class="fragment kucuk">Üyelik ikili aramayla \(O(\lg|L_{i-1}|)\); bellek \(\sum_i|L_i|\).</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>C ile: <span class="yordam">EXACT-SUBSET-SUM</span> <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Analiz: neden yine üstel?” slaytının devamı</p>
+    <div class="c-editor" data-ad="exact_subset_sum.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Kaynak: CLRS 4. bs. §35.5 (3. bs. §35.5), EXACT-SUBSET-SUM */
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <inttypes.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* L_i = MERGE-LISTS(L_{i-1}, L_{i-1} + w_i), ardindan t'yi asanlar
+   silinir. L_i: ilk i ogenin t'yi asmayan tum alt kume toplamlari,
+   artan sirada ve yinelemesiz. */
+#define NMAX 40
+
+/* MERGE-LISTS: sirali a[0..na-1] ile (a[j] + x) listesini birlestirir,
+   yinelenenleri ve t'den buyukleri atar; c'ye yazar, boyu dondurur. */
+size_t merge_lists(const int64_t *a, size_t na, int64_t x, int64_t t,
+                   int64_t *c)
+{
+    size_t i = 0, j = 0, k = 0;
+    while (i < na || j < na) {
+        int64_t y;
+        if (j >= na || (i < na && a[i] <= a[j] + x)) y = a[i++];
+        else y = a[j++] + x;
+        if (y > t) break;                  /* gerisi de buyuk */
+        if (k == 0 || c[k - 1] != y) c[k++] = y;
+    }
+    return k;
+}
+
+int main(void)
+{
+    int32_t n;
+    int64_t t, w[NMAX];
+    if (scanf("%d %" SCNd64, &n, &t) != 2 || n < 1 || n > NMAX
+        || t < 0 || t > INT64_C(50000000)) return 1;
+    for (int i = 0; i < n; i++)
+        if (scanf("%" SCNd64, &w[i]) != 1 || w[i] <= 0) return 1;
+    double t0 = simdi_us();
+
+    size_t cap = (size_t)t + 1;            /* |L_i| <= t + 1 */
+    if (n < 30 && ((size_t)1 << n) < cap) cap = (size_t)1 << n;
+    int64_t *L = malloc(cap * sizeof *L), *Y = malloc(cap * sizeof *Y);
+    if (!L || !Y) { printf("bellek yetmedi\n"); printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0); return 0; }
+    size_t len = 1, toplam = 1;
+    L[0] = 0;                              /* L_0 = <0> */
+    for (int i = 0; i < n; i++) {
+        len = merge_lists(L, len, w[i], t, Y);
+        int64_t *g = L; L = Y; Y = g;
+        toplam += len;
+        printf("|L_%d| = %zu", i + 1, len);
+        if (len <= 12) {
+            printf("   L = <");
+            for (size_t k = 0; k < len; k++)
+                printf("%s%lld", k ? ", " : "", (long long)L[k]);
+            printf(">");
+        }
+        printf("\n");
+    }
+    printf("t = %lld icin en buyuk toplam = %lld%s\n", (long long)t,
+           (long long)L[len - 1], L[len - 1] == t ? "  (tam esitlik var)" : "");
+    printf("listelerde toplam eleman: %zu\n", toplam);
+    free(L); free(Y);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">4 13
+2 3 7 8</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Girdiyi <code>20 1048575</code> ve \(1,2,4,\dots,524288\) yapın: \(|L_i|=2^i\) mi? Aynı ağırlıklarla \(t=1000\) alınca listeler neden \(t+1\)'de takılı kalır?</div>
+  </section>
+
+  <section>
+    <h2>Üç kesin yöntem yan yana <span class="etiket ek">Ek</span></h2>
+    <table class="sol" style="font-size:0.62em">
+      <tr><th>Yöntem</th><th>Ne saklanır?</th><th>Süre (en kötü)</th><th>Bellek</th></tr>
+      <tr><td><span class="yordam">SUBSET-SUM-BT</span> (bu hafta)</td><td>yalnızca yol: \(x[1:n]\)</td><td>\(O(2^n)\) düğüm</td><td>\(O(n)\)</td></tr>
+      <tr class="fragment"><td><span class="yordam">EXACT-SUBSET-SUM</span> (CLRS 35.5)</td><td>düzeydeki <strong>farklı</strong> toplamlar \(L_i\)</td><td>\(O(\min(2^n,nt))\)</td><td>\(O(\min(2^n,t))\)</td></tr>
+      <tr class="fragment"><td>Dinamik programlama (Hafta 7)</td><td>\(t[i,j]\) tablosunun tamamı</td><td>\(\Theta(nt)\)</td><td>\(\Theta(nt)\) (satır satır: \(\Theta(t)\))</td></tr>
+      <tr class="fragment"><td>Ortada buluşma (sıradaki konu)</td><td>iki yarının tüm toplamları</td><td>\(O(2^{n/2})\)</td><td>\(O(2^{n/2})\)</td></tr>
+    </table>
+    <p class="fragment">Geri izleme <strong>belleği</strong>, listeler <strong>yinelenen durumları birleştirmeyi</strong>, DP ise <strong>\(t\) küçükken</strong> öngörülebilir süreyi kazanır. \(t\) büyük, \(n\) orta boyluysa (\(n\approx 40\)) ortada buluşma kazanır.</p>
+  </section>
+
+  <section>
+    <h2>İki işaretçi neden doğru? <span class="etiket ek">Ek</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “MEET-IN-THE-MIDDLE” slaytının devamı</p>
+    <div class="kutu teorem"><span class="kutu-baslik">Değişmez</span>Döngünün her başında: \(a+b=t\) olan bir çift varsa, bu çiftlerden biri \(A[i:|A|]\times B[1:j]\) içindedir.</div>
+    <div class="kutu ispat fragment"><span class="kutu-baslik">İspat</span>
+      <p>Başta \(i=1\), \(j=|B|\): tüm çiftler. Döngüde:</p>
+      <ul>
+        <li>\(A[i]+B[j]&lt;t\): \(B[j]\) kalanların en büyüğü olduğundan \(A[i]\) <strong>hiçbir</strong> \(B[1:j]\) elemanıyla \(t\)'yi tutturamaz ⇒ \(i\)'yi artırmak güvenli.</li>
+        <li>\(A[i]+B[j]&gt;t\): \(A[i]\) kalanların en küçüğü ⇒ \(B[j]\) hiçbir \(A[i:|A|]\) elemanıyla tutturamaz ⇒ \(j\)'yi azaltmak güvenli.</li>
+      </ul>
+      <p>Her adımda \(i\) artar ya da \(j\) azalır: en çok \(|A|+|B|\) adım. \(\blacksquare\)</p>
+    </div>
+    <p class="fragment kucuk">Aynı değişmez, “sıralı dizide toplamı \(x\) olan iki eleman var mı?” sorusunun bilinen doğrusal çözümüdür (CLRS 3. bs. Alıştırma 2.3-7'nin sıralı dizi durumu).</p>
+  </section>
+
+  <section>
+    <h2>Tahtada: \(w=\langle3,5,6\;|\;7,9,12\rangle\), \(t=20\) <span class="etiket ek">Ek</span></h2>
+    <p>\(\mathcal A=\langle0,3,5,6,8,9,11,14\rangle\), \(\quad\mathcal B=\langle0,7,9,12,16,19,21,28\rangle\)</p>
+    <table class="sol" style="font-size:0.6em">
+      <tr><th>adım</th><th>\(A[i]\)</th><th>\(B[j]\)</th><th>toplam</th><th>karar</th><th>adım</th><th>\(A[i]\)</th><th>\(B[j]\)</th><th>toplam</th><th>karar</th></tr>
+      <tr class="fragment"><td>1</td><td>0</td><td>28</td><td>28</td><td>\(j{-}{-}\)</td><td>8</td><td>6</td><td>12</td><td>18</td><td>\(i{+}{+}\)</td></tr>
+      <tr class="fragment"><td>2</td><td>0</td><td>21</td><td>21</td><td>\(j{-}{-}\)</td><td>9</td><td>8</td><td>12</td><td class="vurgu">20 ✓</td><td>\(\{3,5\}\cup\{12\}\)</td></tr>
+      <tr class="fragment"><td>3</td><td>0</td><td>19</td><td>19</td><td>\(i{+}{+}\)</td><td>10</td><td>9</td><td>9</td><td>18</td><td>\(i{+}{+}\)</td></tr>
+      <tr class="fragment"><td>4</td><td>3</td><td>19</td><td>22</td><td>\(j{-}{-}\)</td><td>11</td><td>11</td><td>9</td><td class="vurgu">20 ✓</td><td>\(\{5,6\}\cup\{9\}\)</td></tr>
+      <tr class="fragment"><td>5</td><td>3</td><td>16</td><td>19</td><td>\(i{+}{+}\)</td><td>12</td><td>14</td><td>7</td><td>21</td><td>\(j{-}{-}\)</td></tr>
+      <tr class="fragment"><td>6</td><td>5</td><td>16</td><td>21</td><td>\(j{-}{-}\)</td><td>13</td><td>14</td><td>0</td><td>14</td><td>\(i{+}{+}\), bitti</td></tr>
+      <tr class="fragment"><td>7</td><td>5</td><td>12</td><td>17</td><td>\(i{+}{+}\)</td><td></td><td></td><td></td><td></td><td></td></tr>
+    </table>
+    <p class="kucuk fragment">Tüm çözümleri saymak için eşitlikte \(i\) ve \(j\) birlikte ilerletilir (eşit değerli bloklar varsa blok boylarının çarpımı eklenir). 13 adım \(\le|\mathcal A|+|\mathcal B|=16\); kaba kuvvet \(2^6=64\) alt kümeye bakardı.</p>
+    <aside class="notes">Tablo iki sütun hâlinde okunur: önce soldaki 1–7, sonra sağdaki 8–13. Çözümler {3,5,12} ve {5,6,9}.</aside>
+  </section>
+
+  <section>
+    <h2>Analiz ve sınırlar <span class="etiket ek">Ek</span></h2>
+    <div class="iki-sutun genis-sol">
+      <ul>
+        <li>Süre \(O(2^{n/2})\) (birleştirerek üretim) ya da \(O(2^{n/2}n)\) (sıralayarak); bellek \(\Theta(2^{n/2})\).</li>
+        <li class="fragment">\(t\)'den ve sayıların büyüklüğünden <strong>bağımsızdır</strong>: DP'nin \(\Theta(nt)\)'si \(t\approx10^{12}\) için umutsuzken bu yöntem çalışır.</li>
+        <li class="fragment">Budama kullanmaz; bu yüzden <strong>negatif</strong> ağırlıklarla da doğrudur.</li>
+        <li class="fragment">Bellek darboğazdır: \(n=60\) için \(2^{30}\) toplam (8 GB). R. Schroeppel ve A. Shamir, aynı süreyi \(O(2^{n/4})\) bellekle elde etti.</li>
+      </ul>
+      <table class="kucuk">
+        <tr><th>\(n\)</th><th>\(2^n\)</th><th>\(2^{n/2}\)</th></tr>
+        <tr><td>20</td><td>\(\approx10^6\)</td><td>1 024</td></tr>
+        <tr><td>40</td><td>\(\approx1{,}1\cdot10^{12}\)</td><td>\(\approx10^6\)</td></tr>
+        <tr><td>60</td><td>\(\approx1{,}2\cdot10^{18}\)</td><td>\(\approx10^9\)</td></tr>
+        <tr><td>80</td><td>\(\approx1{,}2\cdot10^{24}\)</td><td>\(\approx10^{12}\)</td></tr>
+      </table>
+    </div>
+    <p class="kucuk">R. Schroeppel, A. Shamir, “A \(T=O(2^{n/2})\), \(S=O(2^{n/4})\) algorithm for certain NP-complete problems”, <em>SIAM Journal on Computing</em>, 1981.1137/0210033.</p>
+  </section>
+
+  <section>
+    <h2>C ile: ortada buluşma, \(n=40\) <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="ortada_bulusma.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Kaynak: E. Horowitz, S. Sahni (1974), J. ACM, ortada bulusma */
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <inttypes.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* w[0..n-1] iki yariya bolunur; her yarinin tum alt kume toplamlari
+   MERGE-LISTS ile SIRALI uretilir (yinelemeler korunur), sonra iki
+   isaretciyle a[i] + b[j] == t olan ciftler sayilir. */
+#define NMAX 44
+
+/* all_sums: w[0..m-1]'in 2^m alt kume toplamini artan sirada s'ye yazar */
+void all_sums(const int64_t *w, int32_t m, int64_t *s, int64_t *tmp)
+{
+    size_t len = 1;
+    s[0] = 0;
+    for (int k = 0; k < m; k++) {      /* MERGE-LISTS(s, s + w[k]) */
+        size_t i = 0, j = 0, c = 0;
+        while (i < len || j < len) {
+            if (j >= len || (i < len && s[i] <= s[j] + w[k])) tmp[c++] = s[i++];
+            else tmp[c++] = s[j++] + w[k];
+        }
+        for (size_t q = 0; q < c; q++) s[q] = tmp[q];
+        len = c;
+    }
+}
+
+int main(void)
+{
+    int32_t n;
+    int64_t t, w[NMAX];
+    if (scanf("%d %" SCNd64, &n, &t) != 2 || n < 2 || n > NMAX)
+        return 1;
+    for (int i = 0; i < n; i++)
+        if (scanf("%" SCNd64, &w[i]) != 1) return 1;
+    double t0 = simdi_us();
+    double bas = simdi_us();
+    int32_t m1 = n / 2, m2 = n - m1;
+    size_t na = (size_t)1 << m1, nb = (size_t)1 << m2;
+    int64_t *a = malloc(na * sizeof *a), *b = malloc(nb * sizeof *b),
+            *tmp = malloc(nb * sizeof *tmp);
+    if (!a || !b || !tmp) { printf("bellek yetmedi\n"); printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0); return 0; }
+    all_sums(w, m1, a, tmp);               /* sol yari: artan */
+    all_sums(w + m1, m2, b, tmp);          /* sag yari: artan */
+
+    int64_t sayi = 0;
+    size_t i = 0, j = nb;                  /* aday: a[i] ve b[j-1] */
+    while (i < na && j > 0) {
+        int64_t s = a[i] + b[j - 1];
+        if (s < t) i++;
+        else if (s > t) j--;
+        else {                             /* esit bloklarin boylarini carp */
+            size_t i2 = i, j2 = j - 1;
+            while (i2 < na && a[i2] == a[i]) i2++;
+            while (j2 > 0 && b[j2 - 1] == b[j - 1]) j2--;
+            sayi += (int64_t)(i2 - i) * (int64_t)(j - j2);
+            i = i2; j = j2;
+        }
+    }
+    double sure = simdi_us() - bas;
+    printf("n = %d: yarilarda %zu ve %zu toplam\n", n, na, nb);
+    printf("toplami %lld olan alt kume sayisi = %lld\n", (long long)t, (long long)sayi);
+    printf("sure = %.1f mikrosaniye (kaba kuvvet 2^%d alt kume tarardi)\n",
+           sure, n);
+    free(a); free(b); free(tmp);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">40 101030152
+8589669 8812311 8580488 9520162 4186027 4098086 9588401 8981982 4123476 2579129
+8492589 6090228 3378927 2521199 1702635 7646461 8599992 3642312 1251670 9864766
+2059731 1999101 1598154 4191165 5059130 1504702 8783528 6474294 8390885 4276948
+9709457 4919923 5935044 9384802 1077070 2425874 8672722 5666799 7824614 2395922</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Önce tahtadaki örneği deneyin: <code>6 20</code> ve <code>3 5 6 7 9 12</code> (cevap 2). Sonra \(n=40\) girdisinde ağırlıklardan birini negatif yapın: program hâlâ doğru mu?</div>
+  </section>
+
+  <section class="sik">
+    <h3>Alıştırmalar: listeler ve ortada buluşma <span class="etiket clrs">CLRS 35.5</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">1.</span><span class="yordam">EXACT-SUBSET-SUM</span>'ı \(w=\langle1,2,4,8\rangle\), \(t=10\) için çalıştırın. \(|L_i|\) değerleri nedir? Hangi adımda ilk kez eleman atılır?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>\(L_1=\langle0,1\rangle\), \(L_2=\langle0,\dots,3\rangle\), \(L_3=\langle0,\dots,7\rangle\): boylar \(2,4,8\) (hiç yineleme yok). 4. adımda \(L_3+8=\langle8,\dots,15\rangle\)'ten 11–15 atılır: \(L_4=\langle0,\dots,10\rangle\), \(|L_4|=11=t+1\). Cevap \(\max L_4=10\).</div>
+    <div class="kutu soru"><span class="kutu-baslik">2.</span>Ortada buluşmayı <strong>toplamı \(t\)'yi aşmayan en büyük toplam</strong> (CLRS'nin optimizasyon sürümü) için uyarlayın.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>Her \(a\in\mathcal A\) için \(b\le t-a\) olan en büyük \(b\in\mathcal B\) aranır. \(a\) arttıkça bu \(b\) azalır: \(j\) işaretçisi yalnızca geri gider. \(\max(a+b)\) tutulur; süre yine \(O(|\mathcal A|+|\mathcal B|)\) (sıralamadan sonra).</div>
+  </section>
+
+  <section class="sik">
+    <h3>Alıştırmalar (devam) <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">3.</span>“Ortada buluşma” fikrini <strong>dört</strong> parçaya uygularsak (\(\mathcal A_1,\dots,\mathcal A_4\), her biri \(2^{n/4}\)) ve \(\mathcal A_1+\mathcal A_2\) ile \(\mathcal A_3+\mathcal A_4\)'ü açıkça kurarsak ne kazanırız?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>Hiçbir şey: \(\mathcal A_1+\mathcal A_2\) zaten \(2^{n/2}\) elemanlıdır, süre ve bellek değişmez. Schroeppel–Shamir'in kazancı, bu iki listeyi <strong>açıkça kurmadan</strong>, öncelik kuyruklarıyla artan (ve azalan) sırada <em>akış</em> olarak üretmesinden gelir: her an yalnızca \(O(2^{n/4})\) eleman bellektedir.</div>
+    <div class="kutu soru"><span class="kutu-baslik">4.</span><span class="yordam">SUBSET-SUM-BT</span>'nin budama 1'i negatif ağırlıklarla yanlıştı (önceki alıştırma 1). Ortada buluşma neden doğru kalır?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>Hiçbir toplam atılmaz; iki işaretçi değişmezi yalnızca \(\mathcal A\) ve \(\mathcal B\)'nin <strong>sıralı</strong> olmasını kullanır, işaret hakkında hiçbir varsayım yapmaz. (<span class="yordam">ALL-SUMS</span>'ın birleştirme adımı da \(w_k&lt;0\) iken doğrudur: \(L+w_k\) yine sıralıdır.)</div>
+  </section>
+
+  <section>
+    <h2>Tahtada: örnek ve kök sınırı <span class="etiket ek">Ek</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “KNAPSACK-BB” slaytının devamı</p>
+    <div class="iki-sutun">
+      <div>
+        <table class="sol">
+          <tr><th>\(i\)</th><th>\(v_i\)</th><th>\(w_i\)</th><th>\(v_i/w_i\)</th></tr>
+          <tr><td>1</td><td>60</td><td>3</td><td>20</td></tr>
+          <tr><td>2</td><td>50</td><td>5</td><td>10</td></tr>
+          <tr><td>3</td><td>70</td><td>7</td><td>10</td></tr>
+          <tr><td>4</td><td>30</td><td>6</td><td>5</td></tr>
+        </table>
+        <p>\(W=12\); eşyalar zaten oran sırasında.</p>
+      </div>
+      <div>
+        <p>Kök: \(i=1\), \(g=0\), \(d=0\).</p>
+        <ul>
+          <li class="fragment">1'i al: \(k=12-3=9\), \(b=60\)</li>
+          <li class="fragment">2'yi al: \(k=9-5=4\), \(b=110\)</li>
+          <li class="fragment">3 sığmaz (\(7&gt;4\)): \(b=110+70\cdot\tfrac47=150\)</li>
+        </ul>
+        <p class="fragment">Kök sınırı \(150\): hiçbir çözüm 150'yi geçemez.</p>
+        <p class="fragment kucuk">Gerçek en iyi \(130\) (\(\{1,3\}\), ağırlık 10). Sınır gevşektir, ama aramada sınırlar giderek sıkılaşır.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tahtada: <span class="yordam">KNAPSACK-BB</span> izlemesi <span class="etiket ek">Ek</span></h2>
+    <table class="sol" style="font-size:0.58em">
+      <tr><th>#</th><th>düğüm \(x\)</th><th>\(g\)</th><th>\(d\)</th><th>\(\mathit{eniyi}\)</th><th>sınır</th><th>karar</th></tr>
+      <tr class="fragment"><td>1</td><td>(kök)</td><td>0</td><td>0</td><td>0</td><td>150</td><td>dallan</td></tr>
+      <tr class="fragment"><td>2</td><td>1</td><td>3</td><td>60</td><td class="vurgu">60</td><td>150</td><td>dallan</td></tr>
+      <tr class="fragment"><td>3</td><td>11</td><td>8</td><td>110</td><td class="vurgu">110</td><td>150</td><td>dallan; 111 sığmaz (\(15&gt;12\))</td></tr>
+      <tr class="fragment"><td>4</td><td>110</td><td>8</td><td>110</td><td>110</td><td>\(110+30\cdot\frac46=130\)</td><td>dallan; 1101 sığmaz (\(14&gt;12\))</td></tr>
+      <tr class="fragment"><td>5</td><td>1100</td><td>8</td><td>110</td><td>110</td><td>110</td><td>yaprak</td></tr>
+      <tr class="fragment"><td>6</td><td>10</td><td>3</td><td>60</td><td>110</td><td>\(60+70+30\cdot\frac26=140\)</td><td>dallan</td></tr>
+      <tr class="fragment"><td>7</td><td>101</td><td>10</td><td>130</td><td class="vurgu">130</td><td>140</td><td>dallan; 1011 sığmaz</td></tr>
+      <tr class="fragment"><td>8</td><td>1010</td><td>10</td><td>130</td><td>130</td><td>130</td><td>yaprak</td></tr>
+      <tr class="fragment"><td>9</td><td>100</td><td>3</td><td>60</td><td>130</td><td>\(60+30=90\)</td><td><strong>buda</strong> (\(90\le130\))</td></tr>
+      <tr class="fragment"><td>10</td><td>0</td><td>0</td><td>0</td><td>130</td><td>\(50+70=120\)</td><td><strong>buda</strong> (\(120\le130\))</td></tr>
+    </table>
+    <p class="fragment kucuk">Sonuç: \(x^*=1010\), değer 130. 10 çağrı; budamasız ağaçta 31 düğüm. Kökün sağ çocuğu (1'i almayan bütün alt ağaç) tek bir sınır hesabıyla atıldı.</p>
+    <aside class="notes">Vurgulu hücreler eniyi'nin güncellendiği anlar. 4. satırdaki sınır: 3 sığmaz (8+7>12) ama kesirli hesapta 3. eşya atlanmaz; dikkat: düğüm 110'da i = 4, yani yalnız 4. eşya kalır; 4/6'sı sığar.</aside>
+  </section>
+
+  <section>
+    <h2>En iyi öncelikli (LC) sırt çantası <span class="etiket">HSR 8</span> <span class="etiket ek">Ek</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “C ile: sırt çantası, dal ve sınır” slaytının devamı</p>
+    <div class="iki-sutun genis-sol">
+      <pre class="yalanci-kod"><code class="nohighlight">KNAPSACK-LC
+ 1  Q = boş max-öncelik kuyruğu   // anahtar: sınır
+ 2  eniyi = 0
+ 3  INSERT(Q, (1, 0, 0)), anahtar KNAPSACK-BOUND(1, 0, 0)
+ 4  while Q boş değil
+ 5      (i, g, d) = EXTRACT-MAX(Q)
+ 6      if anahtar ≤ eniyi then return eniyi
+ 7      if i &gt; n then continue
+ 8      for her çocuk (al: g + w[i] ≤ W ise; alma)
+ 9          (i + 1, g', d') çocuğu oluştur
+10          eniyi = max(eniyi, d')
+11          b = KNAPSACK-BOUND(i + 1, g', d')
+12          if b &gt; eniyi then INSERT(Q, çocuk), anahtar b
+13  return eniyi</code></pre>
+      <div>
+        <p>Max-öncelik kuyruğu: CLRS Böl. 6.5 (<span class="yordam">INSERT</span>, <span class="yordam">EXTRACT-MAX</span>, \(O(\lg|Q|)\)).</p>
+        <p class="fragment">6. satır yukarıdaki “LC aramada durma” teoremidir.</p>
+        <p class="fragment">Örnekte: kök (150) çıkar; 1 (150) ve 0 (120) eklenir. 1 çıkar: 11 (150, \(\mathit{eniyi}=110\)) ve 10 (140). 11 çıkar: 110 (130). 10 çıkar: 101 bulunur, \(\mathit{eniyi}=130\); 100 (90) eklenmez. 101 (140) çıkar; çocuğu 1010'un sınırı 130, eklenmez. Sıradaki 110: \(130\le130\), dur.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>C ile: en iyi öncelikli sırt çantası <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="sirt_cantasi_lc.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Kaynak: Horowitz, Sahni, Rajasekaran, Fundamentals of Computer Algorithms, Bol. 8 (LC dal ve sinir, 0/1 knapsack) */
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <inttypes.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* KNAPSACK-LC: canli dugumler bir max-yiginda (anahtar: kesirli ust
+   sinir). Her adimda siniri en buyuk dugum genisletilir; cikan
+   dugumun siniri <= eniyi ise arama biter. */
+#define NMAX 60
+#define QMAX 2000000
+typedef struct { double b; int32_t i; int64_t g, d; } Dugum;
+int32_t n;
+int64_t W, v[NMAX], w[NMAX];
+Dugum *Q;
+size_t qn = 0, qmax = 0;
+
+double knapsack_bound(int32_t i, int64_t g, int64_t d)
+{
+    double b = (double)d;
+    int64_t k = W - g;
+    for (; i < n && w[i] <= k; i++) { k -= w[i]; b += (double)v[i]; }
+    if (i < n) b += (double)v[i] * (double)k / (double)w[i];
+    return b;
+}
+
+void insert(Dugum x)                       /* MAX-HEAP-INSERT (CLRS 6.5) */
+{
+    size_t k = qn++;
+    while (k > 0 && Q[(k - 1) / 2].b < x.b) { Q[k] = Q[(k - 1) / 2]; k = (k - 1) / 2; }
+    Q[k] = x;
+    if (qn > qmax) qmax = qn;
+}
+
+Dugum extract_max(void)                    /* HEAP-EXTRACT-MAX */
+{
+    Dugum enb = Q[0], x = Q[--qn];
+    size_t k = 0;
+    for (;;) {
+        size_t c = 2 * k + 1;
+        if (c >= qn) break;
+        if (c + 1 < qn && Q[c + 1].b > Q[c].b) c++;
+        if (Q[c].b <= x.b) break;
+        Q[k] = Q[c]; k = c;
+    }
+    if (qn > 0) Q[k] = x;
+    return enb;
+}
+
+int oran_kars(const void *p, const void *q)
+{
+    const int64_t *a = p, *b = q;
+    int64_t sol = a[0] * b[1], sag = b[0] * a[1];
+    return (sol < sag) - (sol > sag);
+}
+
+int main(void)
+{
+    int64_t e[NMAX][2], eniyi = 0, genis = 0;
+    if (scanf("%d %" SCNd64, &n, &W) != 2 || n < 1 || n > NMAX)
+        return 1;
+    for (int i = 0; i < n; i++)
+        if (scanf("%" SCNd64 " %" SCNd64, &e[i][0], &e[i][1]) != 2
+            || e[i][0] < 0 || e[i][1] <= 0) return 1;
+    double t0 = simdi_us();
+    qsort(e, (size_t)n, sizeof e[0], oran_kars);
+    for (int i = 0; i < n; i++) { v[i] = e[i][0]; w[i] = e[i][1]; }
+    Q = malloc(QMAX * sizeof *Q);
+    if (!Q) { printf("bellek yetmedi\n"); printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0); return 0; }
+
+    insert((Dugum){ knapsack_bound(0, 0, 0), 0, 0, 0 });
+    while (qn > 0) {
+        Dugum u = extract_max();
+        if (u.b <= (double)eniyi) break;   /* LC: hepsi daha kotu */
+        if (u.i == n) continue;
+        genis++;
+        for (int al = 1; al >= 0; al--) {
+            int64_t g = u.g + (al ? w[u.i] : 0), d = u.d + (al ? v[u.i] : 0);
+            if (g > W) continue;
+            if (d > eniyi) eniyi = d;
+            double b = knapsack_bound(u.i + 1, g, d);
+            if (b <= (double)eniyi) continue;
+            if (qn == QMAX) { printf("kuyruk doldu\n"); printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0); return 0; }
+            insert((Dugum){ b, u.i + 1, g, d });
+        }
+    }
+    printf("LC dal ve sinir: en iyi = %lld\n", (long long)eniyi);
+    printf("genisletilen dugum = %lld, kuyrukta en cok %zu dugum\n",
+           (long long)genis, qmax);
+    free(Q);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">24 332
+51 14  60 46  16 9  78 11  56 42  17 37
+37 7  21 32  63 9  40 10  80 32  17 57
+82 12  38 45  90 42  17 41  84 30  16 19
+15 40  27 23  63 14  79 12  83 24  81 57</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Tahtadaki örnekte (<code>4 12</code>, <code>60 3 50 5 70 7 30 6</code>) 5 düğüm genişletilmeli: kök, 1, 11, 10, 101. Rastgele örnekte genişletilen düğüm sayısını derinlik öncelikli programınkiyle (55 çağrı) karşılaştırın. Bedel nedir?</div>
+  </section>
+
+
+  <section>
+    <h2>Sınır ne zaman işe yaramaz? <span class="etiket ek">Ek</span></h2>
+    <ul>
+      <li>Dal ve sınır en kötü durumda yine üsteldir: problem NP-zordur ve sınır hiçbir şey garanti etmez.</li>
+      <li class="fragment"><strong>Tüm oranlar eşitse</strong> (\(v_i=w_i\): alt küme toplamı), kesirli sınır \(d+\min(W-g,\ \text{kalan ağırlık})\)'tır. Bu, yalnızca “çanta kesirle tam dolar” bilgisidir; neredeyse hiç budamaz. Budama 2 (<em>yetmeme</em>) ile aynı güçtedir.</li>
+      <li class="fragment">Oranlar <strong>çok farklıysa</strong> açgözlü çözüm en iyiye çok yakındır, sınır sıkıdır ve ağaçtan geriye neredeyse tek bir yol kalır (programdaki rastgele örnekte 20 milyon düğüm yerine 55).</li>
+      <li class="fragment">Pratikte: daha sıkı sınırlar (ör. doğrusal programlama gevşetmesi, kesme düzlemleri) ve iyi bir başlangıç \(\mathit{eniyi}\)'si (açgözlü çözüm) en büyük kazancı verir.</li>
+    </ul>
+    <aside class="notes">Öğrencilere programda v_i = w_i yaptırın ve düğüm sayısının nasıl patladığını gösterin.</aside>
+  </section>
+
+  <section>
+    <h2>İyi bir sınırın özellikleri <span class="etiket ek">Ek</span></h2>
+    <div class="iki-sutun">
+      <div>
+        <ol>
+          <li><strong>Güvenli:</strong> alt ağaçtaki her çözüm için gerçekten bir sınır olmalı (gevşetmenin en iyisi; kesirli sırt çantasında <em>sıralı</em> açgözlü).</li>
+          <li class="fragment"><strong>Sıkı:</strong> gerçek en iyi değere yakın olmalı; yapraklarda tam değere eşit olmalı.</li>
+          <li class="fragment"><strong>Ucuz:</strong> düğüm başına hesap, kazandırdığı düğüm sayısına değmeli; mümkünse ebeveyninkinden artımlı güncellenmeli.</li>
+          <li class="fragment"><strong>Monoton:</strong> çocuğun sınırı ebeveyninkinden iyi olmamalı (bu iki örnekte kendiliğinden doğrudur); LC aramadaki durma kuralı buna dayanır.</li>
+        </ol>
+      </div>
+      <div class="fragment">
+        <div class="kutu ornek"><span class="kutu-baslik">Genel tarif: gevşetme</span>Zor kısıtlardan birini kaldır ya da gevşet, kalan problemi hızla en iyi çöz:
+          <ul class="kucuk">
+            <li>\(x_i\in\{0,1\}\) yerine \(0\le x_i\le1\): kesirli sırt çantası</li>
+            <li>“tek tur” yerine “her şehirden bir çıkış”: en ucuz çıkış sınırı</li>
+            <li>“her şehre bir giriş” de eklenince: indirgenmiş matris (atama problemi gevşetmesine yaklaşır)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Elle deneyin: sınır hesabı <span class="etiket ek">Ek</span></h2>
+    <div class="kutu soru"><span class="kutu-baslik">Soru</span>\(W=15\); eşyalar \((v,w)\): \((24,3),(40,8),(18,6),(10,5)\). (a) Oranlar sıralı mı? (b) Kök sınırı? (c) “1'i alma” dalının sınırı? (d) “1'i al, 2'yi alma” düğümünün sınırı?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>(a) Oranlar \(8,5,3,2\): sıralı.<br>(b) 1 (\(k=12\), 24), 2 (\(k=4\), 64), 3 sığmaz: \(64+18\cdot\frac46=76\).</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm (devam)</span>(c) \(g=0,d=0\), \(i=2\): 2 (\(k=7\), 40), 3 (\(k=1\), 58), 4'ten \(\frac15\): \(58+2=60\).<br>(d) \(g=3,d=24\), \(i=3\): 3 (\(k=6\), 42), 4 (\(k=1\), 52): \(52\) (kesir yok, eşya kalmadı).</div>
+    <p class="fragment">1, 2 ve 4 alınırsa değer \(74\), ağırlık 16 &gt; 15 ✗; \(\{1,2\}\) 64 (ağırlık 11). En iyi 64 bulunduğunda (c) ve (d) dalları (\(60\), \(52\le64\)) budanır.</p>
+  </section>
+
+  <section>
+    <h2>Tahtada: <span class="yordam">TSP-BB</span> izlemesi <span class="etiket ek">Ek</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Kısmi tur için alt sınır” slaytının devamı</p>
+    <table class="sol" style="font-size:0.6em">
+      <tr><th>#</th><th>\(P\)</th><th>\(c(P)\)</th><th>alt sınır / tur</th><th>\(\mathit{eniyi}\)</th><th>karar</th></tr>
+      <tr class="fragment"><td>1</td><td>⟨1⟩</td><td>0</td><td>\(0+3+4+4+3+2=16\)</td><td>\(\infty\)</td><td>dallan</td></tr>
+      <tr class="fragment"><td>2</td><td>⟨1,2⟩</td><td>3</td><td>16</td><td>\(\infty\)</td><td>dallan</td></tr>
+      <tr class="fragment"><td>3</td><td>⟨1,2,3⟩</td><td>8</td><td>19</td><td>\(\infty\)</td><td>dallan</td></tr>
+      <tr class="fragment"><td>4</td><td>⟨1,2,3,4⟩</td><td>12</td><td>19</td><td>\(\infty\)</td><td>dallan</td></tr>
+      <tr class="fragment"><td>5</td><td>⟨1,2,3,4,5⟩</td><td>17</td><td>tur \(17+2=19\)</td><td class="vurgu">19</td><td>yeni en iyi</td></tr>
+      <tr class="fragment"><td>6</td><td>⟨1,2,3,5⟩</td><td>16</td><td>25</td><td>19</td><td>buda</td></tr>
+      <tr class="fragment"><td>7</td><td>⟨1,2,4⟩</td><td>12</td><td>25</td><td>19</td><td>buda</td></tr>
+      <tr class="fragment"><td>8</td><td>⟨1,2,5⟩</td><td>10</td><td>\(10+2+4+3=19\)</td><td>19</td><td>buda (\(\ge\))</td></tr>
+      <tr class="fragment"><td>9–11</td><td>⟨1,3⟩, ⟨1,4⟩, ⟨1,5⟩</td><td>10, 8, 9</td><td>25, 23, 22</td><td>19</td><td>buda</td></tr>
+    </table>
+    <p class="fragment kucuk">11 düğüm (kaba kuvvetle 65). İlk inilen yol en iyi turu verdi; sonrası yalnızca bunun <strong>kanıtıdır</strong>: diğer dallar sınırla elendi.</p>
+    <aside class="notes">8. satır: P=⟨1,2,5⟩, R={3,4}. minçık(5) = min(c(5,1), c(5,3), c(5,4)) = 2; minçık(3) = min(c(3,1), c(3,4)) = 4; minçık(4) = min(c(4,1), c(4,3)) = 3.</aside>
+  </section>
+
+  <section>
+    <h2>C ile: gezgin satıcı, dal ve sınır <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="tsp_bb.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Ek örnek (kitapta yok): gezgin satici icin dal ve sinir, en ucuz cikis kenari siniri */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* Tur 0'dan baslar (yalanci kodda 1). Kismi yol P = <0, ..., u>.
+   alt(P) = c(P) + mincik(u) + Toplam_{v ziyaretsiz} mincik(v).
+   (1) sade: yalniz c(P) >= eniyi ise buda; (2) TSP-BB: alt(P) >= eniyi. */
+#define NMAX 16
+int32_t n, c[NMAX][NMAX], yol[NMAX], eniyi_yol[NMAX], ziy[NMAX];
+int64_t eniyi, dugum;
+
+int64_t mincik(int32_t x)    /* x'ten ziyaretsiz bir sehre ya da 0'a */
+{
+    int64_t m = INT64_MAX;
+    for (int y = 0; y < n; y++)
+        if (y != x && (!ziy[y] || y == 0) && c[x][y] < m) m = c[x][y];
+    return m;
+}
+
+void tsp_bb(int32_t k, int64_t maliyet, int32_t sinirli)  /* yol[0..k-1] */
+{
+    dugum++;
+    int32_t u = yol[k - 1];
+    if (k == n) {                          /* tur tamam: 0'a don */
+        if (maliyet + c[u][0] < eniyi) {
+            eniyi = maliyet + c[u][0];
+            for (int i = 0; i < n; i++) eniyi_yol[i] = yol[i];
+        }
+        return;
+    }
+    if (maliyet >= eniyi) return;
+    if (sinirli) {
+        int64_t alt = maliyet + mincik(u);
+        for (int v = 1; v < n; v++) if (!ziy[v]) alt += mincik(v);
+        if (alt >= eniyi) return;          /* buda */
+    }
+    for (int v = 1; v < n; v++)
+        if (!ziy[v]) {
+            ziy[v] = 1; yol[k] = v;
+            tsp_bb(k + 1, maliyet + c[u][v], sinirli);
+            ziy[v] = 0;
+        }
+}
+
+int main(void)
+{
+    if (scanf("%d", &n) != 1 || n < 2 || n > NMAX) return 1;
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++)
+            if (scanf("%d", &c[i][j]) != 1 || c[i][j] < 0) return 1;
+    double t0 = simdi_us();
+    for (int s = 0; s <= 1; s++) {
+        eniyi = INT64_MAX; dugum = 0;
+        for (int i = 0; i < n; i++) ziy[i] = 0;
+        ziy[0] = 1; yol[0] = 0;
+        tsp_bb(1, 0, s);
+        printf("%-12s: en kisa tur = %lld, dugum = %lld\n",
+               s ? "dal ve sinir" : "sade", (long long)eniyi, (long long)dugum);
+    }
+    printf("tur:");
+    for (int i = 0; i < n; i++) printf(" %d", eniyi_yol[i] + 1);
+    printf(" 1\n");
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">11
+0 40 85 79 26 57 87 70 90 84 18
+87 0 11 70 43 80 39 34 70 79 80
+70 60 0 91 29 39 91 29 76 59 11
+95 18 30 0 85 15 48 13 44 70 86
+59 64 60 83 0 66 27 56 22 14 27
+73 37 43 96 65 0 90 48 63 74 59
+83 54 78 84 62 84 0 39 53 97 13
+45 87 95 99 30 99 51 0 79 83 82
+23 93 37 91 83 44 46 25 0 18 71
+91 71 21 54 18 62 29 12 47 0 64
+63 25 15 87 88 15 58 85 52 80 0</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Tahtadaki 5 şehirli matrisi girin (<code>—</code> yerine 0): dal ve sınır 11 düğüm saymalı. Sonra 11 şehirli girdide sınırı indirgenmiş matris sınırıyla değiştirmeyi düşünün (alıştırma 3).</div>
+  </section>
+
+  <section>
+    <h2>Gezgin satıcı: yöntemlerin karşılaştırılması <span class="etiket ek">Ek</span></h2>
+    <table class="sol" style="font-size:0.62em">
+      <tr><th>Yöntem</th><th>Süre</th><th>Bellek</th><th>Not</th></tr>
+      <tr><td>Tüm permütasyonlar (Geri İzleme 2)</td><td>\(\Theta(n!)\)</td><td>\(O(n)\)</td><td>\(n\approx12\)'ye kadar</td></tr>
+      <tr class="fragment"><td><span class="yordam">TSP-SEARCH</span> + ikili arama (Geri İzleme 1)</td><td>\(O(n!\lg C)\)</td><td>\(O(n)\)</td><td>karar problemine indirgeme</td></tr>
+      <tr class="fragment"><td>Dal ve sınır (bu bölüm)</td><td>en kötü \(O(n!\cdot n^2)\)</td><td>\(O(n)\) (DFS)</td><td>pratikte çok daha az düğüm; sınıra bağlı</td></tr>
+      <tr class="fragment"><td>Held–Karp dinamik programlama</td><td>\(\Theta(n^2 2^n)\)</td><td>\(\Theta(n2^n)\)</td><td>en kötü durumda en iyi bilinen kesin sınır</td></tr>
+      <tr class="fragment"><td>EKKA tabanlı 2-yaklaşım (Hafta 10, 14)</td><td>polinom</td><td></td><td>yalnızca metrik maliyetlerde; kesin değil</td></tr>
+    </table>
+    <p class="kucuk">M. Held, R. M. Karp, “A dynamic programming approach to sequencing problems”, <em>Journal of the SIAM</em>, 1962.1137/0110015. Büyük örneklerde kullanılan kesin çözücüler dal ve sınırı doğrusal programlama gevşetmeleri ve kesme düzlemleriyle birleştirir (dal ve kes, branch and cut).</p>
+  </section>
+
+  <section class="sik">
+    <h3>Alıştırmalar: dal ve sınır <span class="etiket">HSR 8</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">1.</span>Eşyalar oranlarına göre <strong>sıralanmadan</strong> <span class="yordam">KNAPSACK-BOUND</span> çalıştırılırsa sonuç bir üst sınır olur mu?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>Hayır. Sırasız açgözlü doldurma yalnızca <em>uygun</em> bir kesirli çözüm verir, en iyiyi değil. \(W=10\), eşyalar \((v,w)=(10,10),(30,5),(30,5)\): sırasız hesap \(b=10\) verir, oysa \(\{2,3\}\) değeri 60'tır. Bu “sınırla” budamak en iyi çözümü kaybettirir. (Programdaki <code>qsort</code> satırını silince bu yüzden <strong>yanlış</strong> sonuç çıkabilir.)</div>
+    <div class="kutu soru"><span class="kutu-baslik">2.</span>Tahtadaki örnekte eşyaları <strong>ters</strong> sırada (önce “alma” dalı) işlersek <span class="yordam">KNAPSACK-BB</span> kaç düğüm açar? Genel olarak ne beklersiniz?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>Önce “alma” dalı en sağdaki yola, yani \(x=0000\) (değer 0) yaprağına iner; \(\mathit{eniyi}\) uzun süre küçük kalır ve sınır neredeyse hiç budamaz. Bu küçük örnekte de düğüm sayısı artar (kendiniz sayın). Genel ilke: <strong>umut verici dalı önce</strong> açın ki iyi bir \(\mathit{eniyi}\) erken bulunsun.</div>
+  </section>
+
+  <section class="sik">
+    <h3>Alıştırmalar (devam) <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">3.</span>İndirgenmiş matris sınırının, en ucuz çıkış kenarı sınırından hiçbir zaman küçük olmadığını gösterin.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>Satır indirgemesinde çıkarılan toplam tam olarak \(\sum_i\min_{j\ne i}c(i,j)\)'dir (en ucuz çıkış sınırı). Sütun indirgemesinde çıkarılan her değer \(\ge0\)'dır (matris artık negatif olmayan). Toplam \(r\) bu yüzden \(\ge\) en ucuz çıkış sınırıdır; örnekte \(18\ge16\).</div>
+    <div class="kutu soru"><span class="kutu-baslik">4.</span>Bir en küçükleme problemi için dal ve sınırda alt sınır olarak “\(c(P)\)”nin kendisini (sıfır tahmin) kullanırsak ne elde ederiz?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>Kenar maliyetleri \(\ge0\) olduğundan \(c(P)\) geçerli (ama en gevşek) bir alt sınırdır; dal ve sınır, programdaki “sade” aramaya dönüşür. Örnekte 11 şehirde 611 318'e karşı 9 492 düğüm (yaklaşık 64 kat). Sınırın sıkılığı, düğüm başına daha fazla işe değer.</div>
+  </section>
+
+  <section>
+    <h2>Okuma: dal ve sınır <span class="etiket ek">Ödev/Okuma</span></h2>
+    <ul>
+      <li>HSR Böl. 8: LC arama, FIFO dal ve sınır, 0/1 sırt çantası ve gezgin satıcı (indirgenmiş maliyet matrisiyle dallanma).</li>
+      <li>Little, Murty, Sweeney, Karel (1963): “dal ve sınır” adının ilk kullanıldığı gezgin satıcı makalesi olarak anılır; indirgenmiş matris ve bir kenarı dahil etme/dışlama ile dallanma.</li>
+      <li>Land ve Doig (1960): tam sayılı doğrusal programlama için ilk sistemli dal ve sınır yöntemi.</li>
+      <li><strong>Ödev önerisi:</strong> <span class="yordam">TSP-BB</span>'yi indirgenmiş matris sınırıyla gerçekleştirin ve 11 şehirli girdide düğüm sayılarını karşılaştırın; sınırı düğümden düğüme \(O(n^2)\) yerine artımlı güncellemeyi deneyin.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>C ile: 3. satırın sayımı <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Permütasyon algoritmasının analizi” slaytının devamı</p>
+    <div class="c-editor" data-ad="permute_U.c" data-yukseklik="460">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Backtracking 2, permütasyonlar */
+#include <stdio.h>
+#include <stdint.h>
+#include <stdbool.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* permute(m): n'li dizgiler üzerinde geri izleme, U[] ile budama. */
+int32_t A[16], n;
+bool U[16];
+int64_t satir3, islenen;
+
+void permute(int32_t m)
+{
+    if (m == 0) {
+        islenen++;
+        if (n == 3) {                  /* küçük n için yazdır */
+            for (int i = 1; i <= n; i++) printf("%d", A[i]);
+            printf(" ");
+        }
+        return;
+    }
+    for (int j = 1; j <= n; j++) {
+        satir3++;                      /* 3. satır: if U[j] */
+        if (U[j]) {
+            U[j] = false;
+            A[m] = j; permute(m - 1);
+            U[j] = true;
+        }
+    }
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    printf(" n      n!     satir3   formul   1.718(n+1)!\n");
+    for (n = 1; n <= 10; n++) {
+        for (int i = 1; i <= n; i++) U[i] = true;
+        satir3 = islenen = 0;
+        permute(n);
+        if (n == 3) printf("\n");
+        int64_t f = 0, p = 1, fakt = 1;   /* f = sum_{i<n} n!/(n-i)! */
+        for (int i = 0; i < n; i++) { f += p; p *= n - i; }
+        for (int i = 2; i <= n + 1; i++) fakt *= i;
+        printf("%2d %8lld %10lld %8lld %11.0f\n", n, (long long)islenen, (long long)satir3,
+               (long long)(n * f), 1.718 * fakt);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Sayaç ile formül \(n\sum_{i&lt;n} n!/(n-i)!\) her \(n\) için birebir aynı mı? 3. satırdaki <code>if</code>'i kaldırırsanız (budamasız) sayaç kaça çıkar?</div>
+  </section>
+
+  <section>
+    <h2>C ile: takaslı permütasyonlar <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “İzleme: \(n=2,3,4\)” slaytının devamı</p>
+    <div class="c-editor" data-ad="permute_takas.c" data-yukseklik="460">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Backtracking 2, takaslı permütasyonlar */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* Takas (yer değiştirme) yöntemiyle permütasyon üretimi.
+   Başlangıçta A[i] = i; permute(m) A[1..m]'nin tüm
+   permütasyonlarını işler ve A'yı eski hâline getirir. */
+int32_t A[16], n;
+int64_t takas, islenen;
+
+void swap(int32_t i, int32_t j)
+{
+    int32_t t = A[i]; A[i] = A[j]; A[j] = t;
+    takas++;
+}
+
+void permute(int32_t m)
+{
+    if (m == 1) {
+        islenen++;
+        if (n <= 4) {                  /* küçük n için yazdır */
+            for (int i = 1; i <= n; i++) printf("%d", A[i]);
+            printf(islenen % 12 == 0 ? "\n" : " ");
+        }
+        return;
+    }
+    permute(m - 1);
+    for (int i = m - 1; i >= 1; i--) {
+        swap(m, i);
+        permute(m - 1);
+        swap(m, i);                    /* A'yı eski hâline getir */
+    }
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    int64_t fakt = 1;
+    for (n = 1; n <= 11; n++) {
+        fakt *= n;
+        for (int i = 1; i <= n; i++) A[i] = i;
+        takas = islenen = 0;
+        permute(n);
+        if (n <= 3) printf("\n");
+        printf("n=%2d: %9lld permutasyon, %9lld takas, 2n!-2 = %lld\n",
+               n, (long long)islenen, (long long)takas, (long long)(2 * fakt - 2));
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>6. satırı (ikinci takası) silin. \(n=3\) için hangi permütasyonlar tekrar eder, hangileri hiç üretilmez?</div>
+  </section>
+
+  <section>
+    <h2>C ile: permütasyonlarla Hamilton çevrimleri <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Analiz” slaytının devamı</p>
+    <div class="c-editor" data-ad="hamilton_perm.c" data-yukseklik="460">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Backtracking 2, yoğun çizgelerde Hamilton çevrimleri */
+#include <stdio.h>
+#include <stdint.h>
+#include <stdbool.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* Yoğun çizgelerde Hamilton çevrimi: permütasyonlarla geri izleme.
+   M[i][j] komşuluk matrisi; A[1..n] başta 1..n. Tüm çevrimler sayılır. */
+#define MAXN 16
+int32_t n, A[MAXN + 1];
+bool M[MAXN + 1][MAXN + 1];
+int64_t dugum, cevrim;
+
+void swap(int32_t i, int32_t j) { int32_t t = A[i]; A[i] = A[j]; A[j] = t; }
+
+void hamiltonian(int32_t m)                   /* A[m+1..n] yerleşti */
+{
+    dugum++;
+    if (m == 0) {                      /* process: A[1] -> n kenarı */
+        if (M[A[1]][n]) cevrim++;
+        return;
+    }
+    for (int j = m; j >= 1; j--)       /* üst sınır m, m-1 değil! */
+        if (M[A[m + 1]][A[j]]) {
+            swap(m, j);
+            hamiltonian(m - 1);
+            swap(m, j);
+        }
+}
+
+int main(void)
+{
+    int32_t yuzde;                         /* kenar olasılığı (%) */
+    uint64_t s = 12345;           /* basit sözde rastgele üreteç */
+    if (scanf("%d %d", &n, &yuzde) != 2 || n < 2 || n > MAXN) return 1;
+    double t0 = simdi_us();
+    for (int i = 1; i <= n; i++)
+        for (int j = 1; j <= n; j++) {
+            s = s * 1103515245 + 12345;
+            M[i][j] = (i != j) && (int32_t)((s >> 16) % 100) < yuzde;
+        }
+    for (int i = 1; i <= n; i++) A[i] = i;
+    hamiltonian(n - 1);
+    int64_t f = 1;
+    for (int i = 2; i < n; i++) f *= i;
+    printf("n=%d, kenar olasiligi %%%d\n", n, yuzde);
+    printf("Hamilton cevrimi sayisi : %lld\n", (long long)cevrim);
+    printf("arama agaci dugum sayisi: %lld\n", (long long)dugum);
+    printf("(n-1)! = %lld\n", (long long)f);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">10 50</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span><code>11 100</code> (tam çizge: \(10!\) çevrim, budama yok) ve <code>12 30</code> (seyrek: budama çok etkili) girdilerini karşılaştırın. 5. satırda üst sınırı <code>m - 1</code> yapın: kaç çevrim kaybolur?</div>
+  </section>
+
+  <section>
+    <h2>C ile: sade geri izleme vs. permütasyon <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Çalışma sürelerinin karşılaştırılması” slaytının devamı</p>
+    <div class="c-editor" data-ad="vezir_karsilastir.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Kaynak: Parberry, Lecture Notes — Backtracking 2, barışçıl vezirler */
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* "Sade" (vanilla) geri izleme: n'li dizgiler, her adayı önceki
+   sütunlarla tek tek karşılaştır (O(n) denetim). "perm": takaslı
+   permütasyon + b[], d[] dizileri (O(1) denetim). */
+#define MAXN 16
+int32_t n, A[MAXN + 1];
+char b[2 * MAXN + 1], d[2 * MAXN + 1];
+int64_t say;
+
+void sade(int32_t m)
+{
+    if (m > n) { say++; return; }
+    for (int r = 1; r <= n; r++) {
+        int32_t ok = 1;
+        for (int c = 1; c < m && ok; c++)
+            if (A[c] == r || abs(A[c] - r) == m - c) ok = 0;
+        if (ok) { A[m] = r; sade(m + 1); }
+    }
+}
+
+void perm(int32_t m)
+{
+    if (m == 0) { say++; return; }
+    for (int i = m; i >= 1; i--)
+        if (b[A[i] + m] && d[A[i] - m + n]) {
+            int32_t t = A[m]; A[m] = A[i]; A[i] = t;
+            b[A[m] + m] = d[A[m] - m + n] = 0;
+            perm(m - 1);
+            b[A[m] + m] = d[A[m] - m + n] = 1;
+            t = A[m]; A[m] = A[i]; A[i] = t;
+        }
+}
+
+int main(void)
+{
+    double t_bas = simdi_us();
+    printf(" n    cozum   sade(us)  perm(us)  oran\n");
+    for (n = 8; n <= 13; n++) {
+        double t0 = simdi_us();
+        say = 0; sade(1);
+        double t1 = simdi_us() - t0;
+        int64_t s1 = say;
+        for (int i = 1; i <= n; i++) A[i] = i;
+        for (int i = 0; i <= 2 * n; i++) b[i] = d[i] = 1;
+        t0 = simdi_us();
+        say = 0; perm(n);
+        double t2 = simdi_us() - t0;
+        printf("%2d %8lld %9.0f %9.0f %5.2f%s\n", n, (long long)say, t1, t2,
+               t2 > 0 ? t1 / t2 : 0.0, s1 == say ? "" : " HATA");
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t_bas);
+    return 0;
+}
+</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Bugünkü bir işlemcide \(n=13\), 1992'deki Sparc 2'ye göre kaç kat hızlı? Oran sütunu notlardaki gibi \(n\) ile büyüyor mu? (Ölçüm süreleri çalıştırmadan çalıştırmaya biraz oynar.)</div>
+  </section>
+
+
+
+  <section>
+    <h2>Çözümlü Örnekler <span class="etiket poa">POA 10.2</span></h2>
+    <h3>10.2 Permütasyonlar (Permutations)</h3>
+    <p>\(n\) nesnenin tüm permütasyonlarını kapsamlı olarak üretme problemini düşünün. \(A[1:n]\)'nin \(n\) farklı değer içerdiğini varsayın. Aşağıdaki algoritma \(A[1:n]\)'nin tüm permütasyonlarını şu anlamda üretir: <span class="yordam">PERMUTE</span>\((n)\) çağrısı, <span class="yordam">PROCESS</span>\((A)\) yordamının, \(A[1:n]\) içeriğinin her permütasyonunu içerecek biçimde bir kez çağrılmasıyla sonuçlanır.</p>
+    <pre class="yalanci-kod"><code class="nohighlight">   PERMUTE(n)
+1  if n == 1 then PROCESS(A)
+2  else B = A
+3      PERMUTE(n − 1)
+4      for i = 1 to n − 1
+5          A[n] ile A[1]'i takasla
+6          PERMUTE(n − 1)
+7      A = B'nin bir yer sağa dönel (cyclic) kaydırılmışı</code></pre>
+  </section>
+
+  <section class="sik">
+    <h3>POA Problem 486 <span class="etiket poa">POA 10.2</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 486</span>Bu algoritmanın <span class="yordam">PROCESS</span>\((A)\)'yı, \(A\) \(n\) girdinin her permütasyonunu içerecek biçimde tam bir kez çağırdığını kanıtlayın.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+      <p>7. satır gereği <span class="yordam">PERMUTE</span>\((k)\), \(A[1:k]=(a_1,\dots,a_k)\)'yı \((a_k,a_1,\dots,a_{k-1})\)'e çevirerek biter ve \(A[k+1:n]\)'ya dokunmaz. Başta \(A[1:n]=(x_1,\dots,x_n)\) olsun.</p>
+      <p><strong>Değişmez:</strong> Döngüdeki \(t\). (\(t=0,\dots,n-1\); \(t=0\): 3. satır) <span class="yordam">PERMUTE</span>\((n-1)\) çağrısından hemen önce
+      \[ A[n]=x_{n-t},\qquad A[1:n-1]=(x_{n-t+1},\dots,x_n,\,x_1,\dots,x_{n-t-1}). \]
+      \(t\)'den \(t+1\)'e: çağrı \(A[1:n-1]\)'i bir sağa kaydırır: \((x_{n-t-1},x_{n-t+1},\dots,x_n,x_1,\dots,x_{n-t-2})\); 5. satır \(A[1]\) ile \(A[n]=x_{n-t}\)'yi takaslar ve değişmez \(t+1\) için sağlanır.</p>
+      <p>Böylece \(A[n]\) sırasıyla \(x_n,x_{n-1},\dots,x_1\) değerlerini alır (hepsi farklı); her biri için tümevarımla geri kalanların tüm permütasyonları bir kez işlenir. \(\blacksquare\)</p>
+    </div>
+  </section>
+
+  <section>
+    <h3>POA Problem 487 <span class="etiket poa">POA 10.2</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 487</span>Bu algoritmanın çalışma süresi nedir?</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu (POA)</span>Yineleme bağıntınızı nasıl seçtiğinize çok dikkat edin. Bariz seçim çözülmesi oldukça zor bir yineleme verir. Doğru seçim ise işi kolaylaştırır.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm (POA)</span>
+      <p>\(T(n)\), <span class="yordam">PERMUTE</span>\((n)\)'nin çalışma süresi olsun. Diğer tüm satırlardaki iş \(O(n)\) zamanda yapılabilir <span class="kucuk">(Errata ile düzeltilmiştir: kitapta “6. satır \(O(n)\) zamanda yapılabilir” yazıyordu)</span>. Dolayısıyla bazı \(c,d\in\N\) için \(T(1)=c\) ve \(n\ge2\) için \(T(n)=nT(n-1)+d(n-1)\). Her \(n\ge1\) için \(T(n)=(c+d)n!-d\) olduğunu iddia ediyoruz.</p>
+    </div>
+  </section>
+
+  <section class="sik">
+    <h3>POA Problem 487 — Çözüm (devam) <span class="etiket poa">POA 10.2</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (POA, devam)</span>
+      <p>İspat \(n\) üzerinde tümevarımla yapılır. İddia \(n=1\) için kesinlikle doğrudur, çünkü \(T(1)=c\) ve \((c+d)1!-d=c\). Şimdi hipotezin \(n\) için doğru olduğunu varsayalım. O hâlde</p>
+      \[\begin{aligned}
+      T(n+1) &amp;= (n+1)T(n)+dn \\
+      &amp;= (n+1)((c+d)n!-d)+dn \\
+      &amp;= (c+d)(n+1)!-d.
+      \end{aligned}\]
+      <p>Dolayısıyla çalışma süresi \(O(n!)\)'dir; bu, permütasyon sayısında <strong>doğrusaldır</strong>.</p>
+    </div>
+    <div class="kutu uyari fragment"><span class="kutu-baslik">Errata notu ve açıklama <span class="etiket ek">Ek</span></span>Yinelemede “\(+dn\)” yerine “\(+d(n-1)\)” kuyruğu, çözümü çok basitleştirdiği için kullanılmıştır. Bariz “\(+dn\)” seçilirse \(T(n)/n!\) için \(\frac{T(n)}{n!}=\frac{T(n-1)}{(n-1)!}+\frac{d}{(n-1)!}\) çıkar, yani \(T(n)=n!\big(c+d\sum_{j=1}^{n-1}\frac1{j!}\big)\): kapalı biçimi olmayan bir kısmi \(e\) serisi. Üst sınır için bu bir kayıp değildir: \(n\ge2\) iken \(dn\le 2d(n-1)\), yani \(d\) yerine \(2d\) almak yeter.</div>
+  </section>
+
+  <section>
+    <h3>POA Problem 488 <span class="etiket poa">POA 10.2</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 488</span>7. satırın etkisinin \(A[2:n]\)'nin dönel kaydırılmasıyla aynı olduğunu gösterin. Bu gözlemi \(B\) dizisine olan gereksinimi ortadan kaldırmak için kullanın. Bu, algoritmanın çalışma süresini etkiler mi?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+      <p>Problem 486'daki değişmezde \(t=n-1\) çağrısı da bittikten sonra (ve son kaydırmadan sonra) \(A=(x_n,\,x_2,x_3,\dots,x_{n-1},\,x_1)\) olur (ör. \(n=5\): \(5\,2\,3\,4\,1\)). 7. satırdan sonra ise \(A=(x_n,x_1,x_2,\dots,x_{n-1})\) olmalıdır. \(A[1]=x_n\) zaten doğrudur; \(A[2:n]=(x_2,\dots,x_{n-1},x_1)\)'i <strong>bir yer sağa</strong> dönel kaydırmak \((x_1,x_2,\dots,x_{n-1})\)'i verir. ✓</p>
+      <p>Dolayısıyla 2. satır silinir ve 7. satır “\(A[2:n]\)'yi bir yer sağa dönel kaydır” olur. Kaydırma \(O(n)\) sürdüğünden yinelemedeki “diğer satırların \(O(n)\) işi” değişmez: süre yine \(O(n!)\). Kazanç <strong>bellektedir</strong>: özyineleme derinliği boyunca \(B\) kopyalarının \(\Theta(n^2)\) yeri kalkar.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Problem 486–488: denetim <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="p486_kaydirma.c" data-yukseklik="480">
+<script type="text/x-c">
+/* Kaynak: POA Problem 486–488 */
+#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* POA 486-488: permute(n): B := A; permute(n-1); n-1 kez
+   { A[n] <-> A[1] takası; permute(n-1) }; A := B'nin bir sağa
+   dönel kaydırılmışı. Her permütasyonun tam bir kez işlendiği
+   bir "görüldü" tablosu ile denetlenir. */
+#define MAXN 9
+int32_t A[MAXN + 1], N;
+int64_t islenen, tekrar;
+char gorulen[1000000000 / 1000];       /* n <= 9 için 9! kod yeter */
+
+int64_t kod(void)                         /* permütasyonun sırası (Lehmer) */
+{
+    int64_t c = 0;
+    for (int i = 1; i <= N; i++) {
+        int32_t kucuk = 0;
+        for (int j = i + 1; j <= N; j++) kucuk += A[j] < A[i];
+        c = c * (N - i + 1) + kucuk;
+    }
+    return c;
+}
+
+void permute(int32_t n)
+{
+    if (n == 1) {
+        int64_t c = kod();
+        if (gorulen[c]) tekrar++;
+        gorulen[c] = 1; islenen++;
+        if (N == 3) printf("%d%d%d ", A[1], A[2], A[3]);
+        return;
+    }
+    int32_t B[MAXN + 1];
+    memcpy(B, A, sizeof A);            /* 2. satır: B := A */
+    permute(n - 1);
+    for (int i = 1; i <= n - 1; i++) {
+        int32_t t = A[n]; A[n] = A[1]; A[1] = t;
+        permute(n - 1);
+    }
+    for (int i = 1; i <= MAXN; i++)    /* 7. satır: B'yi sağa kaydır */
+        A[i] = B[i];
+    for (int i = n; i >= 2; i--) A[i] = B[i - 1];
+    A[1] = B[n];
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    for (N = 1; N <= MAXN; N++) {
+        memset(gorulen, 0, sizeof gorulen);
+        for (int i = 1; i <= N; i++) A[i] = i;
+        islenen = tekrar = 0;
+        permute(N);
+        if (N == 3) printf("\n");
+        printf("n=%d: %6lld islendi, %lld tekrar\n", N, (long long)islenen, (long long)tekrar);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>7. satırı Problem 488'deki gibi (\(B\)'siz) yeniden yazın: yalnız \(A[2:n]\)'yi sağa kaydırın. Tekrar sayısı yine 0 mı?</div>
+  </section>
+
+  <section>
+    <h2>İkinci bir permütasyon algoritması <span class="etiket poa">POA 10.2</span></h2>
+    <p>Tüm permütasyonları üreten şu algoritmayı düşünün. \(A[1:n]\)'deki herhangi \(n\) farklı değerin tüm permütasyonlarını üretmek için <span class="yordam">PERMUTE</span>\((1)\)'i çağırın.</p>
+    <pre class="yalanci-kod"><code class="nohighlight">   PERMUTE(i)
+1  if i == n then PROCESS(A)
+2  else PERMUTE(i + 1)
+3      for j = i + 1 to n
+4          A[i] ile A[j]'yi takasla
+5          PERMUTE(i + 1)
+6          A[i] ile A[j]'yi takasla</code></pre>
+    <p class="kucuk">(Errata ile düzeltilmiştir: kitaptaki satır numaraları karışıktı; satırlar ardışık numaralandırılmıştır.)</p>
+  </section>
+
+  <section class="sik">
+    <h3>POA Problem 489 <span class="etiket poa">POA 10.2</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 489</span>Bu algoritmanın doğruluğunu kanıtlayın.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu (POA)</span>\(1\le i\le n\) için \(A[i]=i\) olduğunu varsayın ve <span class="yordam">PROCESS</span>\((A)\) yordamının \(A\)'nın içeriğini yazdırdığını düşünün. Ne ürettiğini görmek için algoritmayı \(n=1,2,3,4\) için elle izleyin. Bu, nasıl çalıştığı, tümevarım hipotezinizin ne olması gerektiği ve ispatınızın temel yapısının nasıl görünmesi gerektiği konusunda size bir sezgi verecektir.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>
+      <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+      <p><strong>Hipotez</strong> (\(n-i\) üzerinde tümevarım): <span class="yordam">PERMUTE</span>\((i)\), \(A[1:i-1]\) sabitken \(A[i:n]\)'nin tüm permütasyonlarını birer kez işler ve \(A\)'yı <strong>başladığı hâlde bırakır</strong>. \(i=n\): tek permütasyon. Adım: hipotez gereği her <span class="yordam">PERMUTE</span>\((i+1)\) \(A\)'yı değiştirmez; 6. satır 4. satırı geri alır. Böylece \(A[i]\), sırasıyla \(A[i],A[i+1],\dots,A[n]\)'nin <em>özgün</em> değerlerini alır (hepsi farklı) ve her biri için kalanların tüm permütasyonları işlenir. \(\blacksquare\)</p>
+    </div>
+  </section>
+
+  <section class="sik">
+    <h3>POA Problem 490 <span class="etiket poa">POA 10.2</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 490</span>Bu algoritma \(n\)'nin fonksiyonu olarak kaç takas yapar? Çalışma süresi nedir?</div>
+    <div class="iki-sutun genis-sag">
+      <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+        <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+        <p>\(k=n-i+1\) eleman için \(S(k)\) takas: \(S(1)=0\), \(S(k)=kS(k-1)+2(k-1)\) — ders notlarındaki yinelemenin aynısı. Tümevarımla <strong>tam olarak</strong> \(S(n)=2n!-2\):</p>
+        \[ (k+1)(2k!-2)+2k=2(k+1)!-2. \]
+        <p>Çağrı sayısı \(\sum_{k}n!/k!\le e\,n!\), dolayısıyla süre \(O(n!)\): optimal.</p>
+      </div>
+      <div class="c-editor" data-ad="p489_takas.c" data-yukseklik="390">
+<script type="text/x-c">
+/* Kaynak: POA Problem 489–490 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* POA 489-490: permute(i): A[i..n]'nin tüm permütasyonları.
+   (Errata: satırlar ardışık numaralandırılmıştır.) */
+int32_t A[16], n;
+int64_t takas, islenen;
+
+void swap(int32_t i, int32_t j) { int32_t t = A[i]; A[i] = A[j]; A[j] = t; takas++; }
+
+void permute(int32_t i)
+{
+    if (i == n) {                      /* 1. satır */
+        islenen++;
+        if (n <= 4) {
+            for (int k = 1; k <= n; k++) printf("%d", A[k]);
+            printf(islenen % 12 == 0 ? "\n" : " ");
+        }
+        return;
+    }
+    permute(i + 1);                    /* 2. satır */
+    for (int j = i + 1; j <= n; j++) { /* 3. satır */
+        swap(i, j);                    /* 4. satır */
+        permute(i + 1);                /* 5. satır */
+        swap(i, j);                    /* 6. satır */
+    }
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    int64_t f = 1;
+    for (n = 1; n <= 11; n++) {
+        f *= n;
+        for (int k = 1; k <= n; k++) A[k] = k;
+        takas = islenen = 0;
+        permute(1);
+        if (n <= 3) printf("\n");
+        printf("n=%2d: %8lld perm., %8lld takas (2n!-2 = %lld)\n",
+               n, (long long)islenen, (long long)takas, (long long)(2 * f - 2));
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Heap algoritması <span class="etiket poa">POA 10.2</span></h2>
+    <p>Aşağıdaki, permütasyonlar için <strong>en az değişimli</strong> bir algoritmadır: üretilen her permütasyon bir öncekinden yalnızca <strong>iki değerin takasıyla</strong> farklıdır. <strong>Heap algoritması</strong> olarak bilinir (Heap [35]).</p>
+    <div class="iki-sutun">
+      <pre class="yalanci-kod"><code class="nohighlight">   PERMUTE(n)
+1  for i = 1 to n
+       A[i] = i
+2  if n tek ise
+3      ODD-PERMUTE(n)
+4  else EVEN-PERMUTE(n)
+
+   ODD-PERMUTE(n)
+5  if n == 1 then PROCESS(A)
+6  else EVEN-PERMUTE(n − 1)
+7      for i = 1 to n − 1
+8          A[1] ile A[n]'yi takasla
+9          EVEN-PERMUTE(n − 1)</code></pre>
+      <pre class="yalanci-kod"><code class="nohighlight">    EVEN-PERMUTE(n)
+10  if n == 1 then PROCESS(A)
+11  else ODD-PERMUTE(n − 1)
+12      for i = 1 to n − 1
+13          A[i] ile A[n]'yi takasla
+14          ODD-PERMUTE(n − 1)</code></pre>
+    </div>
+  </section>
+
+  <section>
+    <h3>POA Problem 491 <span class="etiket poa">POA 10.2</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 491</span>Algoritmanın doğru olduğunu, yani tüm permütasyonları en az değişimli sırada ürettiğini gösterin.</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu (POA)</span>
+      <p>Problem 489'un ipucuna bakın. Tümevarım hipoteziniz aşağı yukarı şöyle olmalı:</p>
+      <p>\(n\) çift iken <span class="yordam">EVEN-PERMUTE</span>\((n)\) çağrısı</p>
+      <ul>
+        <li>\(A[1:n]\)'deki değerlerin tüm permütasyonlarını işler ve</li>
+        <li>\(A\)'daki girdileri öyle bir sırada permüte edilmiş bırakır ki, bu permütasyon \(n-1\) kez tekrarlanırsa \(A[1]\)'i 1'den \(n\)'ye kadar tüm olası değerlerden geçirir. Bu permütasyonu belirlemek ve tanımlamak işin zor kısmıdır.</li>
+      </ul>
+      <p>\(n\) tek iken <span class="yordam">ODD-PERMUTE</span>\((n)\) çağrısı</p>
+      <ul>
+        <li>\(A[1:n]\)'deki değerlerin tüm permütasyonlarını işler ve</li>
+        <li>ilk ve son girdileri takaslanmış olarak biter.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sik">
+    <h3>POA Problem 491 — Çözüm (1/2) <span class="etiket poa">POA 10.2</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm</span>
+      <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır. Başta \(A[1:m]=(x_1,\dots,x_m)\).</p>
+      <p><strong>Ortak tümevarım hipotezi</strong> (\(m\) üzerinde): her iki yordam da \(A[1:m]\)'nin tüm permütasyonlarını, ardışıkları tek takasla farklı olacak biçimde işler, \(A[m+1:n]\)'ya dokunmaz ve <em>net etkisi</em> şudur:</p>
+      <ul>
+        <li>\(m\) tek (\(m\ge3\)): <span class="yordam">ODD-PERMUTE</span>\((m)\) → \((x_m,x_2,\dots,x_{m-1},x_1)\) (ilk ve son takaslı);</li>
+        <li>\(m\) çift (\(m\ge4\)): <span class="yordam">EVEN-PERMUTE</span>\((m)\) → \(\rho_m=(x_{m-2},x_{m-1},x_2,x_3,\dots,x_{m-3},x_m,x_1)\); \(\rho_2=(x_2,x_1)\).</li>
+      </ul>
+      <p><strong>Tek \(m\), \(k=m-1\):</strong> bir tur = “<span class="yordam">EVEN-PERMUTE</span>\((k)\) sonra \(A[1]\leftrightarrow A[m]\)” = \(\sigma\). \(\rho_k\) formülüyle, \(\sigma\)'nın konumlar üzerindeki etkisi <strong>tek bir \(m\)-çevrimdir</strong>: \(m\to1\to k\to k-1\to2\to3\to\dots\to k-2\to m\). Dolayısıyla \(A[m]\)'ye gelen \(m\) değer farklıdır ve her biri için \(A[1:k]\)'nın tüm permütasyonları işlenir. Net etki: \(\rho;(\tau;\rho)^{m-1}=\sigma^{m-1};\rho=\sigma^{-1};\rho=\tau\) (\(\tau\): ilk–son takası). ✓</p>
+    </div>
+  </section>
+
+  <section class="sik">
+    <h3>POA Problem 491 — Çözüm (2/2) <span class="etiket poa">POA 10.2</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu cozum"><span class="kutu-baslik">Çözüm (devam)</span>
+      <p><strong>Çift \(m\):</strong> her <span class="yordam">ODD-PERMUTE</span>\((m-1)\) yalnızca \(A[1]\) ile \(A[m-1]\)'i takaslar. \(2\le j\le m-2\) konumuna 13. satırdaki \(j\). tura kadar dokunulmaz, o tur \(A[m]\)'ye \(x_j\)'yi getirir. \((A[1],A[m-1])\) çifti ise her turdan sonra \((x_1,x_m)\) ile \((x_m,x_1)\) arasında gidip gelir. İzlersek \(A[m]\) sırasıyla
+      \[ x_m,\ x_{m-1},\ x_2,\ x_3,\ \dots,\ x_{m-2},\ x_1 \]
+      değerlerini alır: hepsi farklı. Son durum \(\rho_m\)'dir (ör. \(m=4\): 2341, \(m=6\): 452361).</p>
+      <p><strong>En az değişim:</strong> iki ardışık işleme arasında ya aynı özyinelemeli çağrının içinde (hipotez) ya da döngüdeki <strong>tek</strong> bir takas vardır. \(\blacksquare\)</p>
+    </div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucunun permütasyonu</span>Çift \(n\) için aranan permütasyon \(\rho_n\)'dir: konumlar üzerinde tek bir \(n\)-çevrimdir (\(1\to n\to n-1\to2\to3\to\dots\to n-2\to1\)); bu yüzden \(n-1\) kez tekrarlanınca \(A[1]\) tüm değerlerden geçer. Bir sonraki programın “son” sütunu \(\rho_4=2341\) ve \(\rho_6=452361\)'i gösterir.</div>
+  </section>
+
+  <section class="sik">
+    <h3>POA Problem 492 <span class="etiket poa">POA 10.2</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 492</span>Heap algoritmasının en az sayıda takas (yani \(n!-1\) takas) kullandığını gösterin. Çalışma süresi nedir?</div>
+    <div class="iki-sutun genis-sag">
+      <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+        <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+        <p>\(S(1)=0\), \(S(m)=mS(m-1)+(m-1)\) ⇒ \(S(m)=m!-1\) (tümevarım: \(m((m-1)!-1)+m-1=m!-1\)).</p>
+        <p><strong>Alt sınır:</strong> \(n!\) farklı permütasyon arasında \(n!-1\) geçiş vardır ve her geçiş en az bir takas ister. Yani \(n!-1\) en azdır.</p>
+        <p>Süre: \(O(n!)\) (çağrı sayısı \(\le e\,n!\)).</p>
+      </div>
+      <div class="c-editor" data-ad="p491_heap.c" data-yukseklik="390">
+<script type="text/x-c">
+/* Kaynak: POA Problem 491–492 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* POA 491-492: Heap algoritması (odd_permute / even_permute). */
+int32_t A[16], onceki[16], n;
+int64_t takas, islenen, hata;
+
+void swap(int32_t i, int32_t j) { int32_t t = A[i]; A[i] = A[j]; A[j] = t; takas++; }
+
+void process(void)
+{
+    if (islenen > 0) {                 /* öncekinden tam 2 konum farklı mı */
+        int32_t fark = 0;
+        for (int i = 1; i <= n; i++) fark += A[i] != onceki[i];
+        if (fark != 2) hata++;
+    }
+    for (int i = 1; i <= n; i++) onceki[i] = A[i];
+    if (++islenen <= 24 && n == 4) {
+        for (int i = 1; i <= n; i++) printf("%d", A[i]);
+        printf(islenen % 12 == 0 ? "\n" : " ");
+    }
+}
+
+void even_permute(int32_t m);
+void odd_permute(int32_t m)
+{
+    if (m == 1) { process(); return; }
+    even_permute(m - 1);
+    for (int i = 1; i <= m - 1; i++) { swap(1, m); even_permute(m - 1); }
+}
+
+void even_permute(int32_t m)
+{
+    if (m == 1) { process(); return; }
+    odd_permute(m - 1);
+    for (int i = 1; i <= m - 1; i++) { swap(i, m); odd_permute(m - 1); }
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    int64_t f = 1;
+    for (n = 1; n <= 11; n++) {
+        f *= n;
+        for (int i = 1; i <= n; i++) A[i] = i;
+        takas = islenen = hata = 0;
+        if (n % 2) odd_permute(n); else even_permute(n);
+        printf("n=%2d: %8lld perm, takas=n!-1? %s, hata %lld",
+               n, (long long)islenen, takas == f - 1 ? "evet" : "HAYIR", (long long)hata);
+        if (n <= 6) printf(", son:");
+        for (int i = 1; i <= n && n <= 6; i++) printf(" %d", A[i]);
+        printf("\n");
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Doğruluk <span class="etiket ek">Ek</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Tahtada: \(1\,3\,5\,4\,2\)'den sonra ne gelir?” slaytının devamı</p>
+    <div class="kutu teorem"><span class="kutu-baslik">Önerme</span>\(a\) son permütasyon değilse <span class="yordam">NEXT-PERMUTATION</span>, \(a\)'dan sözlük sırasında büyük olan permütasyonların <strong>en küçüğünü</strong> üretir.</div>
+    <div class="kutu ispat fragment"><span class="kutu-baslik">İspat</span>
+      <p>\(b\succ a\) olsun ve \(b\)'nin \(a\)'dan ayrıldığı ilk konum \(i\) olsun (\(b_i&gt;a_i\)). \(i&gt;j\) olamaz: \(a[i:n]\) azalandır, yani o sonekin en büyük düzenidir ve aynı elemanlarla daha büyük bir sonek yoktur. Demek ki \(i\le j\), ve en küçük \(b\) için \(i=j\) seçilmelidir (önek \(a[1:j-1]\) korunur).</p>
+      <p>\(b_j\), \(a[j+1:n]\)'deki \(a_j\)'den büyük elemanların en küçüğü olmalıdır: L3 tam bunu seçer (sonek azalan olduğundan en sağdaki büyük eleman en küçüğüdür). Kalan elemanlar en küçük düzende, yani artan sırada dizilmelidir: L4. \(\blacksquare\)</p>
+    </div>
+    <p class="fragment kucuk">Karşılaştırmalar \(\ge\) ile yapıldığından ispat yinelenen elemanlarda da geçerlidir: çoklu kümenin her farklı düzeni tam bir kez çıkar.</p>
+  </section>
+
+  <section>
+    <h2>Tüm \(n=4\) permütasyonları ve \(j\) <span class="etiket ek">Ek</span></h2>
+    <table class="dp-tablo" style="font-size:0.6em">
+      <tr><th>#</th><th>\(a\)</th><th>\(j\)</th><th>#</th><th>\(a\)</th><th>\(j\)</th><th>#</th><th>\(a\)</th><th>\(j\)</th><th>#</th><th>\(a\)</th><th>\(j\)</th></tr>
+      <tr><td>0</td><td>1234</td><td>3</td><td>6</td><td>2134</td><td>3</td><td>12</td><td>3124</td><td>3</td><td>18</td><td>4123</td><td>3</td></tr>
+      <tr><td>1</td><td>1243</td><td>2</td><td>7</td><td>2143</td><td>2</td><td>13</td><td>3142</td><td>2</td><td>19</td><td>4132</td><td>2</td></tr>
+      <tr><td>2</td><td>1324</td><td>3</td><td>8</td><td>2314</td><td>3</td><td>14</td><td>3214</td><td>3</td><td>20</td><td>4213</td><td>3</td></tr>
+      <tr><td>3</td><td>1342</td><td>2</td><td>9</td><td>2341</td><td>2</td><td>15</td><td>3241</td><td>2</td><td>21</td><td>4231</td><td>2</td></tr>
+      <tr><td>4</td><td>1423</td><td>3</td><td>10</td><td>2413</td><td>3</td><td>16</td><td>3412</td><td>3</td><td>22</td><td>4312</td><td>3</td></tr>
+      <tr><td>5</td><td>1432</td><td class="vurgu">1</td><td>11</td><td>2431</td><td class="vurgu">1</td><td>17</td><td>3421</td><td class="vurgu">1</td><td>23</td><td>4321</td><td>—</td></tr>
+    </table>
+    <ul>
+      <li class="fragment">\(j=3\) (sonek uzunluğu 1) 12 kez, \(j=2\) 8 kez, \(j=1\) 3 kez: \(n-j\ge k\) olan permütasyon sayısı, son \(k\) elemanı azalan olanların sayısıdır, yani \(n!/k!\).</li>
+      <li class="fragment">Çoğu adımda yalnızca son iki eleman değişir; büyük “sıçramalar” (\(j=1\)) seyrektir. Bu, sabit amortize maliyetin sezgisidir.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Analiz: amortize \(O(1)\) <span class="etiket ek">Ek</span></h2>
+    <p>L2'deki döngü, bir permütasyonda azalan sonekin uzunluğu \(-1\) kez döner. Tüm permütasyonlar üzerinden toplam:</p>
+    \[ \sum_{k=2}^{n}\#\{a:\ a[n-k+1:n]\text{ azalan}\}=\sum_{k=2}^{n}\frac{n!}{k!}\;&lt;\;n!\,(e-2). \]
+    <ul>
+      <li class="fragment">Yani permütasyon başına ortalama \(&lt;e-2\approx0{,}718\) L2 adımı. L3 ve L4 de en çok sonek uzunluğu kadar iş yapar: toplam iş \(O(n!)\), permütasyon başına <strong>amortize \(O(1)\)</strong>.</li>
+      <li class="fragment">En kötü tek çağrı \(\Theta(n)\)'dir (\(1\,n\,n{-}1\dots2\to2\,1\,3\dots n\)).</li>
+      <li class="fragment">Karşılaştırma: <span class="yordam">PERMUTE</span> (POA 10.2) de toplamda \(O(n!)\)'dir ama her yaprakta \(O(n)\) kopyalama/kaydırma yapar; takas yöntemi ve Heap algoritması ardışık permütasyonlar arasında tek takas yapar.</li>
+    </ul>
+    <p class="fragment kucuk">Program, \(n=10\)'da L2 + L3 adımlarının permütasyon başına ortalamasını ölçer (\(\approx1{,}08\)).</p>
+  </section>
+
+  <section>
+    <h2>C ile: <span class="yordam">NEXT-PERMUTATION</span> <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Yinelenen elemanlar (çoklu kümeler) Knuth 7.2.1.2” slaytının devamı</p>
+    <div class="c-editor" data-ad="next_permutation.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Kaynak: D. E. Knuth, TAOCP Cilt 4A, §7.2.1.2, Algoritma L (sozluk sirasinda permutasyonlar) */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* NEXT-PERMUTATION: a[1..n]'yi sozluk sirasindaki bir sonraki
+   permutasyona cevirir; son permutasyonsa 0 dondurur.
+   Yinelenen degerler (coklu kume) de dogru islenir. */
+#define NMAX 20
+int32_t n, a[NMAX + 1];
+int64_t adim = 0;                          /* L2 + L3 tarama adimlari */
+
+int32_t next_permutation(void)
+{
+    int32_t j = n - 1;                     /* L2: a[j] < a[j+1], en buyuk j */
+    while (j >= 1 && a[j] >= a[j + 1]) { j--; adim++; }
+    if (j == 0) return 0;
+    int32_t l = n;                         /* L3: a[j] < a[l], en buyuk l */
+    while (a[j] >= a[l]) { l--; adim++; }
+    int32_t g = a[j]; a[j] = a[l]; a[l] = g;
+    for (int k = j + 1, m = n; k < m; k++, m--) {   /* L4: ters cevir */
+        g = a[k]; a[k] = a[m]; a[m] = g;
+    }
+    return 1;
+}
+
+int main(void)
+{
+    if (scanf("%d", &n) != 1 || n < 1 || n > NMAX) return 1;
+    for (int i = 1; i <= n; i++)
+        if (scanf("%d", &a[i]) != 1) return 1;
+    double t0 = simdi_us();
+    for (int i = 2; i <= n; i++)       /* once artan siraya koy */
+        for (int k = i; k > 1 && a[k - 1] > a[k]; k--) {
+            int32_t g = a[k]; a[k] = a[k - 1]; a[k - 1] = g;
+        }
+    double bas = simdi_us();
+    int64_t sayi = 0;
+    do {
+        sayi++;
+        if (n <= 4) {
+            for (int i = 1; i <= n; i++) printf("%d ", a[i]);
+            printf("\n");
+        }
+    } while (next_permutation());
+    printf("permutasyon sayisi = %lld\n", (long long)sayi);
+    printf("tarama adimi / permutasyon = %.4f\n", (double)adim / (double)sayi);
+    printf("sure = %.1f mikrosaniye\n", simdi_us() - bas);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">10
+1 2 3 4 5 6 7 8 9 10</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span><code>4</code> ve <code>1 2 2 3</code> girin: 12 düzen yazılmalı. <code>4</code> ve <code>2 2 2 2</code> için kaç? \(n=11\) için süre, Geri İzleme 2'deki takaslı programınkiyle nasıl karşılaştırılır?</div>
+  </section>
+
+  <section>
+    <h2>Permütasyon algoritmaları: özet <span class="etiket ek">Ek</span></h2>
+    <table class="sol" style="font-size:0.6em">
+      <tr><th>Algoritma</th><th>Kaynak</th><th>Sıra</th><th>Ardışık iki permütasyon</th><th>Toplam</th><th>Çoklu küme</th></tr>
+      <tr><td><span class="yordam">PERMUTE</span> (kopyalı)</td><td>Parberry, POA 10.2</td><td>—</td><td>\(O(n)\) kopya/kaydırma</td><td>\(O(n!)\)·sabit</td><td>yineler</td></tr>
+      <tr class="fragment"><td>Takas yöntemi</td><td>Parberry, Geri İzleme 2</td><td>—</td><td>takas + geri takas</td><td>\(O(n!)\)</td><td>yineler</td></tr>
+      <tr class="fragment"><td>Heap algoritması</td><td>POA 10.2</td><td>—</td><td><strong>tek takas</strong></td><td>\(O(n!)\)</td><td>yineler</td></tr>
+      <tr class="fragment"><td><span class="yordam">NEXT-PERMUTATION</span></td><td>Knuth, Alg. L</td><td><strong>sözlük</strong></td><td>takas + sonek ters çevirme</td><td>\(O(n!)\) (amortize \(O(1)\))</td><td><strong>yinelemez</strong></td></tr>
+      <tr class="fragment"><td>Budamalı geri izleme</td><td>POA 10.5, \(n\)-vezir</td><td>sözlük (doğal)</td><td>—</td><td>budamaya bağlı</td><td>—</td></tr>
+    </table>
+    <p class="fragment">Seçim ölçütü: çıktı sıralı mı olmalı? Ardışık permütasyonlar arasındaki <strong>değişiklik</strong> mi önemli (Heap: işlemciyi az değişimle güncellemek)? <strong>Budama</strong> gerekiyor mu (geri izleme: önekler teker teker kurulduğu için budanabilir)?</p>
+  </section>
+
+  <section>
+    <h2>Sözlük sırasında budama: bloğu atlamak <span class="etiket ek">Ek</span></h2>
+    <p>Sözlük sırasında, aynı \(a[1:k]\) önekini paylaşan permütasyonlar <strong>ardışık bir blok</strong> oluşturur; bloğun sonuncusunda \(a[k+1:n]\) azalandır.</p>
+    <div class="iki-sutun genis-sol">
+      <pre class="yalanci-kod"><code class="nohighlight">SKIP-PREFIX(a, k)
+   // a[1 : k] öneki umutsuz: bloğu atla
+1  a[k + 1 : n]'yi azalan sıraya diz
+2  return NEXT-PERMUTATION(a, n)</code></pre>
+      <div>
+        <p class="fragment">Örnek: \(a=1\,3\,2\,4\) ve \(1\,3\) öneki kötü. Sonek azalan: \(1\,3\,4\,2\) (bloğun sonu). Sonraki: \(1\,4\,2\,3\): \(1\,3\,\ast\) bloğu atlandı.</p>
+        <p class="fragment">Böylece sözlük sıralı üretim de bir <strong>geri izlemeye</strong> dönüşür (Ödev 5). \(k\) küçükken bir atlama \((n-k)!\) permütasyonu birden eler.</p>
+      </div>
+    </div>
+    <p class="fragment kucuk">Takas yöntemi ve Heap algoritmasında bloklar ardışık değildir (ya da öneki değil soneki sabitler); bu tür bir atlama o yöntemlerde kolay değildir.</p>
+  </section>
+
+
+  <section>
+    <h2>Sıra numarası: Lehmer kodu <span class="etiket ek">Ek</span></h2>
+    <p>\(1,\dots,n\)'nin bir permütasyonunun sözlük sırasındaki 0-tabanlı sırası (rank):</p>
+    \[ \mathrm{RANK}(a)=\sum_{i=1}^{n} c_i\,(n-i)!,\qquad c_i=\#\{\,j&gt;i : a_j&lt;a_i\,\}. \]
+    <p class="fragment">\((c_1,\dots,c_n)\) <strong>Lehmer kodu</strong>dur; \(0\le c_i\le n-i\), yani sayının <strong>faktöriyel tabanda</strong> yazılışı.</p>
+    <div class="iki-sutun fragment">
+      <div class="kutu ornek"><span class="kutu-baslik">Örnek</span>\(a=3\,1\,4\,2\): \(c=(2,0,1,0)\) ⇒ \(2\cdot3!+0\cdot2!+1\cdot1!+0=13\). Tablodaki 13 numara ✓</div>
+      <div class="kutu ornek"><span class="kutu-baslik">Ters yön (UNRANK)</span>\(20=3\cdot3!+1\cdot2!+0\cdot1!+0\) ⇒ kalanlar \(\{1,2,3,4\}\)'ten 3. sıradaki (0-tabanlı) 4, \(\{1,2,3\}\)'ten 1. sıradaki 2, sonra 1, 3: \(4\,2\,1\,3\) ✓</div>
+    </div>
+    <p class="fragment kucuk">Kolay gerçekleştirme \(O(n^2)\); Fenwick ağacıyla \(O(n\lg n)\). Kullanım: bir permütasyonu tek bir tam sayıyla saklamak, rastgele permütasyon üretmek (rastgele \(r\in[0,n!)\) seç, UNRANK), aramayı parçalara bölüp paralel yürütmek.</p>
+  </section>
+
+  <section>
+    <h2>C ile: RANK ve UNRANK <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="rank_unrank.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Ek örnek (kitapta yok): permutasyonun sozluk sirasindaki sirasi (Lehmer kodu) ve tersi */
+#include <stdio.h>
+#include <stdint.h>
+#include <inttypes.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* RANK: a[1..n] (1..n'nin bir permutasyonu) icin 0-tabanli sira:
+   sira = Toplam_i (a[i]'den kucuk ve sagda kalan eleman sayisi) * (n-i)!
+   UNRANK: sirayi faktoriyel tabanda yazip permutasyonu geri kurar. */
+#define NMAX 20
+int64_t fakt[NMAX + 1];
+
+int64_t perm_rank(const int32_t *a, int32_t n)
+{
+    int64_t r = 0;
+    for (int i = 1; i <= n; i++) {
+        int64_t kucuk = 0;                 /* Lehmer kodunun i. hanesi */
+        for (int j = i + 1; j <= n; j++) if (a[j] < a[i]) kucuk++;
+        r += kucuk * fakt[n - i];
+    }
+    return r;
+}
+
+void perm_unrank(int64_t r, int32_t n, int32_t *a)
+{
+    int32_t kalan[NMAX + 1], m = n;        /* kalan[1..m] artan */
+    for (int i = 1; i <= n; i++) kalan[i] = i;
+    for (int i = 1; i <= n; i++) {
+        int64_t q = r / fakt[n - i];       /* hane: kalanlarin kacincisi */
+        r %= fakt[n - i];
+        a[i] = kalan[q + 1];
+        for (int k = (int32_t)q + 1; k < m; k++) kalan[k] = kalan[k + 1];
+        m--;
+    }
+}
+
+int main(void)
+{
+    int32_t n, a[NMAX + 1], b[NMAX + 1];
+    int64_t r;
+    fakt[0] = 1;
+    for (int i = 1; i <= NMAX; i++) fakt[i] = fakt[i - 1] * i;
+    if (scanf("%d", &n) != 1 || n < 1 || n > NMAX) return 1;
+    for (int i = 1; i <= n; i++)
+        if (scanf("%d", &a[i]) != 1 || a[i] < 1 || a[i] > n) return 1;
+    if (scanf("%" SCNd64, &r) != 1 || r < 0 || r >= fakt[n]) return 1;
+    double t0 = simdi_us();
+    printf("RANK(");
+    for (int i = 1; i <= n; i++) printf("%s%d", i > 1 ? " " : "", a[i]);
+    printf(") = %lld  (0-tabanli)\n", (long long)perm_rank(a, n));
+    perm_unrank(r, n, b);
+    printf("UNRANK(%lld) =", (long long)r);
+    for (int i = 1; i <= n; i++) printf(" %d", b[i]);
+    printf("\n");
+    printf("denetim: RANK(UNRANK(%lld)) = %lld\n", (long long)r,
+           (long long)perm_rank(b, n));
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">4
+3 1 4 2
+20</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>\(n=10\) için 1 000 000. permütasyon (0-tabanlı sıra 999 999) nedir? Bulduğunuzu <span class="yordam">NEXT-PERMUTATION</span> programıyla doğrulayabilir misiniz?</div>
+  </section>
+
+
+  <section>
+    <h2>Çözümlü Örnekler <span class="etiket poa">POA 10.5</span></h2>
+    <h3>10.5 Geri İzleme (Backtracking)</h3>
+    <p><strong>Geri izleme</strong>, kombinatoryal nesnenin özyinelemeli olarak kurulduğu ve özyineleme ağacının <strong>budandığı</strong> bir kapsamlı arama türüdür; yani nesnenin şimdiye dek kurulmuş parçası geçerli ya da en iyi bir çözüme götüremeyecekse özyinelemeli çağrılar yapılmaz. Örneğin 10.1'deki bit dizgisi üreten özyinelemeli algoritma, \(n\) uzunluğunda <strong>\(k\) ya da daha az</strong> 1 içeren tüm bit dizgilerini üreten bir geri izleme algoritmasına kolayca dönüştürülebilir. Kullanmak için <span class="yordam">BINARY</span>\((n, 0)\)'ı çağırın.</p>
+    <pre class="yalanci-kod"><code class="nohighlight">   BINARY(m, c)
+     // m uzunluğundaki tüm ikili dizgileri işle
+1  if m == 0 then PROCESS(C)
+2  else C[m] = 0; BINARY(m − 1, c)
+3      if c &lt; k then C[m] = 1; BINARY(m − 1, c + 1)</code></pre>
+    <p>Budamanın 3. satırda yapıldığına dikkat edin: \(C\)'ye zaten yeterince 1 konmuşsa, daha fazla 1 konmasını önlemek için özyineleme ağacı budanır.</p>
+  </section>
+
+  <section>
+    <h3>POA Problem 507 <span class="etiket poa">POA 10.5</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 507</span>Algoritmanın doğru olduğunu, yani <span class="yordam">BINARY</span>\((n, 0)\) çağrısının \(k\) ya da daha az bit içeren \(n\) uzunluğundaki tüm ikili dizgileri işlediğini gösterin.</div>
+    <div class="kutu ipucu"><span class="kutu-baslik">Yorum (POA 10.9)</span>Ayrıca bkz. Problem 474.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>
+      <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+      <p>\(m\) üzerinde tümevarım. <strong>Hipotez:</strong> \(c\le k\) iken <span class="yordam">BINARY</span>\((m, c)\), \(C[1:m]\)'nin en çok \(k-c\) tane 1 içeren her değeri için <span class="yordam">PROCESS</span>'i tam bir kez çağırır (\(C[m+1:n]\)'ye dokunmadan). \(m=0\): boş dizginin 0 tane 1'i vardır, \(0\le k-c\) ✓. Adım: en çok \(k-c\) tane 1 içeren dizgiler ya 0 ile biter (kalan \(m-1\) bit en çok \(k-c\) tane 1 içerir: 2. satır) ya da 1 ile biter (kalan en çok \(k-c-1\) tane 1: bu ancak \(c&lt;k\) iken mümkündür, 3. satır). \(c=k\) iken 1 ile biten geçerli dizgi yoktur, budama güvenlidir. \(\blacksquare\)</p>
+    </div>
+  </section>
+
+  <section class="sik">
+    <h3>POA Problem 508 <span class="etiket poa">POA 10.5</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 508</span>\(C\) dizisine kaç atama yapılır (yani 2. ve 3. satırlar ne sıklıkla çalışır)? Buradan yordamın çalışma süresini çıkarın. Asimptotik olarak optimal mi?</div>
+    <p class="kucuk"><strong>Yorum (POA 10.9):</strong> Ayrıca bkz. Problem 475.</p>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>
+      <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+      <p>\(B(L,k)=\sum_{j=0}^{\min(k,L)}\binom Lj\) olsun (\(L\) bitlik, en çok \(k\) tane 1 içeren dizgi sayısı). Derinlik \(L\)'deki her düğüm, en çok \(k\) tane 1 içeren \(L\) bitlik bir son ek demektir ve hiçbiri çıkmaz sokak değildir (sıfırlarla tamamlanabilir). Atama sayısı:
+      \[ \sum_{L=1}^{n}B(L,k). \]
+      Süre bunun büyük-O'sudur. <strong>Optimal değildir:</strong> örneğin \(k=1\) için \(n+1\) dizgiye karşılık \(\sum_{L=1}^{n}(L+1)=n(n+3)/2\) atama (dizgi başına \(\Theta(n)\)); \(k=0\) için tek dizgi için \(n\) atama. \(k\) sabitken oran \(\Theta(n/k)\) olur. Buna karşın \(k=n\) iken \(2^{n+1}-2\) atama ile optimaldir.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Problem 507–508: sayısal denetim <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="p507_kbir.c" data-yukseklik="400">
+<script type="text/x-c">
+/* Kaynak: POA Problem 507–508 */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* POA 507-508: en çok k tane 1 içeren n-bitlik dizgiler.
+   binary(m, c): c = şimdiye dek konan 1 sayısı. */
+int32_t C[40], n, k;
+int64_t atama, islenen;
+
+void binary(int32_t m, int32_t c)
+{
+    if (m == 0) { islenen++; return; } /* process(C) */
+    C[m] = 0; atama++; binary(m - 1, c);
+    if (c < k) { C[m] = 1; atama++; binary(m - 1, c + 1); }
+}
+
+int64_t B(int32_t L, int32_t kk)                  /* sum_{j=0}^{min(kk,L)} C(L,j) */
+{
+    int64_t top = 0, t = 1;               /* t = C(L, j) */
+    for (int j = 0; j <= kk && j <= L; j++) {
+        top += t;
+        t = t * (L - j) / (j + 1);
+    }
+    return top;
+}
+
+int main(void)
+{
+    double t0 = simdi_us();
+    printf(" n  k    dizgi   B(n,k)    atama   formul  oran\n");
+    int32_t durum[][2] = {{10, 0}, {10, 1}, {10, 3}, {10, 10}, {20, 1},
+                      {20, 2}, {20, 10}, {25, 2}, {25, 25}};
+    for (int t = 0; t < 9; t++) {
+        n = durum[t][0]; k = durum[t][1];
+        atama = islenen = 0;
+        binary(n, 0);
+        int64_t f = 0;                    /* formül: sum_{L=1}^{n} B(L,k) */
+        for (int L = 1; L <= n; L++) f += B(L, k);
+        printf("%2d %2d %8lld %8lld %8lld %8lld %5.1f\n", n, k, (long long)islenen,
+               (long long)B(n, k), (long long)atama, (long long)f, (double)atama / islenen);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Dizgi başına sabit iş elde etmek için ağaçtaki “tek çocuklu zincirleri” (\(c=k\) iken kalan tüm bitler 0) tek adımda atlayan bir sürüm yazın: \(c=k\) olduğunda kalan \(C[1:m]\)'yi bir kez sıfırlayıp doğrudan <span class="yordam">PROCESS</span>'i çağırın.</div>
+  </section>
+
+  <section>
+    <h2>Permütasyonlar için geri izleme <span class="etiket poa">POA 10.5</span></h2>
+    <p>Aşağıda permütasyon üreten bir geri izleme algoritması vardır. Bir \(A[1:n]\) dizisini \(n\)'li dizgilerle doldurur ve ek bir \(U[1:n]\) dizisi kullanarak permütasyon olmayanları budar. \(U\) bir Boole dizisidir; \(i\) permütasyonda henüz kullanılmamışsa \(U[i]\) <code>TRUE</code>'dur. Başlangıçta \(U\)'nun tüm girdilerinin <code>TRUE</code> olduğu varsayılır. Algoritma <span class="yordam">PERMUTE</span>\((n)\) çağrısıyla kullanılır.</p>
+    <pre class="yalanci-kod"><code class="nohighlight">   PERMUTE(m)
+     // m uzunluğundaki tüm permütasyonları işle
+1  if m == 0 then PROCESS(A)
+2  else for j = 1 to n
+3          if U[j]
+4              U[j] = FALSE
+5              A[m] = j; PERMUTE(m − 1)
+6              U[j] = TRUE</code></pre>
+  </section>
+
+  <section>
+    <h3>POA Problem 509 <span class="etiket poa">POA 10.5</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 509</span>Algoritmanın doğru olduğunu, yani <span class="yordam">PERMUTE</span>\((n)\) çağrısının \(n\) uzunluğundaki tüm permütasyonları işlediğini gösterin.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>
+      <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+      <p><strong>Hipotez</strong> (\(m\) üzerinde): \(U\)'da tam \(m\) tane <code>TRUE</code> varken (\(S=\{j:U[j]\}\)), <span class="yordam">PERMUTE</span>\((m)\), \(A[1:m]\)'nin \(S\)'nin elemanlarının her sıralanışını aldığı her durum için <span class="yordam">PROCESS</span>'i bir kez çağırır ve \(U\)'yu başladığı hâlde bırakır.</p>
+      <p>\(m=0\): \(S=\emptyset\), tek (boş) sıralama ✓. Adım: döngü \(S\)'deki her \(j\)'yi (ve yalnız onları) \(A[m]\) olarak dener; 4. satırdan sonra \(U\)'da \(m-1\) tane <code>TRUE</code> kalır (\(S\setminus\{j\}\)) ve hipotez uygulanır; 6. satır \(U\)'yu onarır. \(A[m]\)'nin farklı değerleri farklı sıralamalar verir. \(m=n\), \(S=\{1,\dots,n\}\) için iddia doğrudan çıkar. \(\blacksquare\)</p>
+    </div>
+  </section>
+
+  <section>
+    <h3>POA Problem 510 <span class="etiket poa">POA 10.5</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">Problem 510</span>\(A\) dizisine kaç atama yapılır (yani 3. ve 4. satırlar ne sıklıkla çalışır)? Buradan yordamın çalışma süresini çıkarın. Asimptotik olarak optimal mi?</div>
+    <div class="kutu ipucu fragment"><span class="kutu-baslik">İpucu (POA)</span>Yanıt en çok \(1{,}718(n+1)!\)'dir. \(\sum_{i=1}^{\infty}1/i!=e-1\approx1{,}718\) olgusunu (burada \(e\), doğal logaritmanın tabanıdır) kullanmanız gerekecek. <span class="kucuk">(Errata ile düzeltilmiştir: kitapta seri yanlış yazılmıştı.)</span></div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm <span class="etiket ek">Ek çözüm</span></span>
+      <p class="kucuk">Bu çözüm kitapta yoktur, ders için hazırlanmıştır.</p>
+      <p>Ders notlarındaki (Geri İzleme 2) hesabın aynısı: 3. satır \(n\sum_{i=0}^{n-1}\frac{n!}{(n-i)!}=n\cdot n!\sum_{i=1}^{n}\frac1{i!}\le1{,}718(n+1)!\) kez; 4. satır (ve \(A\)'ya atama) \(\sum_{i=1}^{n}\frac{n!}{(n-i)!}\le1{,}718\,n!\) kez çalışır. Süre \(O((n+1)!)=O(n\cdot n!)\). <strong>Optimal değildir</strong>: \(n!\) permütasyon için \(\Theta(n)\) kat fazla iş (3. satırdaki başarısız denemeler); takaslı algoritma \(O(n!)\)'dir. Program: <code>permute_U.c</code>.</p>
+    </div>
+  </section>
+
+
+
+
+  <section>
+    <h2>\(n\)-vezir: bit maskeleriyle sayma <span class="etiket ek">Ek</span></h2>
+    <p>Geri İzleme 2'deki <span class="yordam">QUEENS</span>, sütunları ve iki köşegen yönünü Boole dizileriyle izliyordu. Aynı bilgiyi <strong>üç tam sayının bitlerinde</strong> tutabiliriz (\(n\le32\) için birer makine sözcüğü):</p>
+    <ul>
+      <li class="fragment">\(S\) (sütun): \(k\). bit 1 ⇔ \(k\). sütunda vezir var.</li>
+      <li class="fragment">\(D_1\): bu satırda, yukarıdaki vezirlerin \(i-j\) sabit köşegenleri (sağ-aşağı) üzerinden tehdit ettiği sütunlar.</li>
+      <li class="fragment">\(D_2\): bu satırda, \(i+j\) sabit köşegenleri (sol-aşağı) üzerinden tehdit edilen sütunlar.</li>
+      <li class="fragment">Bu satırdaki boş kareler: \(B=\lnot(S\lor D_1\lor D_2)\land(2^n-1)\). Bir satırdaki <strong>tüm</strong> denetim tek bir ifadedir.</li>
+    </ul>
+    <p class="kucuk">Ek konu: kaynak kitaplarda yoktur; bit düzeyinde \(n\)-vezir sayımı programlama yarışmalarında ve vezir sayısı rekorlarında yaygın bir tekniktir. Anlatım ve program ders için yazılmıştır.</p>
+  </section>
+
+  <section>
+    <h2>Köşegenler bir satır aşağıda nereye kayar? <span class="etiket ek">Ek</span></h2>
+    <div class="iki-sutun">
+      <div>
+        <p>\((i,j)\)'deki vezir \(i+1\). satırda şu sütunları tehdit eder:</p>
+        <ul>
+          <li>\(j\) (sütun) → \(S\)'de kalır</li>
+          <li>\(j+1\) (\(i-j\) köşegeni) → \(D_1\) bir bit <strong>sola</strong> kayar: \(D_1\ll1\)</li>
+          <li>\(j-1\) (\(i+j\) köşegeni) → \(D_2\) bir bit <strong>sağa</strong> kayar: \(D_2\gg1\)</li>
+        </ul>
+        <p class="fragment">Tahtadan taşan bitler \(\land(2^n-1)\) ile (sola) ya da kendiliğinden (sağa) düşer.</p>
+      </div>
+      <div class="fragment">
+        <div class="kutu ipucu"><span class="kutu-baslik">En düşük 1 biti</span>\(p=B\land(-B)\), \(B\)'nin en düşük 1 bitini verir (ikiye tümleyende \(-B=\lnot B+1\)). \(B=B\oplus p\) ile o bit silinir. Böylece döngü yalnızca <strong>boş</strong> kareler üzerinde döner.</div>
+        <p class="kucuk">Ör. \(B=0110\,1000_2\): \(-B=1001\,1000_2\) (8 bitte), \(p=0000\,1000_2\).</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="yordam">QUEENS-BITS</span> <span class="etiket ek">Ek</span></h2>
+    <div class="iki-sutun genis-sol">
+      <pre class="yalanci-kod"><code class="nohighlight">QUEENS-BITS(S, D1, D2)
+   // tam = 2^n − 1; dönüş: çözüm sayısı
+1  if S == tam then return 1
+2  sayı = 0
+3  B = ¬(S ∨ D1 ∨ D2) ∧ tam
+4  while B ≠ 0
+5      p = B ∧ (−B)          // en sağdaki boş kare
+6      B = B ⊕ p
+7      sayı = sayı + QUEENS-BITS(S ∨ p,
+              ((D1 ∨ p) ≪ 1) ∧ tam, (D2 ∨ p) ≫ 1)
+8  return sayı</code></pre>
+      <div>
+        <p>İlk çağrı <span class="yordam">QUEENS-BITS</span>\((0,0,0)\). Satır numarası açıkça tutulmaz: \(S\)'deki 1 sayısıdır.</p>
+        <p class="fragment">Arama ağacı Geri İzleme 2'deki sade geri izlemeyle aynıdır; kazanç <strong>düğüm başına işte</strong>: \(O(n)\) dizi denetimi yerine birkaç makine işlemi, ve ölü uçlar (\(B=0\)) hiç döngüye girmez.</p>
+        <p class="fragment kucuk">Çözümlerin kendisi gerekiyorsa her düzeyde \(p\)'nin bit konumu bir diziye yazılır.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tahtada: \(n=4\) <span class="etiket ek">Ek</span></h2>
+    <p class="kucuk">Gösterimde 1. sütun <strong>solda</strong>; bu yüzden \(\ll1\) işaretleri bir sütun sağa, \(\gg1\) bir sütun sola taşır.</p>
+    <table class="dp-tablo" style="font-size:0.6em">
+      <tr><th>#</th><th>satır</th><th>\(S\)</th><th>\(D_1\)</th><th>\(D_2\)</th><th>\(B\)</th><th style="text-align:left">karar</th></tr>
+      <tr class="fragment"><td>1</td><td>1</td><td>0000</td><td>0000</td><td>0000</td><td>1111</td><td style="text-align:left">sütun 1</td></tr>
+      <tr class="fragment"><td>2</td><td>2</td><td>1000</td><td>0100</td><td>0000</td><td>0011</td><td style="text-align:left">sütun 3</td></tr>
+      <tr class="fragment"><td>3</td><td>3</td><td>1010</td><td>0011</td><td>0100</td><td class="vurgu">0000</td><td style="text-align:left">ölü uç; geri, satır 2'de sütun 4</td></tr>
+      <tr class="fragment"><td>4</td><td>3</td><td>1001</td><td>0010</td><td>0010</td><td>0100</td><td style="text-align:left">sütun 2</td></tr>
+      <tr class="fragment"><td>5</td><td>4</td><td>1101</td><td>0011</td><td>1100</td><td class="vurgu">0000</td><td style="text-align:left">ölü uç; satır 1'de sütun 2</td></tr>
+      <tr class="fragment"><td>6</td><td>2</td><td>0100</td><td>0010</td><td>1000</td><td>0001</td><td style="text-align:left">sütun 4</td></tr>
+      <tr class="fragment"><td>7</td><td>3</td><td>0101</td><td>0001</td><td>0010</td><td>1000</td><td style="text-align:left">sütun 1</td></tr>
+      <tr class="fragment"><td>8</td><td>4</td><td>1101</td><td>0100</td><td>0100</td><td>0010</td><td style="text-align:left">sütun 3 ⇒ \(S=1111\): <span class="yesil">çözüm \(2\,4\,1\,3\)</span></td></tr>
+    </table>
+    <p class="fragment kucuk">Simetrik olarak satır 1'de sütun 3 ikinci çözümü (\(3\,1\,4\,2\)) verir; sütun 4 ölü uçlarda biter. Toplam 17 çağrı, 2 çözüm.</p>
+  </section>
+
+  <section>
+    <h2>C ile: bit maskeli \(n\)-vezir <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="vezir_bit.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Ek örnek (kitapta yok): bit maskeleriyle n-vezir cozumlerini sayma */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* QUEENS-BITS: satir satir ilerler. S, d1, d2: bu satirda sutun,
+   i-j kosegeni ve i+j kosegeni ile tehdit edilen sutunlar (bit k =
+   (k+1). sutun). Bos kareler: ~(S | d1 | d2) & tam. */
+uint32_t tam;
+int64_t dugum;
+
+int64_t queens_bits(uint32_t S, uint32_t d1, uint32_t d2)
+{
+    dugum++;
+    if (S == tam) return 1;                /* n vezir yerlesti */
+    int64_t sayi = 0;
+    uint32_t B = ~(S | d1 | d2) & tam;
+    while (B) {
+        uint32_t p = B & (~B + 1);         /* en dusuk 1 biti: B & -B */
+        B ^= p;
+        sayi += queens_bits(S | p, ((d1 | p) << 1) & tam, (d2 | p) >> 1);
+    }
+    return sayi;
+}
+
+int main(void)
+{
+    int32_t nmax;
+    if (scanf("%d", &nmax) != 1 || nmax < 1 || nmax > 16) return 1;
+    double t0 = simdi_us();
+    printf(" n      cozum       dugum        sure\n");
+    for (int n = 1; n <= nmax; n++) {
+        double bas = simdi_us();
+        tam = (UINT32_C(1) << n) - 1;
+        dugum = 0;
+        int64_t s = queens_bits(0, 0, 0);
+        printf("%2d %10lld %11lld %11.0f us\n", n, (long long)s,
+               (long long)dugum, simdi_us() - bas);
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">13</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Girdiyi 14 ve 15 yapın; süre her adımda kaç kat artıyor? Geri İzleme 2'deki \(n\)-vezir programıyla aynı \(n\) için süreleri ve “Deneysel sonuçlar” tablosundaki 1990'ların sürelerini karşılaştırın.</div>
+  </section>
+
+  <section>
+    <h2>Arama ağacı ne kadar küçük? <span class="etiket ek">Ek</span></h2>
+    <div class="iki-sutun">
+      <table class="sol" style="font-size:0.6em">
+        <tr><th>\(n\)</th><th>çağrı (düğüm)</th><th>\(n!\)</th><th>\(n!/\)düğüm</th></tr>
+        <tr><td>8</td><td>2 057</td><td>40 320</td><td>\(\approx20\)</td></tr>
+        <tr><td>10</td><td>35 539</td><td>3 628 800</td><td>\(\approx102\)</td></tr>
+        <tr><td>12</td><td>856 189</td><td>479 001 600</td><td>\(\approx559\)</td></tr>
+        <tr><td>14</td><td>27 358 553</td><td>\(\approx8{,}7\cdot10^{10}\)</td><td>\(\approx3\,187\)</td></tr>
+        <tr><td>16</td><td>1 141 190 303</td><td>\(\approx2{,}1\cdot10^{13}\)</td><td>\(\approx18\,334\)</td></tr>
+      </table>
+      <div>
+        <ul>
+          <li>Düğüm sayıları programla ölçülmüştür (kök dahil). Tüm permütasyonları denemek \(n!\) yaprak demektir.</li>
+          <li class="fragment">Köşegen budaması ağacı \(n!\)'nin giderek küçülen bir kesrine indirir; artış oranı \(n\)'den \(n+2\)'ye yaklaşık 30–40 kat.</li>
+          <li class="fragment">Geri İzleme 2'deki “sade geri izlemeye göre iyileşme sabitten fazla” gözlemi burada sayısal olarak görülür.</li>
+          <li class="fragment">Yine de büyüme üsteldir: \(n=27\) için büyük ölçekli paralel donanım gerekti.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+
+  <section>
+    <h2>Çözüm sayıları <span class="etiket">OEIS A000170</span></h2>
+    <div class="iki-sutun">
+      <table class="sol" style="font-size:0.56em">
+        <tr><th>\(n\)</th><th>çözüm</th><th>farklı (simetriye göre)</th></tr>
+        <tr><td>1</td><td>1</td><td>1</td></tr>
+        <tr><td>2, 3</td><td>0</td><td>0</td></tr>
+        <tr><td>4</td><td>2</td><td>1</td></tr>
+        <tr><td>5</td><td>10</td><td>2</td></tr>
+        <tr><td>6</td><td>4</td><td>1</td></tr>
+        <tr><td>7</td><td>40</td><td>6</td></tr>
+        <tr><td>8</td><td>92</td><td>12</td></tr>
+        <tr><td>9</td><td>352</td><td>46</td></tr>
+        <tr><td>10</td><td>724</td><td>92</td></tr>
+        <tr><td>12</td><td>14 200</td><td></td></tr>
+        <tr><td>14</td><td>365 596</td><td></td></tr>
+        <tr><td>16</td><td>14 772 512</td><td></td></tr>
+      </table>
+      <table class="sol" style="font-size:0.56em">
+        <tr><th>\(n\)</th><th>çözüm</th></tr>
+        <tr><td>18</td><td>666 090 624</td></tr>
+        <tr><td>20</td><td>39 029 188 884</td></tr>
+        <tr><td>22</td><td>2 691 008 701 644</td></tr>
+        <tr><td>24</td><td>227 514 171 973 736</td></tr>
+        <tr><td>25</td><td>2 207 893 435 808 352</td></tr>
+        <tr><td>26</td><td>22 317 699 616 364 044</td></tr>
+        <tr><td>27</td><td>234 907 967 154 122 528</td></tr>
+      </table>
+    </div>
+    <p class="kucuk">\(n\le16\) değerleri yukarıdaki programla, “farklı” sütunu (döndürme ve yansımaya göre denklik sınıfları, OEIS A002562) ayrı bir betikle denetlenmiştir. \(n\ge18\) değerleri OEIS A000170'ten alınmıştır; \(n=27\), T. B. Preußer ve M. R. Engelhardt'ın FPGA'larla yürüttüğü dağıtık bir hesapla bulunmuştur (Q27 projesi, 2016).</p>
+  </section>
+
+  <section class="sik">
+    <h3>Alıştırmalar: \(n\)-vezir ve permütasyonlar <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">1.</span>Tahtanın dikey eksene göre yansıması bir çözümü yine bir çözüme götürür. Bunu kullanarak <span class="yordam">QUEENS-BITS</span>'in işini yaklaşık yarıya indirin.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>1. satırdaki vezir \(j\) sütunundaysa yansıması \(n+1-j\)'dedir. 1. satırda yalnızca \(j\le\floor{n/2}\) sütunlarını deneyip sayıyı 2 ile çarpın; \(n\) tekse orta sütun (\(j=(n+1)/2\)) ayrıca bir kez sayılır (yansıması yine orta sütunla başlar, ama farklı bir çözümdür ve o da bu aramada sayılır). Ör. \(n=5\): \(j=1,2\) toplam 4 çözüm, orta sütun 2: \(2\cdot4+2=10\) ✓</div>
+    <div class="kutu soru"><span class="kutu-baslik">2.</span>\(n=2\) ve \(n=3\) için çözüm olmadığını kanıtlayın.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>\(n=2\): iki vezir farklı satır ve sütunlarda olmalı, yani köşegenler üzerinde: birbirini tehdit eder. \(n=3\): 1. satırdaki vezir köşedeyse (ör. sütun 1) 2. satırda yalnızca sütun 3 kalır, o zaman 3. satırda hiç kare kalmaz; ortadaysa (sütun 2) 2. satırın tüm kareleri tehdit altındadır. Simetriyle başka durum yoktur.</div>
+  </section>
+
+  <section>
+    <h2>C ile: ders önkoşullarının topolojik sırası <span class="etiket">Etkileşimli</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “Topolojik sıralama” slaytının devamı</p>
+    <div class="c-editor" data-ad="topolojik.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Kaynak: CLRS 4. bs. §20.4 (3. bs. §22.4), TOPOLOGICAL-SORT */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* TOPOLOGICAL-SORT (CLRS 20.4): DFS; her dugum bittiginde listenin
+   BASINA eklenir. Geri kenar bulunursa cizge DAG degildir. */
+#define N 8
+const char *ad[N] = { "AyrikMat", "Prog1", "Prog2", "VeriYap",
+                      "Olasilik", "Algo", "Hesaplama", "Derleyici" };
+enum { WHITE, GRAY, BLACK };
+int32_t adj[N][N], deg[N], color[N], f[N], zaman = 0, dongu = 0;
+int32_t liste[N], bas = N;                 /* liste[bas..N-1] */
+
+void dfs_visit(int32_t u)
+{
+    color[u] = GRAY;
+    zaman++;
+    for (int j = 0; j < deg[u]; j++) {
+        int32_t v = adj[u][j];
+        if (color[v] == GRAY) dongu = 1;   /* geri kenar */
+        if (color[v] == WHITE) dfs_visit(v);
+    }
+    f[u] = ++zaman;
+    color[u] = BLACK;
+    liste[--bas] = u;                  /* bagli listenin onune ekle */
+}
+
+int main(void)
+{
+    int32_t m, x, y;
+    if (scanf("%d", &m) != 1) return 1;
+    for (int i = 0; i < m; i++) {
+        if (scanf("%d %d", &x, &y) != 2 || x < 0 || x >= N
+            || y < 0 || y >= N) return 1;
+        adj[x][deg[x]++] = y;
+    }
+    double t0 = simdi_us();
+    for (int u = 0; u < N; u++)
+        if (color[u] == WHITE) dfs_visit(u);
+    if (dongu) {
+        printf("geri kenar var: cizge DAG degil, siralama yok\n");
+        printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+        return 0;
+    }
+    printf("topolojik sira (bitis zamani azalan):\n");
+    for (int i = bas; i < N; i++)
+        printf("  %-10s f = %2d\n", ad[liste[i]], f[liste[i]]);
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">8
+1 2
+2 3
+0 3
+3 5
+0 6
+5 7
+6 7
+4 5</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Girdiye <code>7 3</code> kenarını ekleyin (Derleyici → VeriYap; ilk satırı 9 yapın): program bir geri kenar bulup sıralamanın olmadığını söylemeli. Hangi döngü oluştu?</div>
+  </section>
+
+  <section class="sik">
+    <h3>Alıştırmalar ve çözümleri <span class="etiket clrs">CLRS 20.3–20.4</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <p class="kucuk">CLRS Böl. 20.3–20.4 alıştırmalarından uyarlanmıştır. Çözümler ders için hazırlanmıştır.</p>
+    <div class="kutu soru"><span class="kutu-baslik">1.</span>Yönsüz bir çizgenin DFS'sinde her kenarın ya ağaç ya da geri kenarı olduğunu gösterin.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>\(\{u,v\}\), \(u.d&lt;v.d\) olsun. Beyaz yol teoremiyle \(v\), \(u\)'nun torunudur: \(v.f&lt;u.f\). Kenar ilk kez \(u\)'dan incelenirse \(v\) BEYAZ'dır (ağaç kenarı); ilk kez \(v\)'den incelenirse \(u\) GRİ'dir (geri kenarı). İleri/çapraz için ilk inceleme anında öbür ucun SİYAH olması gerekirdi: imkânsız.</div>
+    <div class="kutu soru"><span class="kutu-baslik">2.</span>“Yönlü \(G\)'de \(u\)'dan \(v\)'ye yol varsa ve \(u.d&lt;v.d\) ise \(v\), \(u\)'nun torunudur” iddiası doğru mu?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>Yanlış. \(V=\{w,u,v\}\), \(E=\{(w,u),(w,v),(u,w)\}\), arama \(w\)'den ve \(G.\mathit{Adj}[w]=\langle u,v\rangle\) sırasıyla. \(w.d=1\), \(u.d=2\) (\(u\to w\) geri kenarı), \(u.f=3\), \(v.d=4\). \(u\to w\to v\) yolu var, \(u.d&lt;v.d\), ama \(v\), \(w\)'nin çocuğudur, \(u\)'nun torunu değildir (beyaz yol teoremindeki “\(u.d\) anında beyaz” koşulu bozulur: \(w\) GRİ'dir).</div>
+  </section>
+
+  <section class="sik">
+    <h3>Alıştırmalar (devam) <span class="etiket clrs">CLRS 20.3–20.4</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">3.</span>Topolojik sıra için bitiş zamanına göre azalan yerine <strong>keşif</strong> zamanına göre artan sıra kullanılsa olur mu?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>Hayır. \(V=\{a,b,c\}\), \(E=\{(a,b),(c,a)\}\), \(G.V\) sırası \(a,b,c\): \(a.d=1\), \(b.d=2\), \(c.d=5\). Keşif sırası \(a,b,c\); oysa \((c,a)\) kenarı \(c\)'nin \(a\)'dan önce gelmesini ister. Bitiş zamanları \(b.f=3\), \(a.f=4\), \(c.f=6\) ⇒ azalan sıra \(c,a,b\) doğrudur.</div>
+    <div class="kutu soru"><span class="kutu-baslik">4.</span>Yönsüz bir çizgenin döngü içerip içermediğini \(|E|\)'den bağımsız olarak \(O(V)\) zamanda belirleyin.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>DFS çalıştırın; bir düğümün ebeveyni dışında zaten keşfedilmiş bir komşusu (yani ilk geri kenar) görülünce “döngü var” deyip durun. Döngüsüz bir orman en çok \(|V|-1\) kenar içerir; bu yüzden durana dek en çok \(|V|-1\) ağaç kenarı ve en fazla bir geri kenarı (artı her düğümde ebeveyne dönüş) incelenir: \(O(V)\).</div>
+  </section>
+
+  <section>
+    <h2>Tahtada: 3 renkle 5 düğüm <span class="etiket ek">Ek</span></h2>
+    <p class="kucuk baglam">↳ Sunumdaki “M-COLORING HSR 7” slaytının devamı</p>
+    <div class="iki-sutun">
+      <div>
+        <svg class="sekil" viewBox="0 0 300 240" width="300">
+          <g stroke="#12355b" stroke-width="1.6">
+            <line x1="60" y1="40" x2="240" y2="40"/><line x1="60" y1="40" x2="60" y2="200"/>
+            <line x1="240" y1="40" x2="240" y2="200"/><line x1="60" y1="200" x2="240" y2="200"/>
+            <line x1="60" y1="40" x2="150" y2="120"/><line x1="240" y1="40" x2="150" y2="120"/>
+            <line x1="60" y1="200" x2="150" y2="120"/>
+          </g>
+          <g font-size="16" text-anchor="middle" dominant-baseline="central">
+            <circle cx="60" cy="40" r="16" fill="#eaf0f7" stroke="#12355b"/><text x="60" y="40">1</text>
+            <circle cx="240" cy="40" r="16" fill="#eaf0f7" stroke="#12355b"/><text x="240" y="40">2</text>
+            <circle cx="150" cy="120" r="16" fill="#eaf0f7" stroke="#12355b"/><text x="150" y="120">3</text>
+            <circle cx="60" cy="200" r="16" fill="#eaf0f7" stroke="#12355b"/><text x="60" y="200">4</text>
+            <circle cx="240" cy="200" r="16" fill="#eaf0f7" stroke="#12355b"/><text x="240" y="200">5</text>
+          </g>
+        </svg>
+        <p class="kucuk">\(E=\{12,13,14,23,25,34,45\}\), \(m=3\).</p>
+      </div>
+      <div>
+        <ol class="kucuk">
+          <li class="fragment">\(r_1=1\).</li>
+          <li class="fragment">\(r_2\): 1 komşu (1) ✗, \(r_2=2\).</li>
+          <li class="fragment">\(r_3\): komşuları 1, 2 ⇒ 1 ✗, 2 ✗, \(r_3=3\).</li>
+          <li class="fragment">\(r_4\): komşuları 1, 3 ⇒ \(r_4=2\).</li>
+          <li class="fragment">\(r_5\): komşuları 2, 4 (ikisi de 2) ⇒ \(r_5=1\). İlk boyama: \((1,2,3,2,1)\).</li>
+          <li class="fragment">Geri dön: \(r_5=3\) de uygun: \((1,2,3,2,3)\).</li>
+        </ol>
+        <p class="fragment">1, 2, 3 bir üçgen olduğundan \(\chi=3\). Tüm uygun 3-boyamalar: \(3!\cdot2=12\).</p>
+      </div>
+    </div>
+    <aside class="notes">r_1 ve r_2, r_3'ü üçgen yüzünden sabitler (renk adları dışında); r_4 tek seçenekli (2), r_5 ise 2 dışındaki iki renkten birini alabilir. 3! renk permütasyonu × 2 = 12.</aside>
+  </section>
+
+  <section>
+    <h2>C ile: Petersen çizgesinin kromatik sayısı <span class="etiket">Etkileşimli</span></h2>
+    <div class="c-editor" data-ad="cizge_boyama.c" data-yukseklik="470">
+<script type="text/x-c">
+/* Kaynak: Horowitz, Sahni, Rajasekaran, Fundamentals of Computer Algorithms, Bol. 7 (cizge boyama, geri izleme) */
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
+
+/* Çalışma süresi ölçümü (C11 timespec_get, mikrosaniye) */
+static double simdi_us(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec * 1e6 + (double)t.tv_nsec / 1e3;
+}
+
+/* M-COLORING: renk[1..k-1] atanmis; k. dugume, onceki komsularindan
+   farkli olan her rengi (1..m) sirayla dene. Uygun boyamalari sayar.
+   m = 1, 2, ... icin cagrilip ilk basarili m kromatik sayidir. */
+#define NMAX 30
+int32_t n, adj[NMAX + 1][NMAX + 1], renk[NMAX + 1], m;
+int64_t sayi, dugum;
+
+void m_coloring(int32_t k)
+{
+    dugum++;
+    if (k > n) {
+        if (sayi == 0) {                   /* ilk boyamayi yazdir */
+            printf("  ornek boyama:");
+            for (int v = 1; v <= n; v++) printf(" %d", renk[v]);
+            printf("\n");
+        }
+        sayi++;
+        return;
+    }
+    for (int c = 1; c <= m; c++) {
+        int32_t uygun = 1;                 /* buda: komsu ayni renkte mi? */
+        for (int v = 1; v < k && uygun; v++)
+            if (adj[k][v] && renk[v] == c) uygun = 0;
+        if (uygun) { renk[k] = c; m_coloring(k + 1); }
+    }
+    renk[k] = 0;
+}
+
+int main(void)
+{
+    int32_t e, x, y;
+    if (scanf("%d %d", &n, &e) != 2 || n < 1 || n > NMAX)
+        return 1;
+    for (int i = 0; i < e; i++) {
+        if (scanf("%d %d", &x, &y) != 2 || x < 1 || x > n
+            || y < 1 || y > n) return 1;
+        adj[x][y] = adj[y][x] = 1;
+    }
+    double t0 = simdi_us();
+    for (m = 1; m <= n; m++) {             /* kromatik sayiyi ara */
+        sayi = 0; dugum = 0;
+        m_coloring(1);
+        printf("m = %d: %lld uygun boyama, %lld"
+               " dugum\n", m, (long long)sayi, (long long)dugum);
+        if (sayi > 0) {
+            printf("kromatik sayi = %d\n", m);
+            break;
+        }
+    }
+    printf("Calisma suresi: %.1f mikrosaniye\n", simdi_us() - t0);
+    return 0;
+}
+</script>
+<script type="text/x-girdi">10 15
+1 2  2 3  3 4  4 5  5 1
+1 6  2 7  3 8  4 9  5 10
+6 8  8 10  10 7  7 9  9 6</script>
+</div>
+    <div class="kutu soru"><span class="kutu-baslik">Deneyin</span>Petersen çizgesi (dış beşgen, iç beş köşeli yıldız) için \(\chi=3\) ve 120 uygun 3-boyama bulunmalı. Tahtadaki 5 düğümlü çizgeyi girin (<code>5 7</code> ve kenarlar): 12 boyama mı? Dış beşgenden bir kenar silince ne olur?</div>
+  </section>
+
+  <section>
+    <h2>Boyama üzerine notlar <span class="etiket ek">Ek</span></h2>
+    <ul>
+      <li><strong>Düğüm sırası önemlidir:</strong> derecesi büyük ve birbirine bağlı düğümleri önce boyamak, çakışmaları köke yakın yakalar (budama erken devreye girer). Bu, sırt çantasında eşyaları oranlarına göre sıralamanın karşılığıdır.</li>
+      <li class="fragment"><strong>Dal ve sınır sürümü:</strong> \(\chi(G)\)'yi bulmak bir en küçükleme problemidir. Şimdiye dek en iyi boyamanın renk sayısı \(\mathit{eniyi}\) ise, \(\mathit{eniyi}-1\)'den fazla renk gerektiren dallar budanır; bir klik (Hafta 12) bir alt sınır verir.</li>
+      <li class="fragment"><strong>Düzlemsel çizgeler</strong> her zaman 4 renkle boyanabilir (dört renk teoremi); kanıt bilgisayar destekli bir durum çözümlemesidir: K. Appel, W. Haken, “Every planar map is four colorable”, <em>Illinois Journal of Mathematics</em>, 1977. Düzlemsel bir çizgenin 3 renkle boyanabilir olup olmadığı ise yine NP-tamdır.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Örnek uygulama: sınav çizelgeleme <span class="etiket ek">Ek</span></h2>
+    <div class="iki-sutun">
+      <div>
+        <table class="sol" style="font-size:0.66em">
+          <tr><th>düğüm</th><th>ders</th><th>ortak öğrencisi olanlar</th></tr>
+          <tr><td>1</td><td>Algoritmalar</td><td>2, 3, 4</td></tr>
+          <tr><td>2</td><td>Veri Tabanı</td><td>1, 3, 5</td></tr>
+          <tr><td>3</td><td>Olasılık</td><td>1, 2, 4</td></tr>
+          <tr><td>4</td><td>Ayrık Matematik</td><td>1, 3, 5</td></tr>
+          <tr><td>5</td><td>Fizik</td><td>2, 4</td></tr>
+        </table>
+        <p class="kucuk">Tahtadaki çizgenin ta kendisi.</p>
+      </div>
+      <div>
+        <ul>
+          <li class="fragment">Renk = sınav <strong>oturumu</strong>; kenar = aynı anda olamaz.</li>
+          <li class="fragment">\(\chi=3\): üç oturum yeter ve gerekir (1, 2, 3 karşılıklı çakışıyor).</li>
+          <li class="fragment">İlk boyama \((1,2,3,2,1)\): 1. oturum Algoritmalar + Fizik; 2. oturum Veri Tabanı + Ayrık Matematik; 3. oturum Olasılık.</li>
+          <li class="fragment">Ek kısıtlar (salon kapasitesi, bir öğrencinin bir günde en çok iki sınavı) yeni budama kuralları olarak eklenir: geri izlemenin esnekliği.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+
+
+
+  <section>
+    <h2>Çözümlü Alıştırmalar <span class="etiket ek">Ek</span></h2>
+    <p>Bu haftanın yeni konularından alıştırmalar. Çözümler ders için hazırlanmıştır; adım adım açın.</p>
+    <table class="sol" style="font-size:0.66em">
+      <tr><th>Konu</th><th>Alıştırma</th></tr>
+      <tr><td>Sözlük sırası, RANK/UNRANK</td><td>A, B</td></tr>
+      <tr><td>Alt küme toplamı: listeler, ortada buluşma</td><td>C, D</td></tr>
+      <tr><td>Dal ve sınır</td><td>E, F</td></tr>
+      <tr><td>Boyama, \(n\)-vezir</td><td>G, H</td></tr>
+      <tr><td>Okuma ve ödev önerileri</td><td>son iki slayt</td></tr>
+    </table>
+  </section>
+
+  <section class="sik">
+    <h3>Alıştırma A–B: sözlük sırası <span class="etiket">Knuth 7.2.1.2</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">A.</span>(a) \(2\,4\,3\,1\)'den sonraki permütasyonu bulun. (b) \(1\,4\,2\,3\)'ten <strong>önceki</strong> permütasyonu bulmak için <span class="yordam">NEXT-PERMUTATION</span>'ı nasıl değiştirirsiniz?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>(a) Azalan sonek \(4\,3\,1\), \(j=1\) (\(a_1=2\)). \(2\)'den büyük en sağdaki: \(3\) (\(\ell=3\)). Takas: \(3\,4\,2\,1\); soneki ters çevir: \(3\,1\,2\,4\).<br>(b) Tüm karşılaştırmaları ters çevirin: \(a_j&gt;a_{j+1}\) olan en büyük \(j\) (\(j=2\), \(a_2=4\)); \(a_\ell&lt;a_j\) olan en büyük \(\ell\) (\(\ell=4\), \(a_4=3\)); takas: \(1\,3\,2\,4\); soneki ters çevir: \(1\,3\,4\,2\). Denetim: tabloda 4 numaranın öncesi 3 numara, \(1342\) ✓</div>
+    <div class="kutu soru"><span class="kutu-baslik">B.</span>\(1,\dots,5\)'in sözlük sırasındaki 100. permütasyonu (0-tabanlı sıra 99) nedir?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>\(99=4\cdot4!+0\cdot3!+1\cdot2!+1\cdot1!+0\) (\(96+0+2+1\)). Kalanlardan sırayla 4., 0., 1., 1., 0. (0-tabanlı): \(\{1,2,3,4,5\}\to5\); \(\{1,2,3,4\}\to1\); \(\{2,3,4\}\to3\); \(\{2,4\}\to4\); \(\{2\}\to2\). Cevap \(5\,1\,3\,4\,2\). (RANK programıyla doğrulayın.)</div>
+  </section>
+
+  <section class="sik">
+    <h3>Alıştırma C–D: alt küme toplamı <span class="etiket clrs">CLRS 35.5</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">C.</span><span class="yordam">EXACT-SUBSET-SUM</span>'da \(|L_n|\) değerini yinelenenler <strong>atılmadan</strong> kursaydık en kötü durum değişir miydi? Hangi girdilerde fark büyük olur?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>En kötü durum (tüm toplamlar farklı, örn. ikinin kuvvetleri) değişmez: \(\Theta(2^n)\). Fark, çok sayıda eşit toplam olduğunda büyüktür: \(w=\langle1,1,\dots,1\rangle\) için yinelenenler atılırsa \(|L_i|=i+1\) ve süre \(\Theta(n^2)\); atılmazsa \(2^i\) ve süre \(\Theta(2^n)\). Birleştirme, “aynı duruma ulaşan dalları bir kez açmak”tır: dinamik programlamanın özü.</div>
+    <div class="kutu soru"><span class="kutu-baslik">D.</span>Ortada buluşmada \(A\)'yı \(\floor{n/2}\) yerine \(n/3\) öğe alırsak süre ve bellek ne olur?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>\(|\mathcal A|=2^{n/3}\), \(|\mathcal B|=2^{2n/3}\): süre \(O(2^{2n/3})\) (daha kötü), bellek yine büyük listeye göre \(2^{2n/3}\). İstenirse yalnızca \(\mathcal A\) saklanıp \(\mathcal B\)'nin her elemanı için \(t-b\) ikili aramayla aranabilir: bellek \(O(2^{n/3})\), süre \(O(2^{2n/3}\,n)\). Zaman–bellek dengesi; dengeli bölme süreyi en aza indirir.</div>
+  </section>
+
+  <section class="sik">
+    <h3>Alıştırma E–F: dal ve sınır <span class="etiket">HSR 8</span> <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">E.</span>\(W=10\), \((v,w)\): \((36,4),(42,7),(25,5),(12,3)\). Kök için kesirli sınırı hesaplayın ve <span class="yordam">KNAPSACK-BB</span>'yi izleyin.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>Oranlar \(9,6,5,4\): sıralı. Kök: 1'i al (\(k=6\), \(b=36\)); 2 sığmaz: \(b=36+42\cdot\frac67=72\). Düğüm 1 (\(\mathit{eniyi}=36\)); 11 sığmaz (\(11&gt;10\)). Düğüm 10: sınır \(36+25+12\cdot\frac13=65\). Düğüm 101: değer 61 (\(\mathit{eniyi}=61\)); 1011 sığmaz; 1010 yaprak. Düğüm 100: sınır \(36+12=48\le61\), buda. Düğüm 0: sınır \(42+25\cdot\frac35=57\le61\), buda. En iyi \(\{1,3\}\), değer 61; 7 çağrı.</div>
+    <div class="kutu soru"><span class="kutu-baslik">F.</span>Gezgin satıcıda tahtadaki matris için \(P=\langle1,3\rangle\)'ün alt sınırının 25 olduğunu doğrulayın.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>\(c(P)=c(1,3)=10\). \(R=\{2,4,5\}\), izinli hedefler \(R\cup\{1\}\). \(\mathit{minçık}(3)=\min(c(3,1),c(3,2),c(3,4),c(3,5))=\min(9,6,4,8)=4\); \(\mathit{minçık}(2)=\min(4,9,7)=4\); \(\mathit{minçık}(4)=\min(7,9,5)=5\); \(\mathit{minçık}(5)=\min(2,8,6)=2\). Toplam \(10+4+4+5+2=25\ge19\): buda.</div>
+  </section>
+
+  <section class="sik">
+    <h3>Alıştırma G–H: boyama ve vezirler <span class="etiket ek">Ek çözüm</span></h3>
+    <div class="kutu soru"><span class="kutu-baslik">G.</span>\(C_5\) (5 düğümlü çevrim) için kromatik sayıyı bulun ve uygun 3-boyamaları sayın.</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>Tek uzunluklu çevrim iki parçalı değildir: \(\chi(C_5)=3\). Çevrimin kromatik polinomu \(P(C_n,m)=(m-1)^n+(-1)^n(m-1)\); \(m=3\), \(n=5\): \(2^5-2=30\). (Programla doğrulayın: <code>5 5</code> ve <code>1 2 2 3 3 4 4 5 5 1</code>.)</div>
+    <div class="kutu soru"><span class="kutu-baslik">H.</span><span class="yordam">QUEENS-BITS</span>'te \(D_1\) için \(\land\,\mathit{tam}\) maskesi unutulursa ne olur? \(D_2\) için neden gerekmez?</div>
+    <div class="kutu cozum fragment"><span class="kutu-baslik">Çözüm</span>\(D_1\ll1\) tahtanın dışına (\(n\). bitin ötesine) bitler taşır. \(B\) hesaplanırken yine \(\land\,\mathit{tam}\) yapıldığından <strong>sonuç değişmez</strong>; ama bitler her satırda bir yukarı kayar ve 32 satırdan sonra sözcükten düşer: zararsızdır, yalnızca “temiz” değildir. \(D_2\gg1\) bitleri 0. bitin altına iter ve onlar kendiliğinden kaybolur.</div>
+  </section>
+
+  <section>
+    <h2>Okuma ve ödev önerileri <span class="etiket ek">Ödev/Okuma</span></h2>
+    <ul>
+      <li><strong>Tam örtü ve Sudoku:</strong> D. E. Knuth, “Dancing links”, <em>Millennial Perspectives in Computer Science</em>, 2000 (arXiv'de de vardır). Geri izlemede <em>geri al</em> adımını çift bağlı listelerle \(O(1)\)'e indirir; Sudoku ve \(n\)-vezir tam örtü problemine dönüştürülür.</li>
+      <li class="fragment"><strong>Permütasyon üretimi:</strong> Knuth, TAOCP Cilt 4A, §7.2.1.2: Algoritma L'nin yanı sıra komşu takaslı (Steinhaus–Johnson–Trotter) ve Heap yöntemleri.</li>
+      <li class="fragment"><strong>Ortada buluşma:</strong> Horowitz–Sahni (1974) ve Schroeppel–Shamir (1981).</li>
+      <li class="fragment"><strong>Ödev 1:</strong> <span class="yordam">M-COLORING</span>'i Sudoku'ya uygulayın: 81 düğüm, 9 renk, kenarlar = aynı satır/sütun/kutu; verilen rakamlar sabit renkler. Düğüm sırasını “en az seçeneği kalan önce” yapınca düğüm sayısı ne olur?</li>
+      <li class="fragment"><strong>Ödev 2:</strong> Ortada buluşma ile \(n=40\) için toplamı \(t\)'ye <strong>en yakın</strong> alt kümeyi bulun ve <span class="yordam">KNAPSACK-BB</span> (\(v_i=w_i\)) ile düğüm sayılarını karşılaştırın.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Okuma ve ödev önerileri (devam) <span class="etiket ek">Ödev/Okuma</span></h2>
+    <ul>
+      <li><strong>Ödev 3:</strong> <span class="yordam">QUEENS-BITS</span>'i simetri ile yarıya indirin (alıştırma 1) ve \(n=15\) için süreyi ölçün. İsteğe bağlı: \(n=16\)'yı 1. satırın her sütunu için ayrı “iş”e bölün; bu işler bağımsızdır (paralel sayma).</li>
+      <li class="fragment"><strong>Ödev 4:</strong> <span class="yordam">TSP-BB</span>'yi en iyi öncelikli (LC) aramayla yazın (öncelik kuyruğu: CLRS Böl. 6.5). 11 şehirli girdide canlı düğüm sayısının en büyük değerini ölçün ve derinlik öncelikli sürümle karşılaştırın.</li>
+      <li class="fragment"><strong>Ödev 5:</strong> <span class="yordam">NEXT-PERMUTATION</span> ile gezgin satıcıyı çözün (1. şehir sabit) ve sözlük sırasının neden <strong>budamaya</strong> uygun olmadığını açıklayın. İpucu: ortak öneki paylaşan permütasyonlar ardışıktır; bir önek kötüyse tüm bloğu atlamak için hangi permütasyona sıçramalısınız?</li>
+    </ul>
+    <aside class="notes">Ödev 5'in cevabı: önek a[1:k] kötüyse, a[k+1:n]'yi azalan sıraya dizip NEXT-PERMUTATION çağırmak bütün bloğu atlar. Bu, sözlük sıralı üretimi bir geri izlemeye dönüştürür.</aside>
+  </section>
+
+  <section>
+    <h2>Terimler Sözlüğü (Türkçe — İngilizce)</h2>
+    <div class="iki-sutun" style="font-size:0.72em">
+      <table class="sol">
+        <tr><td>kapsamlı arama</td><td>exhaustive search</td></tr>
+        <tr><td>geri izleme</td><td>backtracking</td></tr>
+        <tr><td>budama</td><td>pruning</td></tr>
+        <tr><td>ikili dizgi; \(k\)'lı dizgi</td><td>binary string; k-ary string</td></tr>
+        <tr><td>genelleştirilmiş dizgi</td><td>generalized string</td></tr>
+        <tr><td>en az değişimli dizgiler (Gray kodu)</td><td>minimal-change strings (Gray code)</td></tr>
+        <tr><td>ön-sıra dolaşma</td><td>preorder traversal</td></tr>
+        <tr><td>sırt çantası problemi</td><td>knapsack problem</td></tr>
+        <tr><td>Hamilton çevrimi</td><td>Hamiltonian cycle</td></tr>
+        <tr><td>gezgin satıcı problemi</td><td>traveling salesperson problem</td></tr>
+        <tr><td>permütasyon; takas</td><td>permutation; swap</td></tr>
+        <tr><td>barışçıl vezirler</td><td>peaceful queens</td></tr>
+      </table>
+      <table class="sol">
+        <tr><td>alt küme toplamı</td><td>subset sum</td></tr>
+        <tr><td>listeleri birleştirme</td><td>merging lists</td></tr>
+        <tr><td>sözde polinom</td><td>pseudo-polynomial</td></tr>
+        <tr><td>kırpma</td><td>trimming</td></tr>
+        <tr><td>ortada buluşma</td><td>meet in the middle</td></tr>
+        <tr><td>derinlik öncelikli arama</td><td>depth-first search</td></tr>
+        <tr><td>keşif / bitiş zamanı</td><td>discovery / finishing time</td></tr>
+        <tr><td>parantez teoremi; beyaz yol teoremi</td><td>parenthesis theorem; white-path theorem</td></tr>
+        <tr><td>ağaç, geri, ileri, çapraz kenar</td><td>tree, back, forward, cross edge</td></tr>
+        <tr><td>yönlü dönüşsüz çizge</td><td>directed acyclic graph (dag)</td></tr>
+        <tr><td>topolojik sıralama</td><td>topological sort</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Terimler Sözlüğü (devam): dal ve sınır, permütasyonlar, boyama</h2>
+    <div class="iki-sutun" style="font-size:0.72em">
+      <table class="sol">
+        <tr><td>dal ve sınır</td><td>branch and bound</td></tr>
+        <tr><td>sınırlama fonksiyonu</td><td>bounding function</td></tr>
+        <tr><td>canlı / ölü düğüm; E-düğümü</td><td>live / dead node; E-node</td></tr>
+        <tr><td>şimdiye dek en iyi çözüm</td><td>incumbent</td></tr>
+        <tr><td>en iyi öncelikli arama</td><td>best-first (least-cost, LC) search</td></tr>
+        <tr><td>gevşetme</td><td>relaxation</td></tr>
+        <tr><td>kesirli sırt çantası</td><td>fractional knapsack</td></tr>
+        <tr><td>indirgenmiş maliyet matrisi</td><td>reduced cost matrix</td></tr>
+        <tr><td>alt sınır / üst sınır</td><td>lower bound / upper bound</td></tr>
+      </table>
+      <table class="sol">
+        <tr><td>sözlük sırası</td><td>lexicographic order</td></tr>
+        <tr><td>sonraki permütasyon</td><td>next permutation</td></tr>
+        <tr><td>çoklu küme</td><td>multiset</td></tr>
+        <tr><td>sıra numarası / tersi</td><td>rank / unrank</td></tr>
+        <tr><td>Lehmer kodu; faktöriyel taban</td><td>Lehmer code; factorial number system</td></tr>
+        <tr><td>bit maskesi</td><td>bitmask</td></tr>
+        <tr><td>çizge boyama; \(m\)-boyama</td><td>graph coloring; m-coloring</td></tr>
+        <tr><td>kromatik sayı</td><td>chromatic number</td></tr>
+        <tr><td>tam örtü</td><td>exact cover</td></tr>
+      </table>
+    </div>
+  </section>
+
+
+</div></div>
+<script src="assets/vendor/reveal/reveal.js"></script>
+<script src="assets/vendor/reveal/plugin/notes.js"></script>
+<script src="assets/vendor/reveal/plugin/search.js"></script>
+<script src="assets/vendor/reveal/plugin/zoom.js"></script>
+<script src="assets/vendor/reveal/plugin/highlight.js"></script>
+<script src="assets/vendor/katex/katex.min.js"></script>
+<script src="assets/vendor/katex/auto-render.min.js"></script>
+<script src="assets/vendor/codemirror6.min.js"></script>
+<script src="assets/js/ders.js"></script>
+</body>
+</html>
